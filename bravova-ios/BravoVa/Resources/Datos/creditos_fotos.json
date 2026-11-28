@@ -30,11 +30,6 @@
         "fuente":  "Wikimedia Commons"
     },
     {
-        "sku":  "BRV-107",
-        "url":  "https://www.themealdb.com/images/ingredients/Tomato%20Puree.png",
-        "fuente":  "TheMealDB"
-    },
-    {
         "sku":  "BRV-199",
         "url":  "https://www.themealdb.com/images/ingredients/Spinach.png",
         "fuente":  "TheMealDB"
@@ -375,11 +370,6 @@
         "fuente":  "localpups · CC by 2.0 · https://www.flickr.com/photos/133374862@N02/20494769392"
     },
     {
-        "sku":  "BRV-075",
-        "url":  "https://www.themealdb.com/images/ingredients/Chicken.png",
-        "fuente":  "TheMealDB"
-    },
-    {
         "sku":  "BRV-320",
         "url":  "https://www.themealdb.com/images/ingredients/Chicken.png",
         "fuente":  "TheMealDB"
@@ -400,18 +390,8 @@
         "fuente":  "TheMealDB"
     },
     {
-        "sku":  "BRV-100",
-        "url":  "https://images.openfoodfacts.org/images/products/843/187/627/5759/front_es.11.full.jpg",
-        "fuente":  "Open Food Facts (CC BY-SA)"
-    },
-    {
         "sku":  "BRV-184",
         "url":  "https://www.themealdb.com/images/ingredients/Apples.png",
-        "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-086",
-        "url":  "https://www.themealdb.com/images/ingredients/Yautia.png",
         "fuente":  "TheMealDB"
     },
     {
@@ -445,11 +425,6 @@
         "fuente":  "TheMealDB"
     },
     {
-        "sku":  "BRV-160",
-        "url":  "https://www.themealdb.com/images/ingredients/Passion%20Fruit%20Pulp.png",
-        "fuente":  "TheMealDB"
-    },
-    {
         "sku":  "BRV-212",
         "url":  "https://www.themealdb.com/images/ingredients/Orange%20Juice.png",
         "fuente":  "TheMealDB"
@@ -480,18 +455,8 @@
         "fuente":  "TheMealDB"
     },
     {
-        "sku":  "BRV-127",
-        "url":  "https://www.themealdb.com/images/ingredients/Sirloin%20steak.png",
-        "fuente":  "TheMealDB"
-    },
-    {
         "sku":  "BRV-361",
         "url":  "https://www.themealdb.com/images/ingredients/Coconut%20Cream.png",
-        "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-081",
-        "url":  "https://www.themealdb.com/images/ingredients/Sirloin%20steak.png",
         "fuente":  "TheMealDB"
     },
     {
@@ -515,24 +480,9 @@
         "fuente":  "TheMealDB"
     },
     {
-        "sku":  "BRV-102",
-        "url":  "https://www.themealdb.com/images/ingredients/Kidney%20Beans.png",
-        "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-101",
-        "url":  "https://images.openfoodfacts.org/images/products/789/607/080/0090/front_pt.3.full.jpg",
-        "fuente":  "Open Food Facts (CC BY-SA)"
-    },
-    {
         "sku":  "BRV-253",
         "url":  "https://images.openfoodfacts.org/images/products/843/187/617/3475/front_es.7.full.jpg",
         "fuente":  "Open Food Facts (CC BY-SA)"
-    },
-    {
-        "sku":  "BRV-089",
-        "url":  "https://www.themealdb.com/images/ingredients/Red%20Onions.png",
-        "fuente":  "TheMealDB"
     },
     {
         "sku":  "BRV-249",
@@ -550,18 +500,8 @@
         "fuente":  "TheMealDB"
     },
     {
-        "sku":  "BRV-111",
-        "url":  "https://www.themealdb.com/images/ingredients/Vermicelli%20Pasta.png",
-        "fuente":  "TheMealDB"
-    },
-    {
         "sku":  "BRV-252",
         "url":  "https://www.themealdb.com/images/ingredients/Sunflower%20Oil.png",
-        "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-157",
-        "url":  "https://www.themealdb.com/images/ingredients/Sweetcorn.png",
         "fuente":  "TheMealDB"
     },
     {
@@ -570,28 +510,13 @@
         "fuente":  "TheMealDB"
     },
     {
-        "sku":  "BRV-037",
-        "url":  "https://www.themealdb.com/images/ingredients/Vegetable%20Oil.png",
-        "fuente":  "TheMealDB"
-    },
-    {
         "sku":  "BRV-403",
         "url":  "https://www.themealdb.com/images/ingredients/Mozzarella.png",
         "fuente":  "TheMealDB"
     },
     {
-        "sku":  "BRV-058",
-        "url":  "https://www.themealdb.com/images/ingredients/Tomato%20Puree.png",
-        "fuente":  "TheMealDB"
-    },
-    {
         "sku":  "BRV-366",
         "url":  "https://www.themealdb.com/images/ingredients/Soy%20Sauce.png",
-        "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-120",
-        "url":  "https://www.themealdb.com/images/ingredients/Tomato%20Ketchup.png",
         "fuente":  "TheMealDB"
     },
     {
@@ -605,11 +530,6 @@
         "fuente":  "TheMealDB"
     },
     {
-        "sku":  "BRV-082",
-        "url":  "https://www.themealdb.com/images/ingredients/Chicken%20Thighs.png",
-        "fuente":  "TheMealDB"
-    },
-    {
         "sku":  "BRV-474",
         "url":  "https://www.themealdb.com/images/ingredients/Pistachio.png",
         "fuente":  "TheMealDB"
@@ -617,16 +537,6 @@
     {
         "sku":  "BRV-391",
         "url":  "https://www.themealdb.com/images/ingredients/Goats%20Cheese.png",
-        "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-062",
-        "url":  "https://www.themealdb.com/images/ingredients/Sazon.png",
-        "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-165",
-        "url":  "https://www.themealdb.com/images/ingredients/Sweet%20Potatoes.png",
         "fuente":  "TheMealDB"
     },
     {
@@ -650,11 +560,6 @@
         "fuente":  "TheMealDB"
     },
     {
-        "sku":  "BRV-112",
-        "url":  "https://www.themealdb.com/images/ingredients/Plain%20Flour.png",
-        "fuente":  "TheMealDB"
-    },
-    {
         "sku":  "BRV-319",
         "url":  "https://www.themealdb.com/images/ingredients/Pork%20Tenderloin.png",
         "fuente":  "TheMealDB"
@@ -665,43 +570,13 @@
         "fuente":  "TheMealDB"
     },
     {
-        "sku":  "BRV-053",
-        "url":  "https://www.themealdb.com/images/ingredients/Rice.png",
-        "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-158",
-        "url":  "https://www.themealdb.com/images/ingredients/Strawberries.png",
-        "fuente":  "TheMealDB"
-    },
-    {
         "sku":  "BRV-315",
         "url":  "https://www.themealdb.com/images/ingredients/Chicken%20Liver.png",
         "fuente":  "TheMealDB"
     },
     {
-        "sku":  "BRV-115",
-        "url":  "https://www.themealdb.com/images/ingredients/Salt.png",
-        "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-139",
-        "url":  "https://www.themealdb.com/images/ingredients/Chicken.png",
-        "fuente":  "TheMealDB"
-    },
-    {
         "sku":  "BRV-309",
         "url":  "https://www.themealdb.com/images/ingredients/Pork%20Back%20Ribs.png",
-        "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-041",
-        "url":  "https://www.themealdb.com/images/ingredients/Apple%20Cider%20Vinegar.png",
-        "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-154",
-        "url":  "https://www.themealdb.com/images/ingredients/Fries.png",
         "fuente":  "TheMealDB"
     },
     {
@@ -720,24 +595,9 @@
         "fuente":  "TheMealDB"
     },
     {
-        "sku":  "BRV-114",
-        "url":  "https://www.themealdb.com/images/ingredients/Rolled%20Oats.png",
-        "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-061",
-        "url":  "https://www.themealdb.com/images/ingredients/Rolled%20Oats.png",
-        "fuente":  "TheMealDB"
-    },
-    {
         "sku":  "BRV-368",
         "url":  "https://www.themealdb.com/images/ingredients/Bulgur%20Wheat.png",
         "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-049",
-        "url":  "https://images.openfoodfacts.org/images/products/750/101/310/4493/front_es.9.full.jpg",
-        "fuente":  "Open Food Facts (CC BY-SA)"
     },
     {
         "sku":  "BRV-410",
@@ -750,16 +610,6 @@
         "fuente":  "TheMealDB"
     },
     {
-        "sku":  "BRV-108",
-        "url":  "https://www.themealdb.com/images/ingredients/Tomato%20Sauce.png",
-        "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-162",
-        "url":  "https://www.themealdb.com/images/ingredients/Fried%20Ripe%20Bananas.png",
-        "fuente":  "TheMealDB"
-    },
-    {
         "sku":  "BRV-214",
         "url":  "https://www.themealdb.com/images/ingredients/Pineapple%20Juice.png",
         "fuente":  "TheMealDB"
@@ -768,11 +618,6 @@
         "sku":  "BRV-246",
         "url":  "https://www.themealdb.com/images/ingredients/Cinnamon%20Stick.png",
         "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-098",
-        "url":  "https://images.openfoodfacts.org/images/products/841/012/801/0096/front_en.68.full.jpg",
-        "fuente":  "Open Food Facts (CC BY-SA)"
     },
     {
         "sku":  "BRV-381",
@@ -795,11 +640,6 @@
         "fuente":  "TheMealDB"
     },
     {
-        "sku":  "BRV-164",
-        "url":  "https://www.themealdb.com/images/ingredients/White%20Yam.png",
-        "fuente":  "TheMealDB"
-    },
-    {
         "sku":  "BRV-385",
         "url":  "https://www.themealdb.com/images/ingredients/Sweet%20Red%20Peppers.png",
         "fuente":  "TheMealDB"
@@ -812,16 +652,6 @@
     {
         "sku":  "BRV-193",
         "url":  "https://www.themealdb.com/images/ingredients/Cucumber.png",
-        "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-054",
-        "url":  "https://www.themealdb.com/images/ingredients/Rice.png",
-        "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-113",
-        "url":  "https://www.themealdb.com/images/ingredients/Fine%20Yellow%20Cornmeal.png",
         "fuente":  "TheMealDB"
     },
     {
@@ -845,16 +675,6 @@
         "fuente":  "TheMealDB"
     },
     {
-        "sku":  "BRV-033",
-        "url":  "https://www.themealdb.com/images/ingredients/Honey.png",
-        "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-117",
-        "url":  "https://www.themealdb.com/images/ingredients/Granulated%20Sugar.png",
-        "fuente":  "TheMealDB"
-    },
-    {
         "sku":  "BRV-353",
         "url":  "https://www.themealdb.com/images/ingredients/Dulce%20de%20leche.png",
         "fuente":  "TheMealDB"
@@ -875,11 +695,6 @@
         "fuente":  "TheMealDB"
     },
     {
-        "sku":  "BRV-039",
-        "url":  "https://www.themealdb.com/images/ingredients/Extra%20Virgin%20Olive%20Oil.png",
-        "fuente":  "TheMealDB"
-    },
-    {
         "sku":  "BRV-251",
         "url":  "https://www.themealdb.com/images/ingredients/Canola%20Oil.png",
         "fuente":  "TheMealDB"
@@ -895,11 +710,6 @@
         "fuente":  "TheMealDB"
     },
     {
-        "sku":  "BRV-118",
-        "url":  "https://www.themealdb.com/images/ingredients/Cornstarch.png",
-        "fuente":  "TheMealDB"
-    },
-    {
         "sku":  "BRV-431",
         "url":  "https://www.themealdb.com/images/ingredients/Baguette.png",
         "fuente":  "TheMealDB"
@@ -907,16 +717,6 @@
     {
         "sku":  "BRV-307",
         "url":  "https://www.themealdb.com/images/ingredients/Beef%20Flank%20Steak.png",
-        "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-109",
-        "url":  "https://www.themealdb.com/images/ingredients/Spaghetti.png",
-        "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-057",
-        "url":  "https://www.themealdb.com/images/ingredients/Spaghetti.png",
         "fuente":  "TheMealDB"
     },
     {
@@ -940,11 +740,6 @@
         "fuente":  "TheMealDB"
     },
     {
-        "sku":  "BRV-060",
-        "url":  "https://www.themealdb.com/images/ingredients/Brown%20Sugar.png",
-        "fuente":  "TheMealDB"
-    },
-    {
         "sku":  "BRV-257",
         "url":  "https://www.themealdb.com/images/ingredients/Vegetable%20Stock%20Cube.png",
         "fuente":  "TheMealDB"
@@ -952,16 +747,6 @@
     {
         "sku":  "BRV-177",
         "url":  "https://www.themealdb.com/images/ingredients/Lime.png",
-        "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-103",
-        "url":  "https://www.themealdb.com/images/ingredients/Black%20Beans.png",
-        "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-055",
-        "url":  "https://www.themealdb.com/images/ingredients/Kidney%20Beans.png",
         "fuente":  "TheMealDB"
     },
     {
@@ -990,33 +775,8 @@
         "fuente":  "TheMealDB"
     },
     {
-        "sku":  "BRV-084",
-        "url":  "https://www.themealdb.com/images/ingredients/Fried%20Ripe%20Bananas.png",
-        "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-064",
-        "url":  "https://images.openbeautyfacts.org/images/products/841/480/754/4629/front_es.9.full.jpg",
-        "fuente":  "Open Beauty Facts (CC BY-SA)"
-    },
-    {
         "sku":  "BRV-346",
         "url":  "https://upload.wikimedia.org/wikipedia/commons/c/c7/Kanikama.jpg?utm_source=commons.wikimedia.org\u0026utm_campaign=imageinfo\u0026utm_content=thumbnail_unscaled",
         "fuente":  "Wikimedia Commons"
-    },
-    {
-        "sku":  "BRV-044",
-        "url":  "https://images.openfoodfacts.org/images/products/848/000/004/1937/front_es.81.full.jpg",
-        "fuente":  "Open Food Facts (CC BY-SA)"
-    },
-    {
-        "sku":  "BRV-070",
-        "url":  "https://images.openfoodfacts.org/images/products/841/421/900/0195/front_es.8.full.jpg",
-        "fuente":  "Open Food Facts (CC BY-SA)"
-    },
-    {
-        "sku":  "BRV-048",
-        "url":  "https://images.openfoodfacts.org/images/products/544/900/000/9067/front_en.93.full.jpg",
-        "fuente":  "Open Food Facts (CC BY-SA)"
     }
 ]
