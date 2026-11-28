@@ -105,7 +105,7 @@
     "BRV-194":  "https://www.themealdb.com/images/ingredients/Celery.png",
     "BRV-301":  "https://www.themealdb.com/images/ingredients/Sirloin%20steak.png",
     "BRV-183":  "https://www.themealdb.com/images/ingredients/Strawberries.png",
-    "BRV-031":  "https://images.openfoodfacts.org/images/products/843/332/907/4278/front_en.13.full.jpg",
+    "BRV-031":  "https://raw.githubusercontent.com/Joypawbs/BravoVA-IA/fotos-ia/ia/BRV-031.jpg",
     "BRV-102":  "https://www.themealdb.com/images/ingredients/Kidney%20Beans.png",
     "BRV-101":  "https://images.openfoodfacts.org/images/products/789/607/080/0090/front_pt.3.full.jpg",
     "BRV-253":  "https://images.openfoodfacts.org/images/products/843/187/617/3475/front_es.7.full.jpg",
@@ -229,5 +229,9 @@
     "BRV-022":  "https://raw.githubusercontent.com/Joypawbs/BravoVA-IA/fotos-ia/ia/BRV-022.jpg",
     "BRV-023":  "https://raw.githubusercontent.com/Joypawbs/BravoVA-IA/fotos-ia/ia/BRV-023.jpg",
     "BRV-028":  "https://raw.githubusercontent.com/Joypawbs/BravoVA-IA/fotos-ia/ia/BRV-028.jpg",
-    "BRV-029":  "https://raw.githubusercontent.com/Joypawbs/BravoVA-IA/fotos-ia/ia/BRV-029.jpg"
+    "BRV-029":  "https://raw.githubusercontent.com/Joypawbs/BravoVA-IA/fotos-ia/ia/BRV-029.jpg",
+    "BRV-024":  "https://raw.githubusercontent.com/Joypawbs/BravoVA-IA/fotos-ia/ia/BRV-024.jpg",
+    "BRV-025":  "https://raw.githubusercontent.com/Joypawbs/BravoVA-IA/fotos-ia/ia/BRV-025.jpg",
+    "BRV-027":  "https://raw.githubusercontent.com/Joypawbs/BravoVA-IA/fotos-ia/ia/BRV-027.jpg",
+    "BRV-032":  "https://raw.githubusercontent.com/Joypawbs/BravoVA-IA/fotos-ia/ia/BRV-032.jpg"
 }
