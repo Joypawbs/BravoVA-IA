@@ -515,11 +515,6 @@
         "fuente":  "TheMealDB"
     },
     {
-        "sku":  "BRV-031",
-        "url":  "https://images.openfoodfacts.org/images/products/843/332/907/4278/front_en.13.full.jpg",
-        "fuente":  "Open Food Facts (CC BY-SA)"
-    },
-    {
         "sku":  "BRV-102",
         "url":  "https://www.themealdb.com/images/ingredients/Kidney%20Beans.png",
         "fuente":  "TheMealDB"
