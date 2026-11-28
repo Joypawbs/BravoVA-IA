@@ -1,0 +1,35 @@
+name: Fotos IA (Gemini)
+
+# Genera fotos de estudio sin marca para el catálogo.
+# Se lanza a mano, o al cambiar scripts/fotos-ia-pedido.txt (línea 1: SKUs separados por coma o "todos";
+# línea 2: límite de imágenes, 0 = sin límite).
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/fotos-ia-pedido.txt
+
+jobs:
+  generar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow
+      - name: Generar
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          SKUS=$(sed -n 1p scripts/fotos-ia-pedido.txt | tr -d '\r')
+          LIMITE=$(sed -n 2p scripts/fotos-ia-pedido.txt | tr -d '\r')
+          [ "$SKUS" = "todos" ] && SKUS=""
+          python3 scripts/generar_fotos_ia.py --salida fotos-ia --skus "$SKUS" --limite "${LIMITE:-0}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fotos-ia
+          path: fotos-ia
+          if-no-files-found: warn
