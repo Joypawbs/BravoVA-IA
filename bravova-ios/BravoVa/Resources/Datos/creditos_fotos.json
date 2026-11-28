@@ -385,16 +385,6 @@
         "fuente":  "TheMealDB"
     },
     {
-        "sku":  "BRV-002",
-        "url":  "https://www.themealdb.com/images/ingredients/Polish%20Kabanos.png",
-        "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-001",
-        "url":  "https://www.themealdb.com/images/ingredients/Polish%20Kabanos.png",
-        "fuente":  "TheMealDB"
-    },
-    {
         "sku":  "BRV-351",
         "url":  "https://www.themealdb.com/images/ingredients/Casabe.png",
         "fuente":  "TheMealDB"
@@ -442,11 +432,6 @@
     {
         "sku":  "BRV-331",
         "url":  "https://www.themealdb.com/images/ingredients/Lobster.png",
-        "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-014",
-        "url":  "https://www.themealdb.com/images/ingredients/Casabe.png",
         "fuente":  "TheMealDB"
     },
     {
@@ -625,11 +610,6 @@
         "fuente":  "TheMealDB"
     },
     {
-        "sku":  "BRV-015",
-        "url":  "https://www.themealdb.com/images/ingredients/Bun.png",
-        "fuente":  "TheMealDB"
-    },
-    {
         "sku":  "BRV-082",
         "url":  "https://www.themealdb.com/images/ingredients/Chicken%20Thighs.png",
         "fuente":  "TheMealDB"
@@ -702,16 +682,6 @@
     {
         "sku":  "BRV-315",
         "url":  "https://www.themealdb.com/images/ingredients/Chicken%20Liver.png",
-        "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-003",
-        "url":  "https://www.themealdb.com/images/ingredients/Kielbasa.png",
-        "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-006",
-        "url":  "https://www.themealdb.com/images/ingredients/Sausages.png",
         "fuente":  "TheMealDB"
     },
     {
@@ -815,11 +785,6 @@
         "fuente":  "TheMealDB"
     },
     {
-        "sku":  "BRV-005",
-        "url":  "https://www.themealdb.com/images/ingredients/Ham.png",
-        "fuente":  "TheMealDB"
-    },
-    {
         "sku":  "BRV-397",
         "url":  "https://www.themealdb.com/images/ingredients/Chorizo.png",
         "fuente":  "TheMealDB"
@@ -827,11 +792,6 @@
     {
         "sku":  "BRV-302",
         "url":  "https://www.themealdb.com/images/ingredients/Beef%20Fillet.png",
-        "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-010",
-        "url":  "https://www.themealdb.com/images/ingredients/Bread%20Rolls.png",
         "fuente":  "TheMealDB"
     },
     {
@@ -867,16 +827,6 @@
     {
         "sku":  "BRV-113",
         "url":  "https://www.themealdb.com/images/ingredients/Fine%20Yellow%20Cornmeal.png",
-        "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-030",
-        "url":  "https://images.openfoodfacts.org/images/products/848/000/020/5124/front_es.89.full.jpg",
-        "fuente":  "Open Food Facts (CC BY-SA)"
-    },
-    {
-        "sku":  "BRV-011",
-        "url":  "https://www.themealdb.com/images/ingredients/Wholegrain%20Bread.png",
         "fuente":  "TheMealDB"
     },
     {
@@ -1040,18 +990,8 @@
         "fuente":  "TheMealDB"
     },
     {
-        "sku":  "BRV-012",
-        "url":  "https://www.themealdb.com/images/ingredients/Baguette.png",
-        "fuente":  "TheMealDB"
-    },
-    {
         "sku":  "BRV-322",
         "url":  "https://www.themealdb.com/images/ingredients/Chicken%20Breast.png",
-        "fuente":  "TheMealDB"
-    },
-    {
-        "sku":  "BRV-009",
-        "url":  "https://www.themealdb.com/images/ingredients/White%20bread.png",
         "fuente":  "TheMealDB"
     },
     {
@@ -1063,11 +1003,6 @@
         "sku":  "BRV-064",
         "url":  "https://images.openbeautyfacts.org/images/products/841/480/754/4629/front_es.9.full.jpg",
         "fuente":  "Open Beauty Facts (CC BY-SA)"
-    },
-    {
-        "sku":  "BRV-019",
-        "url":  "https://images.openproductsfacts.org/images/products/842/308/601/9742/front_fr.6.full.jpg",
-        "fuente":  "Open Products Facts (CC BY-SA)"
     },
     {
         "sku":  "BRV-346",
