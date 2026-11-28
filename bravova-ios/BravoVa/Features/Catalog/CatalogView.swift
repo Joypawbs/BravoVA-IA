@@ -107,36 +107,51 @@ struct ProductRow: View {
     }
 }
 
-/// Imagen del producto con proporción fija y respaldo de color (sin inventar fotos).
+/// Foto del producto como en la 3.0: sin fondo, recortada y centrada (ProductPhotos).
+/// Si no hay foto o falla, el ícono del pasillo sobre un tono suave (sin inventar fotos).
 struct ProductThumb: View {
     let product: Product
     @AppStorage(Settings.dataSaver) private var dataSaver = false
+    @State private var image: UIImage?
+    @State private var failed = false
+
+    init(product: Product) {
+        self.product = product
+        // Si ya está en caché se muestra de una vez, sin parpadeo al hacer scroll
+        _image = State(initialValue: Catalog.shared.photoURL(for: product).flatMap { ProductPhotos.shared.cached($0) })
+    }
+
+    private var url: URL? { dataSaver ? nil : Catalog.shared.photoURL(for: product) }
 
     var body: some View {
         let tint = Color(hexString: product.colorHex) ?? .gray
-        RoundedRectangle(cornerRadius: 14, style: .continuous)
-            .fill(tint.opacity(0.12))
-            .overlay {
-                if !dataSaver, let url = Catalog.shared.photoURL(for: product) {
-                    AsyncImage(url: url, transaction: Transaction(animation: .easeOut(duration: 0.2))) { phase in
-                        switch phase {
-                        case .success(let image): image.resizable().scaledToFit().padding(6)
-                        case .failure: fallback(tint)
-                        // Mientras carga: esqueleto quieto y minimalista (sin brillo animado)
-                        default: SkeletonBlock().padding(10)
-                        }
-                    }
-                } else {
-                    fallback(tint)
-                }
+        ZStack {
+            if url == nil || failed {
+                RoundedRectangle(cornerRadius: 14, style: .continuous).fill(tint.opacity(0.10))
+                Image(systemName: SectionIcon.symbol(for: product.artType))
+                    .font(.title2)
+                    .foregroundStyle(tint)
+            } else if let image {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .transition(.opacity)
+            } else {
+                // Mientras carga: mancha suave y quieta del color del producto
+                RadialGradient(colors: [tint.opacity(0.14), .clear], center: .center, startRadius: 0, endRadius: 70)
             }
-            .clipShape(.rect(cornerRadius: 14, style: .continuous))
-    }
-
-    private func fallback(_ tint: Color) -> some View {
-        Image(systemName: SectionIcon.symbol(for: product.artType))
-            .font(.title2)
-            .foregroundStyle(tint)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityHidden(true)
+        .task(id: url) {
+            guard let url else { return }
+            if let hit = ProductPhotos.shared.cached(url) { image = hit; return }
+            let loaded = await ProductPhotos.shared.image(for: url)
+            withAnimation(.easeOut(duration: 0.2)) {
+                image = loaded
+                failed = loaded == nil
+            }
+        }
     }
 }
 
