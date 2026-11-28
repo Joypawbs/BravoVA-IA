@@ -84,7 +84,11 @@ struct RootView: View {
                     app.cart.change(p.sku, by: 2)
                 }
                 app.showCart = true
-            case "producto": app.selectedProduct = Catalog.shared.products(for: app.store).first
+            case "producto":
+                // "-sku BRV-020" abre ese producto (p. ej. uno blanco, para revisar el recorte)
+                let sku = UserDefaults.standard.string(forKey: "sku")
+                app.selectedProduct = sku.flatMap { Catalog.shared.product(sku: $0) }
+                    ?? Catalog.shared.products(for: app.store).first
             case "escaner": app.showScanner = true
             default: break
             }

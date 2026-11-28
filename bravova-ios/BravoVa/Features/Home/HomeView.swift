@@ -14,8 +14,10 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             SearchContainer(query: $query) { content }
+            // El logo ya dice la tienda: el título solo queda para el botón "atrás" y VoiceOver
             .navigationTitle(app.store == .bravo ? "Bravo" : "El Arca")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar(removing: .title)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
                         prompt: app.store == .bravo ? "Buscar productos o marcas" : "Buscar productos o mascotas")
             .searchFocused($searchFocused)
