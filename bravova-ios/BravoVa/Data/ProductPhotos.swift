@@ -1,7 +1,5 @@
 import UIKit
 import ImageIO
-import Vision
-import CoreImage
 
 /// Fotos de producto como en la 3.0: se quita el fondo liso y el producto queda centrado
 /// sobre fondo limpio. Las fotos con escena (no recortables) quedan como tarjetita redondeada.
@@ -20,11 +18,6 @@ final class ProductPhotos {
             guard let (data, response) = try? await URLSession.shared.data(from: url) else { return nil }
             if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) { return nil }
             guard let source = ProductCutout.downsample(data, maxSide: 640) else { return nil }
-            // 1. Vision separa el producto de cualquier fondo (también góndolas y mesas)
-            if let lifted = ProductCutout.subjectLift(source), let centered = ProductCutout.cutoutAndCenter(lifted) {
-                return UIImage(cgImage: centered)
-            }
-            // 2. Si no encuentra el producto: recorte de fondo liso de la 3.0
             return UIImage(cgImage: ProductCutout.cutoutAndCenter(source) ?? source)
         }
         inFlight[url] = task
@@ -35,26 +28,8 @@ final class ProductPhotos {
     }
 }
 
-/// Recorte del producto: Vision (sujeto) y, de respaldo, el port de ProductCutout.kt (3.0).
+/// Port directo de ProductCutout.kt (3.0).
 enum ProductCutout {
-    private static let ciContext = CIContext()
-
-    /// Producto sin fondo con VNGenerateForegroundInstanceMaskRequest (como "copiar sujeto" en Fotos).
-    /// Devuelve nil si no hay sujeto claro o si el recorte es demasiado pequeño para ser el producto.
-    nonisolated static func subjectLift(_ image: CGImage) -> CGImage? {
-        let request = VNGenerateForegroundInstanceMaskRequest()
-        let handler = VNImageRequestHandler(cgImage: image)
-        guard (try? handler.perform([request])) != nil,
-              let result = request.results?.first, !result.allInstances.isEmpty,
-              let buffer = try? result.generateMaskedImage(ofInstances: result.allInstances, from: handler,
-                                                            croppedToInstancesExtent: true)
-        else { return nil }
-        let ci = CIImage(cvPixelBuffer: buffer)
-        let area = ci.extent.width * ci.extent.height
-        guard area >= 0.04 * Double(image.width * image.height) else { return nil }
-        return ciContext.createCGImage(ci, from: ci.extent)
-    }
-
     nonisolated static func downsample(_ data: Data, maxSide: Int) -> CGImage? {
         guard let src = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
         let opts: [CFString: Any] = [
