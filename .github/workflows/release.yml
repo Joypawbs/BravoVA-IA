@@ -1,10 +1,9 @@
 name: Publicar versión
 
-# Al subir una etiqueta vX.Y.Z se compilan las apps y se crea el release con:
-#   - BravoVa-vX.Y.Z-android-release.apk  (firmada con la clave de lanzamiento)
-#   - BravoVa-vX.Y.Z-android-debug.apk    (versión de prueba)
+# Al subir una etiqueta vX.Y.Z se compila la app y se crea el release con:
 #   - BravoVa-vX.Y.Z-ios-sin-firmar.ipa   (para instalar con AltStore o Sideloadly)
-# Desde la 3.2 la app de iOS es Swift nativo (bravova-ios/); Android sigue en Kotlin (bravova/).
+# Desde la 4.0 solo se publica la IPA. Las APK de Android (bravova/, Kotlin) solo se compilan
+# si se lanza a mano con "android: true".
 # Las notas salen de .github/release-notes/vX.Y.Z.md
 
 on:
@@ -18,6 +17,10 @@ on:
       ref:
         description: "Commit o rama que se compila (vacío = la etiqueta)"
         required: false
+      android:
+        description: "Compilar también las APK de Android"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -33,6 +36,7 @@ env:
 
 jobs:
   android:
+    if: github.event.inputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     defaults:
@@ -176,6 +180,8 @@ jobs:
 
   publicar:
     needs: [android, ios]
+    # Android es opcional (normalmente se omite): basta con que la IPA salga bien
+    if: ${{ !cancelled() && needs.ios.result == 'success' && needs.android.result != 'failure' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -7,9 +7,19 @@ struct GeminiClient {
     struct Config {
         var systemInstruction: String?
         var jsonOutput = true
-        var temperature: Double = 0.4
-        /// Esquema JSON (como texto). Si el modelo lo rechaza con 400, se repite sin él.
+        /// nil = valor por defecto del modelo (Gemini 3 recomienda no bajar de 1.0: puede entrar en bucle)
+        var temperature: Double?
+        /// Tope de salida: corta cualquier bucle en lugar de esperar al tiempo agotado
+        var maxOutputTokens = 1024
+        /// Esquema JSON como TEXTO: se envía tal cual para que Gemini respete el orden de las claves
+        /// ("respuesta" primero = se ve en vivo). Si el modelo lo rechaza con 400, se repite sin él.
         var jsonSchema: String?
+    }
+
+    /// Un turno anterior de la conversación (rol user o model)
+    struct Turn {
+        let fromUser: Bool
+        let text: String
     }
 
     enum Failure: LocalizedError {
@@ -20,10 +30,17 @@ struct GeminiClient {
             switch self {
             case .noKey: return "Brav IA no tiene clave de Gemini en esta compilación."
             case .http(let code, _) where code == 429: return "Brav IA alcanzó el límite de consultas. Prueba en un minuto."
+            case .http(let code, _) where code == 503: return "Gemini está saturado en este momento. Prueba de nuevo en unos segundos."
             case .http(let code, let body) where code == 403: return "La clave de Gemini no tiene permiso (403). \(Self.googleMessage(body))"
             case .http(let code, let body): return "Gemini respondió \(code): \(body.prefix(160))"
             case .empty: return "Gemini no devolvió texto."
             }
+        }
+
+        /// Fallos pasajeros del servidor: se pasa al otro modelo o se reintenta
+        var isTransient: Bool {
+            if case .http(let code, _) = self { return code == 429 || code >= 500 }
+            return false
         }
 
         /// El "message" del error de Google (no contiene la clave).
@@ -37,8 +54,11 @@ struct GeminiClient {
     }
 
     /// Nivel gratuito de AI Studio: el principal y el de respaldo tienen cupos separados.
+    /// Medido en el banco de pruebas: ~1 s de respuesta; los 3.x "flash" sin "lite" tardan ~50 s.
     static let primaryModel = "gemini-3.5-flash-lite"
     static let fallbackModel = "gemini-3.1-flash-lite"
+    /// Orden de intentos: principal, respaldo y otra vez el principal (los 503 suelen ser picos breves)
+    static let attempts = [primaryModel, fallbackModel, primaryModel]
 
     let model: String
     var config: Config
@@ -46,23 +66,33 @@ struct GeminiClient {
 
     static var isAvailable: Bool { !AppConfig.geminiKey.isEmpty }
 
+    /// Sin bytes en 10 s se da por caído y se pasa al siguiente modelo (antes: 45 s por modelo)
     private static let session: URLSession = {
         let c = URLSessionConfiguration.default
-        c.timeoutIntervalForRequest = 45
-        c.timeoutIntervalForResource = 90
+        c.timeoutIntervalForRequest = 10
+        c.timeoutIntervalForResource = 30
+        c.httpMaximumConnectionsPerHost = 2
         return URLSession(configuration: c)
     }()
 
+    /// Abre la conexión TLS por adelantado para que la primera pregunta no la pague.
+    static func warmUp() {
+        guard isAvailable, let url = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(primaryModel)") else { return }
+        var r = URLRequest(url: url)
+        r.setValue(AppConfig.geminiKey, forHTTPHeaderField: "x-goog-api-key")
+        session.dataTask(with: r).resume()
+    }
+
     /// Respuesta por fragmentos (SSE). Cada elemento es texto nuevo para añadir.
-    func stream(prompt: String, imageJpeg: Data? = nil) -> AsyncThrowingStream<String, Error> {
+    func stream(history: [Turn] = [], prompt: String, imageJpeg: Data? = nil) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
                 do {
                     do {
-                        try await streamOnce(prompt: prompt, image: imageJpeg, schema: true, into: continuation)
+                        try await streamOnce(history: history, prompt: prompt, image: imageJpeg, schema: true, into: continuation)
                     } catch Failure.http(400, _) where config.jsonSchema != nil {
                         // El 400 llega antes del primer fragmento: reintentar no duplica texto
-                        try await streamOnce(prompt: prompt, image: imageJpeg, schema: false, into: continuation)
+                        try await streamOnce(history: history, prompt: prompt, image: imageJpeg, schema: false, into: continuation)
                     }
                     continuation.finish()
                 } catch {
@@ -73,15 +103,7 @@ struct GeminiClient {
         }
     }
 
-    /// Respuesta completa de una vez.
-    func generate(prompt: String, imageJpeg: Data? = nil) async throws -> String {
-        var text = ""
-        for try await chunk in stream(prompt: prompt, imageJpeg: imageJpeg) { text += chunk }
-        guard !text.isEmpty else { throw Failure.empty }
-        return text
-    }
-
-    private func streamOnce(prompt: String, image: Data?, schema: Bool,
+    private func streamOnce(history: [Turn], prompt: String, image: Data?, schema: Bool,
                             into continuation: AsyncThrowingStream<String, Error>.Continuation) async throws {
         guard !apiKey.isEmpty else { throw Failure.noKey }
         var request = URLRequest(url: URL(string:
@@ -89,7 +111,7 @@ struct GeminiClient {
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
-        request.httpBody = try body(prompt: prompt, image: image, schema: schema)
+        request.httpBody = try body(history: history, prompt: prompt, image: image, schema: schema)
 
         let (bytes, response) = try await Self.session.bytes(for: request)
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
@@ -105,32 +127,39 @@ struct GeminiClient {
         }
     }
 
-    private func body(prompt: String, image: Data?, schema: Bool) throws -> Data {
+    private static let schemaMarker = "__BRAVIA_SCHEMA__"
+
+    private func body(history: [Turn], prompt: String, image: Data?, schema: Bool) throws -> Data {
         var parts: [[String: Any]] = []
         if let image { parts.append(["inlineData": ["mimeType": "image/jpeg", "data": image.base64EncodedString()]]) }
         if !prompt.isEmpty { parts.append(["text": prompt]) }
-        var generation: [String: Any] = [:]
-        if config.temperature >= 0 { generation["temperature"] = config.temperature }
-        if config.jsonOutput { generation["responseMimeType"] = "application/json" }
-        if schema, let s = config.jsonSchema, let data = s.data(using: .utf8),
-           let parsed = try? JSONSerialization.jsonObject(with: data) {
-            generation["responseJsonSchema"] = parsed
+        var contents: [[String: Any]] = history.map {
+            ["role": $0.fromUser ? "user" : "model", "parts": [["text": $0.text]]]
         }
-        var root: [String: Any] = [
-            "contents": [["role": "user", "parts": parts]],
-            "generationConfig": generation
-        ]
+        contents.append(["role": "user", "parts": parts])
+
+        var generation: [String: Any] = ["maxOutputTokens": config.maxOutputTokens]
+        if let t = config.temperature { generation["temperature"] = t }
+        if config.jsonOutput { generation["responseMimeType"] = "application/json" }
+        let schemaText = schema ? config.jsonSchema : nil
+        if schemaText != nil { generation["responseJsonSchema"] = Self.schemaMarker }
+
+        var root: [String: Any] = ["contents": contents, "generationConfig": generation]
         if let sys = config.systemInstruction { root["systemInstruction"] = ["parts": [["text": sys]]] }
-        return try JSONSerialization.data(withJSONObject: root)
+        let data = try JSONSerialization.data(withJSONObject: root)
+        guard let schemaText, var json = String(data: data, encoding: .utf8) else { return data }
+        // Un diccionario pierde el orden de las claves: el esquema se pega como texto literal
+        json = json.replacingOccurrences(of: "\"\(Self.schemaMarker)\"", with: schemaText)
+        return Data(json.utf8)
     }
 
-    /// Junta el texto de todas las partes del primer candidato.
+    /// Junta el texto de todas las partes del primer candidato (sin los "pensamientos").
     private static func text(of json: String) -> String? {
         guard let data = json.data(using: .utf8),
               let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let candidate = (root["candidates"] as? [[String: Any]])?.first,
               let parts = (candidate["content"] as? [String: Any])?["parts"] as? [[String: Any]]
         else { return nil }
-        return parts.compactMap { $0["text"] as? String }.joined()
+        return parts.filter { ($0["thought"] as? Bool) != true }.compactMap { $0["text"] as? String }.joined()
     }
 }

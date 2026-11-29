@@ -67,6 +67,8 @@ struct BravIaView: View {
                 send(q)
             }
             .task {
+                // Conexión lista antes de la primera pregunta
+                GeminiClient.warmUp()
                 // Prueba del CI: "-braviaQuery <texto>" envía una consulta al abrir
                 if model.messages.isEmpty, let q = UserDefaults.standard.string(forKey: "braviaQuery"), !q.isBlank {
                     send(q)

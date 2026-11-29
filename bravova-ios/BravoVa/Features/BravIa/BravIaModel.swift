@@ -106,7 +106,7 @@ final class BravIaModel {
     }
 
     private func sendResolved(_ query: String, store: StoreMode, image: Data?) {
-        let history = messages.suffix(6).map { ChatTurn(fromUser: $0.fromUser, text: $0.text) }
+        let history = BravIaEngine.historyTurns(messages)
         var userMsg = ChatMessage(fromUser: true, text: query)
         userMsg.hadImage = image != nil
         messages.append(userMsg)
@@ -138,22 +138,21 @@ final class BravIaModel {
                 return
             }
 
-            let ctx = PromptContext(
-                query: query, storeName: store.title,
-                branch: store == .bravo ? (catalog.bravoBranches.first ?? "") : "El Arca",
-                etaMinutes: nil,
-                candidates: BravIaEngine.selectCandidates(query: query, storeProducts: products, recipe: recipe),
-                matchedRecipe: recipe, history: history, cartSummary: nil, budget: budget,
-                frequentProducts: [], hasImage: image != nil)
-            let prompt = BravIaEngine.buildPrompt(ctx)
-            var config = GeminiClient.Config(systemInstruction: BravIaEngine.systemInstruction)
+            // Gemini ve el catálogo COMPLETO de la tienda (no una preselección por palabras) y la
+            // conversación real con los SKUs ya recomendados: entiende sinónimos y seguimientos.
+            let prompt = BravIaEngine.turnPrompt(query: query, recipe: recipe, budget: budget, hasImage: image != nil)
+            var config = GeminiClient.Config(systemInstruction: BravIaEngine.systemInstruction(
+                storeTitle: store.title, products: products, withRecipes: store == .bravo))
             config.jsonSchema = BravIaEngine.responseSchema
 
             var lastError: Error?
-            for model in [GeminiClient.primaryModel, GeminiClient.fallbackModel] {
+            for (attempt, model) in GeminiClient.attempts.enumerated() {
                 var raw = ""
                 do {
-                    for try await chunk in GeminiClient(model: model, config: config).stream(prompt: prompt, imageJpeg: image) {
+                    // Un 503/429 suele ser un pico de segundos: pequeña espera antes del tercer intento
+                    if attempt == 2 { try await Task.sleep(nanoseconds: 1_200_000_000) }
+                    for try await chunk in GeminiClient(model: model, config: config)
+                        .stream(history: history, prompt: prompt, imageJpeg: image) {
                         raw += chunk
                         if let live = BravIaEngine.streamingAnswer(raw), self.messages.indices.contains(index) {
                             self.messages[index].text = BravIaEngine.sanitize(live)
@@ -173,6 +172,9 @@ final class BravIaModel {
                     lastError = error
                     // Si ya llegó texto, no se repite con el otro modelo: se completa localmente
                     if !raw.isEmpty { break }
+                    // Sin clave o clave inválida: reintentar no sirve
+                    if let f = error as? GeminiClient.Failure, case .noKey = f { break }
+                    if case GeminiClient.Failure.http(let code, _) = error, code == 403 { break }
                 }
             }
             let reason = (lastError as? LocalizedError)?.errorDescription ?? "sin conexión con el asistente"
