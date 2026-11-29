@@ -1,0 +1,39 @@
+name: Recortar fotos de estudio (Vision)
+
+# Quita el fondo y la sombra de las fotos de la rama fotos-ia con Vision de Apple
+# y las guarda como PNG transparentes (ia-png/<SKU>.png) en la misma rama.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [recorte-vision]
+    paths: ["tools/recortar_fotos.swift", ".github/workflows/recortar-fotos.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  recortar:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: app
+      - uses: actions/checkout@v4
+        with:
+          ref: fotos-ia
+          path: fotos
+      - name: Recortar
+        run: |
+          swiftc -O app/tools/recortar_fotos.swift -o recortar
+          ./recortar fotos/ia fotos/ia-png
+      - name: Guardar en fotos-ia
+        working-directory: fotos
+        run: |
+          git config user.name Joypawbs
+          git config user.email 236594970+Joypawbs@users.noreply.github.com
+          git add ia-png
+          git diff --cached --quiet && { echo "Sin cambios"; exit 0; }
+          git commit -q -m "Fotos de estudio recortadas con Vision (PNG transparente)"
+          git push -q origin fotos-ia
