@@ -83,6 +83,8 @@ struct DailyPicksSection: View {
                 }
                 .scrollIndicators(.hidden)
                 .scrollTargetBehavior(.viewAligned)
+                // El vidrio del botón "+" sobresale de su marco: sin esto se ve cortado abajo
+                .scrollClipDisabled()
             }
             .haptic(.selection, trigger: offset)
         }
@@ -221,6 +223,8 @@ struct ProductRail: View {
                 }
                 .scrollIndicators(.hidden)
                 .scrollTargetBehavior(.viewAligned)
+                // El vidrio del botón "+" sobresale de su marco: sin esto se ve cortado abajo
+                .scrollClipDisabled()
             }
         }
     }
@@ -278,6 +282,8 @@ struct SeasonalCombosSection: View {
                 }
                 .scrollIndicators(.hidden)
                 .scrollTargetBehavior(.viewAligned)
+                // El vidrio del botón "+" sobresale de su marco: sin esto se ve cortado abajo
+                .scrollClipDisabled()
             }
             .haptic(.success, trigger: added)
         }

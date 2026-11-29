@@ -62,8 +62,28 @@ private struct AppearanceModifier: ViewModifier {
     @AppStorage(Settings.appearance) private var appearance = "system"
 
     func body(content: Content) -> some View {
-        content.preferredColorScheme(appearance == "light" ? .light : appearance == "dark" ? .dark : nil)
+        content
+            .preferredColorScheme(appearance == "light" ? .light : appearance == "dark" ? .dark : nil)
+            .background(ElevatedWindow())
     }
+}
+
+/// Modo oscuro sin negro puro: marca la ventana como "elevada", el mismo nivel que iOS usa
+/// en hojas y popovers. En oscuro el fondo pasa a gris carbón (#1C1C1E) y las tarjetas a
+/// #2C2C2E, así que el contraste entre capas se mantiene; en claro no cambia nada.
+private struct ElevatedWindow: UIViewRepresentable {
+    final class Probe: UIView {
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            window?.traitOverrides.userInterfaceLevel = .elevated
+        }
+    }
+    func makeUIView(context: Context) -> Probe {
+        let v = Probe()
+        v.isUserInteractionEnabled = false
+        return v
+    }
+    func updateUIView(_ uiView: Probe, context: Context) {}
 }
 
 /// Ayuda de la 3.1: horario, comprobantes fiscales, contacto y créditos de las fotos.
