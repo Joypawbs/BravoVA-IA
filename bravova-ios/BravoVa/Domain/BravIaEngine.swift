@@ -103,7 +103,7 @@ struct BravIaRequest {
         people = BravIaEngine.peopleFromQuery(query)
     }
 
-    var prefix: String { store == .bravo ? "BRV" : "ARC" }
+    var prefix: String { store.skuPrefix }
 
     /// Gemini ve el catálogo COMPLETO de la tienda (no una preselección por palabras)
     var instruction: String {
@@ -476,6 +476,16 @@ enum BravIaEngine {
 
     // MARK: 7. Respuesta local (sin conexión o sin clave)
 
+    private static let offlineImageNotice = "Ahora mismo no puedo analizar imágenes porque Brav IA está sin conexión. Inténtalo de nuevo en un momento; tu foto no se ha enviado."
+
+    /// Temas que se responden con un hecho de la tienda (en este orden de prioridad)
+    private static let factTopics: [(words: [String], fact: String)] = [
+        (["horario", "abren", "cierran", "abierto", "domingo"], StoreFacts.hours),
+        (["bravisima", "puntos", "cashback"], StoreFacts.bravisima),
+        (["ncf", "b01", "b02", "comprobante", "factura", "rnc"], StoreFacts.ncf),
+        (["danad", "vencid", "reembolso", "devolucion", "reclamo", "queja", "defectuos"], StoreFacts.support),
+    ]
+
     static func localReply(query: String, storeProducts: [Product], lookup: (String) -> Product?,
                            storePrefix: String, budget: Int?, hasImage: Bool) -> GroundedReply {
         let n = BravIaText.normalize(query)
@@ -485,14 +495,7 @@ enum BravIaEngine {
                           lookup: lookup, storePrefix: storePrefix, matchedRecipe: recipe, budget: budget,
                           people: peopleFromQuery(query))
         }
-        let fact: String? = {
-            if hasImage { return "Ahora mismo no puedo analizar imágenes porque Brav IA está sin conexión. Inténtalo de nuevo en un momento; tu foto no se ha enviado." }
-            if ["horario", "abren", "cierran", "abierto", "domingo"].contains { n.contains($0) } { return StoreFacts.hours }
-            if ["bravisima", "puntos", "cashback"].contains { n.contains($0) } { return StoreFacts.bravisima }
-            if ["ncf", "b01", "b02", "comprobante", "factura", "rnc"].contains { n.contains($0) } { return StoreFacts.ncf }
-            if ["danad", "vencid", "reembolso", "devolucion", "reclamo", "queja", "defectuos"].contains { n.contains($0) } { return StoreFacts.support }
-            return nil
-        }()
+        let fact: String? = hasImage ? offlineImageNotice : factTopics.first { $0.words.contains { n.contains($0) } }?.fact
         if let fact { return GroundedReply(text: fact, items: [], recipe: nil, suggestion: nil, total: 0, budgetExceededBy: nil) }
 
         let keywords = BravIaText.keywords(n)

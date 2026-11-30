@@ -8,11 +8,34 @@ enum AppTab: String, Hashable {
 enum StoreMode: String, CaseIterable, Identifiable {
     case bravo, arca
 
+    /// Todo lo que distingue a una tienda, en un solo lugar (sin ternarios repartidos)
+    struct Profile {
+        let title: String
+        let subtitle: String
+        let logo: String
+        let accent: Color
+        let skuPrefix: String
+    }
+
+    private static let profiles: [StoreMode: Profile] = [
+        .bravo: Profile(title: "Supermercados Bravo", subtitle: "Los expertos en vender barato",
+                        logo: "logo_bravo", accent: Brand.bravoRed, skuPrefix: "BRV"),
+        .arca: Profile(title: "El Arca Petshop", subtitle: "Nutrición y cuidado de mascotas",
+                       logo: "logo_arca", accent: Brand.arcaTeal, skuPrefix: "ARC"),
+    ]
+
+    var profile: Profile { Self.profiles[self]! }
     var id: String { rawValue }
-    var title: String { self == .bravo ? "Supermercados Bravo" : "El Arca Petshop" }
-    var subtitle: String { self == .bravo ? "Los expertos en vender barato" : "Nutrición y cuidado de mascotas" }
-    var logo: String { self == .bravo ? "logo_bravo" : "logo_arca" }
-    var accent: Color { self == .bravo ? Brand.bravoRed : Brand.arcaTeal }
+    var title: String { profile.title }
+    var subtitle: String { profile.subtitle }
+    var logo: String { profile.logo }
+    var accent: Color { profile.accent }
+    var skuPrefix: String { profile.skuPrefix }
+
+    /// Tienda a la que pertenece un SKU ("ARC-012" → El Arca)
+    static func owning(sku: String) -> StoreMode {
+        allCases.first { sku.hasPrefix($0.skuPrefix) } ?? .bravo
+    }
 }
 
 /// Estado global de la app. Se irá llenando con el catálogo, el carrito, la cuenta, etc.
@@ -83,7 +106,7 @@ final class AppState {
     /// Vistos hace poco que pertenecen a la tienda activa
     var recentProducts: [Product] {
         recentSkus.compactMap { Catalog.shared.product(sku: $0) }
-            .filter { ($0.sku.hasPrefix("ARC") ? StoreMode.arca : .bravo) == store }
+            .filter { StoreMode.owning(sku: $0.sku) == store }
     }
 
     /// Último pedido de la tienda activa, para "¿Repetimos tu última compra?"
