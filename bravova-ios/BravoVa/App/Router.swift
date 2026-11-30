@@ -98,7 +98,7 @@ extension AppState {
             if let q, !q.isBlank { braviaPrompt = q }
         case .product(let sku):
             if let p = Catalog.shared.product(sku: sku) {
-                if p.sku.hasPrefix("ARC") { store = .arca } else { store = .bravo }
+                store = StoreMode.owning(sku: p.sku)
                 selectedProduct = p
             }
         }

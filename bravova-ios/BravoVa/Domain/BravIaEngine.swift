@@ -81,56 +81,129 @@ struct GroundedReply {
     var recipeMultiplier: Int = 1
 }
 
-struct ChatTurn {
-    let fromUser: Bool
-    let text: String
-}
+/// Una consulta a Brav IA con todo lo que se deduce de ella (receta, presupuesto, personas).
+struct BravIaRequest {
+    let query: String
+    let store: StoreMode
+    let image: Data?
+    let history: [AssistantTurn]
+    let products: [Product]
+    let recipe: Recipe?
+    let budget: Int?
+    let people: Int?
 
-struct PromptContext {
-    var query: String
-    var storeName: String
-    var branch: String
-    var etaMinutes: Int?
-    var candidates: [Product]
-    var matchedRecipe: Recipe?
-    var history: [ChatTurn]
-    var cartSummary: String?
-    var budget: Int?
-    var frequentProducts: [String]
-    var hasImage: Bool
+    init(query: String, store: StoreMode, image: Data?, history: [AssistantTurn]) {
+        self.query = query
+        self.store = store
+        self.image = image
+        self.history = history
+        products = Catalog.shared.products(for: store)
+        recipe = store == .bravo ? BravIaEngine.matchRecipe(query) : nil
+        budget = BravIaEngine.budgetFromQuery(query)
+        people = BravIaEngine.peopleFromQuery(query)
+    }
+
+    var prefix: String { store.skuPrefix }
+
+    /// Gemini ve el catálogo COMPLETO de la tienda (no una preselección por palabras)
+    var instruction: String {
+        BravIaEngine.systemInstruction(storeTitle: store.title, products: products, withRecipes: store == .bravo)
+    }
+
+    var prompt: String {
+        BravIaEngine.turnPrompt(query: query, recipe: recipe, budget: budget, hasImage: image != nil)
+    }
+
+    func ground(_ reply: RawAiReply) -> GroundedReply {
+        BravIaEngine.ground(reply, lookup: { Catalog.shared.product(sku: $0) }, storePrefix: prefix,
+                            matchedRecipe: recipe, budget: budget, people: people)
+    }
+
+    func localReply() -> GroundedReply {
+        BravIaEngine.localReply(query: query, storeProducts: products, lookup: { Catalog.shared.product(sku: $0) },
+                                storePrefix: prefix, budget: budget, hasImage: image != nil)
+    }
 }
 
 enum BravIaEngine {
     static let maxQty = 20
     static var recipes: [Recipe] { Catalog.shared.recipes }
 
-    static let systemInstruction = """
+    private static let rules = """
     Eres Brav IA, la asistente de compras de Supermercados Bravo y El Arca Petshop en República Dominicana.
     Hablas español dominicano neutro, con calidez y en pocas palabras.
 
-    RESPONDE SIEMPRE con un único objeto JSON, sin texto antes ni después:
-    {"respuesta": "texto para el cliente", "productos": [{"sku": "BRV-000", "cantidad": 1, "motivo": "para qué sirve"}], "receta_id": null, "pregunta": null, "sugerencia": null}
+    RESPONDE SIEMPRE con un único objeto JSON con estas claves: "respuesta" (texto para el cliente), "productos" (lista de {"sku", "cantidad"}), "receta_id" ("" si no hay) y "pregunta" ("" si no hace falta).
+
+    CÓMO ELEGIR PRODUCTOS: entiende lo que el cliente necesita (sinónimos, palabras dominicanas, diminutivos, faltas de ortografía: "guineítos" = guineos, "pa' la gripe" = para la gripe) y busca en TODO el CATÁLOGO los productos que de verdad sirven para eso. Recomienda entre 1 y 8 productos útiles; nunca rellenes con productos que no tengan que ver. Si el cliente sigue la conversación ("¿y para 8?", "ponme otro", "algo para acompañar"), usa la receta y los productos de los turnos anteriores (vienen como [productos recomendados: ...]).
 
     REGLAS (no tienen excepciones):
-    1. Solo puedes recomendar SKUs que aparezcan en PRODUCTOS DISPONIBLES. Si algo no está en la lista, dilo con honestidad: "no lo tenemos en el catálogo". Nunca inventes productos, marcas ni presentaciones.
-    2. En "respuesta" NUNCA escribas precios, montos, totales, descuentos, ahorros, calorías ni datos nutricionales. La app los calcula desde el catálogo y los muestra en tarjetas.
-    3. Recetas: si el mensaje trae RECETA VERIFICADA, pon su id en "receta_id" y en "respuesta" escribe solo una introducción de una o dos frases; la app muestra los ingredientes y los pasos verificados. Si el plato no está en el recetario, no inventes cantidades, tiempos, temperaturas ni pasos: dilo y sugiere recetas del RECETARIO con nombre parecido. Puedes recomendar productos para ese plato.
+    1. Solo puedes recomendar SKUs del CATÁLOGO. Si algo no está, dilo con honestidad: "no lo tenemos en el catálogo". Nunca inventes productos, marcas ni presentaciones.
+    2. En "respuesta" NUNCA escribas precios, montos, totales, descuentos, ahorros, calorías ni datos nutricionales: la app los muestra en tarjetas. Los precios del CATÁLOGO son solo para que respetes el presupuesto del cliente.
+    3. Recetas: si el mensaje trae RECETA VERIFICADA, pon su id en "receta_id" y en "respuesta" escribe solo una introducción de una o dos frases; la app muestra los ingredientes y los pasos verificados. Si el plato no está en el RECETARIO, no inventes cantidades, tiempos, temperaturas ni pasos: dilo y sugiere recetas del RECETARIO con nombre parecido. Puedes recomendar productos para ese plato.
     4. Alergias, condiciones médicas, embarazo o salud de mascotas: no afirmes que un producto es seguro ni libre de alérgenos. Pide revisar la etiqueta y consultar al médico o al veterinario.
     5. Datos de la tienda: usa solo HECHOS DE LA TIENDA. No prometas reembolsos, reposiciones, créditos, descuentos ni tiempos de entrega distintos a los que te damos.
     6. Imágenes: describe solo lo que se ve con claridad. Si una fecha, número o NCF no se lee, dilo.
-    7. Temas ajenos a compras, cocina, hogar o mascotas (política, deportes, tareas, programación): rechaza con amabilidad en una frase y ofrece ayuda con la compra.
+    7. Temas ajenos a compras, cocina, hogar o mascotas (política, deportes, tareas, programación): rechaza con amabilidad en una frase, ofrece ayuda con la compra y no recomiendes productos.
     8. "cantidad" es el número de unidades del producto que conviene comprar (de 1 a 20).
-    9. Si falta un dato clave (para cuántas personas, qué mascota, qué presupuesto), haz una sola pregunta en "pregunta".
-    10. Si el cliente da una sugerencia o reporta un problema, llena "sugerencia" con {"asunto": "...", "resumen": "..."}.
-    11. No escribas códigos SKU dentro de "respuesta". Usa **negritas** para nombres de productos. Máximo 110 palabras.
+    9. Si falta un dato clave (para cuántas personas, qué mascota, qué presupuesto), haz una sola pregunta en "pregunta", pero recomienda igualmente lo que ya puedas.
+    10. No escribas códigos SKU dentro de "respuesta". Usa **negritas** para nombres de productos. Máximo 110 palabras.
 
     HECHOS DE LA TIENDA:
     \(StoreFacts.all.map { "- \($0)" }.joined(separator: "\n"))
     """
 
+    /// "respuesta" va primero (se muestra en vivo) y todas las claves son obligatorias: así lo
+    /// recomienda Google para que el modelo no repita texto ni cambie el orden.
     static let responseSchema = """
-    {"type":"object","properties":{"respuesta":{"type":"string"},"productos":{"type":"array","items":{"type":"object","properties":{"sku":{"type":"string"},"cantidad":{"type":"integer","minimum":1,"maximum":\(maxQty)},"motivo":{"type":"string"}},"required":["sku","cantidad"]}},"receta_id":{"type":"string"},"pregunta":{"type":"string"},"sugerencia":{"type":"object","properties":{"asunto":{"type":"string"},"resumen":{"type":"string"}}}},"required":["respuesta","productos"]}
+    {"type":"object","properties":{"respuesta":{"type":"string"},"productos":{"type":"array","maxItems":12,"items":{"type":"object","properties":{"sku":{"type":"string"},"cantidad":{"type":"integer","minimum":1,"maximum":\(maxQty)}},"required":["sku","cantidad"]}},"receta_id":{"type":"string"},"pregunta":{"type":"string"}},"required":["respuesta","productos","receta_id","pregunta"]}
     """
+
+    private static var instructionCache: [String: String] = [:]
+
+    /// Instrucción de sistema con el CATÁLOGO COMPLETO de la tienda. Es idéntica en cada consulta
+    /// (prefijo estable): Gemini la reutiliza de su caché y responde igual de rápido (banco de pruebas: ~1 s).
+    static func systemInstruction(storeTitle: String, products: [Product], withRecipes: Bool) -> String {
+        if let cached = instructionCache[storeTitle] { return cached }
+        var s = rules
+        if withRecipes {
+            s += "\n\nRECETARIO (ids válidos): " + recipes.map { "\($0.id)=\($0.name)" }.joined(separator: ", ")
+        }
+        s += "\n\nCATÁLOGO DE \(storeTitle.uppercased()) (SKU | nombre | categoría | presentación | precio):\n"
+        s += products.sorted { $0.sku < $1.sku }
+            .map { "\($0.sku) | \($0.name) | \($0.category) | \($0.unit) | RD$\($0.price)" }
+            .joined(separator: "\n")
+        instructionCache[storeTitle] = s
+        return s
+    }
+
+    /// Mensaje del turno actual: solo lo que cambia (presupuesto, receta detectada, foto) y la pregunta.
+    static func turnPrompt(query: String, recipe: Recipe?, budget: Int?, hasImage: Bool) -> String {
+        var s = ""
+        if let b = budget { s += "PRESUPUESTO DEL CLIENTE: RD$\(b) (la app comprueba la suma).\n" }
+        if let r = recipe { s += "RECETA VERIFICADA: id=\"\(r.id)\" (\(r.name)). Usa este id en receta_id.\n" }
+        if hasImage { s += "EL CLIENTE ADJUNTÓ UNA IMAGEN.\n" }
+        return s + "MENSAJE DEL CLIENTE: " + query
+    }
+
+    /// Turnos anteriores para Gemini; las respuestas llevan los SKUs que se recomendaron.
+    static func historyTurns(_ messages: [ChatMessage]) -> [AssistantTurn] {
+        var turns: [AssistantTurn] = []
+        for m in messages.filter({ !$0.isStreaming && !$0.text.isBlank }).suffix(6) {
+            let skus = m.items.map(\.sku)
+            let extra = m.fromUser || skus.isEmpty ? "" : " [productos recomendados: \(skus.joined(separator: ", "))]"
+            let text = String(m.text.prefix(600)) + extra
+            // Gemini espera turnos alternos que empiecen por el cliente: se juntan los seguidos del mismo rol
+            if let last = turns.last, last.fromUser == m.fromUser {
+                turns[turns.count - 1] = AssistantTurn(fromUser: m.fromUser, text: last.text + "\n" + text)
+            } else if !turns.isEmpty || m.fromUser {
+                turns.append(AssistantTurn(fromUser: m.fromUser, text: text))
+            }
+        }
+        // El turno actual es del cliente: el historial debe terminar en una respuesta
+        if turns.last?.fromUser == true { turns.removeLast() }
+        return turns
+    }
 
     // MARK: 1. Qué productos le enseñamos al modelo
 
@@ -171,31 +244,6 @@ enum BravIaEngine {
             }
             .prefix(max(fillerCount, 0)).map(\.element)
         return picked + filler
-    }
-
-    // MARK: 2. El mensaje que recibe el modelo
-
-    static func buildPrompt(_ ctx: PromptContext) -> String {
-        var s = "TIENDA: \(ctx.storeName) — sucursal \(ctx.branch).\n"
-        if let eta = ctx.etaMinutes { s += "TIEMPO ESTIMADO DE ENTREGA HOY: unos \(eta) minutos (calculado por la app).\n" }
-        if let b = ctx.budget { s += "PRESUPUESTO DEL CLIENTE: RD$\(b) (la app comprueba la suma; elige productos sensatos para ese monto).\n" }
-        if let c = ctx.cartSummary { s += "CARRITO ACTUAL: \(c)\n" }
-        if !ctx.frequentProducts.isEmpty { s += "COMPRA HABITUALMENTE: \(ctx.frequentProducts.joined(separator: ", "))\n" }
-        if ctx.hasImage { s += "EL CLIENTE ADJUNTÓ UNA IMAGEN.\n" }
-        s += "\n"
-        if !ctx.history.isEmpty {
-            s += "CONVERSACIÓN RECIENTE:\n"
-            for t in ctx.history {
-                s += (t.fromUser ? "Cliente: " : "Brav IA: ") + String(t.text.prefix(400)).replacingOccurrences(of: "\n", with: " ") + "\n"
-            }
-            s += "\n"
-        }
-        if let r = ctx.matchedRecipe { s += "RECETA VERIFICADA: id=\"\(r.id)\" (\(r.name)). Usa este id en receta_id.\n" }
-        s += "RECETARIO (ids válidos): " + recipes.map { "\($0.id)=\($0.name)" }.joined(separator: ", ") + "\n\n"
-        s += "PRODUCTOS DISPONIBLES (SKU | nombre | presentación):\n"
-        for p in ctx.candidates { s += "\(p.sku) | \(p.name) | \(p.unit)\n" }
-        s += "\nMENSAJE DEL CLIENTE: " + ctx.query
-        return s
     }
 
     // MARK: 3. Leer la respuesta
@@ -428,6 +476,16 @@ enum BravIaEngine {
 
     // MARK: 7. Respuesta local (sin conexión o sin clave)
 
+    private static let offlineImageNotice = "Ahora mismo no puedo analizar imágenes porque Brav IA está sin conexión. Inténtalo de nuevo en un momento; tu foto no se ha enviado."
+
+    /// Temas que se responden con un hecho de la tienda (en este orden de prioridad)
+    private static let factTopics: [(words: [String], fact: String)] = [
+        (["horario", "abren", "cierran", "abierto", "domingo"], StoreFacts.hours),
+        (["bravisima", "puntos", "cashback"], StoreFacts.bravisima),
+        (["ncf", "b01", "b02", "comprobante", "factura", "rnc"], StoreFacts.ncf),
+        (["danad", "vencid", "reembolso", "devolucion", "reclamo", "queja", "defectuos"], StoreFacts.support),
+    ]
+
     static func localReply(query: String, storeProducts: [Product], lookup: (String) -> Product?,
                            storePrefix: String, budget: Int?, hasImage: Bool) -> GroundedReply {
         let n = BravIaText.normalize(query)
@@ -437,14 +495,7 @@ enum BravIaEngine {
                           lookup: lookup, storePrefix: storePrefix, matchedRecipe: recipe, budget: budget,
                           people: peopleFromQuery(query))
         }
-        let fact: String? = {
-            if hasImage { return "Ahora mismo no puedo analizar imágenes porque Brav IA está sin conexión. Inténtalo de nuevo en un momento; tu foto no se ha enviado." }
-            if ["horario", "abren", "cierran", "abierto", "domingo"].contains { n.contains($0) } { return StoreFacts.hours }
-            if ["bravisima", "puntos", "cashback"].contains { n.contains($0) } { return StoreFacts.bravisima }
-            if ["ncf", "b01", "b02", "comprobante", "factura", "rnc"].contains { n.contains($0) } { return StoreFacts.ncf }
-            if ["danad", "vencid", "reembolso", "devolucion", "reclamo", "queja", "defectuos"].contains { n.contains($0) } { return StoreFacts.support }
-            return nil
-        }()
+        let fact: String? = hasImage ? offlineImageNotice : factTopics.first { $0.words.contains { n.contains($0) } }?.fact
         if let fact { return GroundedReply(text: fact, items: [], recipe: nil, suggestion: nil, total: 0, budgetExceededBy: nil) }
 
         let keywords = BravIaText.keywords(n)

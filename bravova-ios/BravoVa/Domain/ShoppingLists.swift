@@ -20,14 +20,11 @@ struct ShoppingList: Codable, Identifiable, Hashable {
 final class ShoppingLists {
     private(set) var lists: [ShoppingList] { didSet { save() } }
     private static let key = "listas"
+    private let store: PersistencePort
 
-    init() {
-        if let data = UserDefaults.standard.data(forKey: Self.key),
-           let saved = try? JSONDecoder().decode([ShoppingList].self, from: data) {
-            lists = saved
-        } else {
-            lists = []
-        }
+    init(store: PersistencePort = Ports.persistence) {
+        self.store = store
+        lists = store.load([ShoppingList].self, key: Self.key) ?? []
     }
 
     @discardableResult
@@ -61,9 +58,5 @@ final class ShoppingLists {
 
     func list(_ id: UUID) -> ShoppingList? { lists.first { $0.id == id } }
 
-    private func save() {
-        if let data = try? JSONEncoder().encode(lists) {
-            UserDefaults.standard.set(data, forKey: Self.key)
-        }
-    }
+    private func save() { store.save(lists, key: Self.key) }
 }

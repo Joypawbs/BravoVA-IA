@@ -4,9 +4,13 @@ import Observation
 /// Favoritos (corazón en cada producto), guardados en el teléfono.
 @Observable
 final class Favorites {
-    private(set) var skus: [String] { didSet { UserDefaults.standard.set(skus, forKey: "favoritos") } }
+    private(set) var skus: [String] { didSet { store.set(skus, forKey: "favoritos") } }
+    private let store: PersistencePort
 
-    init() { skus = UserDefaults.standard.stringArray(forKey: "favoritos") ?? [] }
+    init(store: PersistencePort = Ports.persistence) {
+        self.store = store
+        skus = store.object(forKey: "favoritos") as? [String] ?? []
+    }
 
     func contains(_ sku: String) -> Bool { skus.contains(sku) }
 
@@ -18,9 +22,13 @@ final class Favorites {
 /// Búsquedas recientes (las últimas 8, sin repetir).
 @Observable
 final class SearchHistory {
-    private(set) var terms: [String] { didSet { UserDefaults.standard.set(terms, forKey: "busquedas") } }
+    private(set) var terms: [String] { didSet { store.set(terms, forKey: "busquedas") } }
+    private let store: PersistencePort
 
-    init() { terms = UserDefaults.standard.stringArray(forKey: "busquedas") ?? [] }
+    init(store: PersistencePort = Ports.persistence) {
+        self.store = store
+        terms = store.object(forKey: "busquedas") as? [String] ?? []
+    }
 
     func add(_ term: String) {
         let t = term.trimmingCharacters(in: .whitespaces)
@@ -39,10 +47,14 @@ final class SearchHistory {
 final class PriceAlerts {
     /// sku → precio cuando se pidió la alerta
     private(set) var watched: [String: Int] {
-        didSet { UserDefaults.standard.set(watched, forKey: "alertasPrecio") }
+        didSet { store.set(watched, forKey: "alertasPrecio") }
     }
+    private let store: PersistencePort
 
-    init() { watched = UserDefaults.standard.dictionary(forKey: "alertasPrecio") as? [String: Int] ?? [:] }
+    init(store: PersistencePort = Ports.persistence) {
+        self.store = store
+        watched = store.object(forKey: "alertasPrecio") as? [String: Int] ?? [:]
+    }
 
     func isWatching(_ sku: String) -> Bool { watched[sku] != nil }
 
