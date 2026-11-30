@@ -41,6 +41,9 @@ final class BravIaModel {
     private var conversationID = UUID()
     private var store = StoreMode.bravo
     private var task: Task<Void, Never>?
+    private let assistant: AssistantPort
+
+    init(assistant: AssistantPort = Ports.assistant) { self.assistant = assistant }
 
     // MARK: Historial
 
@@ -111,14 +114,7 @@ final class BravIaModel {
         let index = messages.count - 1
         isBusy = true
 
-        let catalog = Catalog.shared
-        let products = catalog.products(for: store)
-        let prefix = store == .bravo ? "BRV" : "ARC"
-        let recipe = store == .bravo ? BravIaEngine.matchRecipe(query) : nil
-        let budget = BravIaEngine.budgetFromQuery(query)
-        let people = BravIaEngine.peopleFromQuery(query)
-        let lookup: (String) -> Product? = { catalog.product(sku: $0) }
-
+        let request = BravIaRequest(query: query, store: store, image: image, history: history)
         task = Task { [weak self] in
             guard let self else { return }
             defer {
@@ -126,59 +122,51 @@ final class BravIaModel {
                 if self.messages.indices.contains(index) { self.messages[index].isStreaming = false }
                 self.saveConversation()
             }
-
-            guard GeminiClient.isAvailable else {
-                self.apply(BravIaEngine.localReply(query: query, storeProducts: products, lookup: lookup,
-                                                   storePrefix: prefix, budget: budget, hasImage: image != nil),
-                           at: index, source: .local,
-                           notice: "Respuesta sin IA: esta versión no tiene acceso al asistente.")
-                return
-            }
-
-            // Gemini ve el catálogo COMPLETO de la tienda (no una preselección por palabras) y la
-            // conversación real con los SKUs ya recomendados: entiende sinónimos y seguimientos.
-            let prompt = BravIaEngine.turnPrompt(query: query, recipe: recipe, budget: budget, hasImage: image != nil)
-            var config = GeminiClient.Config(systemInstruction: BravIaEngine.systemInstruction(
-                storeTitle: store.title, products: products, withRecipes: store == .bravo))
-            config.jsonSchema = BravIaEngine.responseSchema
-
-            var lastError: Error?
-            for (attempt, model) in GeminiClient.attempts.enumerated() {
-                var raw = ""
-                do {
-                    // Un 503/429 suele ser un pico de segundos: pequeña espera antes del tercer intento
-                    if attempt == 2 { try await Task.sleep(nanoseconds: 1_200_000_000) }
-                    for try await chunk in GeminiClient(model: model, config: config)
-                        .stream(history: history, prompt: prompt, imageJpeg: image) {
-                        raw += chunk
-                        if let live = BravIaEngine.streamingAnswer(raw), self.messages.indices.contains(index) {
-                            self.messages[index].text = BravIaEngine.sanitize(live)
-                        }
-                    }
-                    let parsed = BravIaEngine.parseReply(raw) ?? BravIaEngine.fromPlainText(raw)
-                    guard !parsed.answer.isBlank || !parsed.products.isEmpty || parsed.recipeId != nil else {
-                        throw GeminiClient.Failure.empty
-                    }
-                    self.apply(BravIaEngine.ground(parsed, lookup: lookup, storePrefix: prefix,
-                                                   matchedRecipe: recipe, budget: budget, people: people),
-                               at: index, source: .gemini, notice: nil)
-                    return
-                } catch is CancellationError {
-                    return
-                } catch {
-                    lastError = error
-                    // Si ya llegó texto, no se repite con el otro modelo: se completa localmente
-                    if !raw.isEmpty { break }
-                    // Sin clave o clave inválida: reintentar no sirve
-                    if let f = error as? GeminiClient.Failure, case .noKey = f { break }
-                    if case GeminiClient.Failure.http(let code, _) = error, code == 403 { break }
-                }
-            }
-            let reason = (lastError as? LocalizedError)?.errorDescription ?? "sin conexión con el asistente"
-            self.apply(BravIaEngine.localReply(query: query, storeProducts: products, lookup: lookup,
-                                               storePrefix: prefix, budget: budget, hasImage: image != nil),
-                       at: index, source: .local, notice: "Respuesta sin IA: \(reason)")
+            await self.answer(request, at: index)
         }
+    }
+
+    /// Pide la respuesta al asistente (puerto) y la ancla al catálogo; si no hay IA, responde el motor local.
+    private func answer(_ r: BravIaRequest, at index: Int) async {
+        guard assistant.isAvailable else {
+            return applyLocal(r, at: index, reason: "esta versión no tiene acceso al asistente.")
+        }
+        var raw = ""
+        do {
+            for try await chunk in assistant.stream(instruction: r.instruction, schema: BravIaEngine.responseSchema,
+                                                    history: r.history, prompt: r.prompt, imageJpeg: r.image) {
+                raw += chunk
+                showLive(raw, at: index)
+            }
+            let parsed = BravIaEngine.parseReply(raw) ?? BravIaEngine.fromPlainText(raw)
+            guard !parsed.answer.isBlank || !parsed.products.isEmpty || parsed.recipeId != nil else {
+                return applyLocal(r, at: index, reason: GeminiClient.Failure.empty.localizedDescription)
+            }
+            apply(r.ground(parsed), at: index, source: .gemini, notice: nil)
+        } catch is CancellationError {
+            return
+        } catch {
+            applyFailure(error, raw: raw, request: r, at: index)
+        }
+    }
+
+    private func showLive(_ raw: String, at index: Int) {
+        guard let live = BravIaEngine.streamingAnswer(raw), messages.indices.contains(index) else { return }
+        messages[index].text = BravIaEngine.sanitize(live)
+    }
+
+    /// Si se cortó a mitad, se conserva lo que ya se leía (con aviso) en vez de cambiarlo por una respuesta genérica.
+    private func applyFailure(_ error: Error, raw: String, request r: BravIaRequest, at index: Int) {
+        let reason = (error as? LocalizedError)?.errorDescription ?? "sin conexión con el asistente"
+        guard let partial = BravIaEngine.streamingAnswer(raw), !partial.isBlank else {
+            return applyLocal(r, at: index, reason: reason)
+        }
+        let reply = RawAiReply(answer: partial, products: [], recipeId: nil, question: nil, suggestion: nil)
+        apply(r.ground(reply), at: index, source: .partial, notice: "Respuesta incompleta: \(reason)")
+    }
+
+    private func applyLocal(_ r: BravIaRequest, at index: Int, reason: String) {
+        apply(r.localReply(), at: index, source: .local, notice: "Respuesta sin IA: \(reason)")
     }
 
     func stop() { task?.cancel() }

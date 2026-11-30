@@ -16,7 +16,21 @@ protocol PersistencePort: AnyObject {
     func set(_ object: Any?, forKey key: String)
 }
 
+/// Un turno anterior de la conversación con el asistente.
+struct AssistantTurn {
+    let fromUser: Bool
+    let text: String
+}
+
+/// Asistente de IA que responde por fragmentos. El adaptador decide modelos, reintentos y plazos.
+protocol AssistantPort {
+    var isAvailable: Bool { get }
+    func stream(instruction: String, schema: String, history: [AssistantTurn],
+                prompt: String, imageJpeg: Data?) -> AsyncThrowingStream<String, Error>
+}
+
 /// Punto de inyección: la app usa el adaptador real; las vistas previas o pruebas pueden cambiarlo.
 enum Ports {
     static var persistence: PersistencePort = UserDefaultsStore()
+    static var assistant: AssistantPort = GeminiAssistant()
 }

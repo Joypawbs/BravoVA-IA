@@ -81,6 +81,50 @@ struct GroundedReply {
     var recipeMultiplier: Int = 1
 }
 
+/// Una consulta a Brav IA con todo lo que se deduce de ella (receta, presupuesto, personas).
+struct BravIaRequest {
+    let query: String
+    let store: StoreMode
+    let image: Data?
+    let history: [AssistantTurn]
+    let products: [Product]
+    let recipe: Recipe?
+    let budget: Int?
+    let people: Int?
+
+    init(query: String, store: StoreMode, image: Data?, history: [AssistantTurn]) {
+        self.query = query
+        self.store = store
+        self.image = image
+        self.history = history
+        products = Catalog.shared.products(for: store)
+        recipe = store == .bravo ? BravIaEngine.matchRecipe(query) : nil
+        budget = BravIaEngine.budgetFromQuery(query)
+        people = BravIaEngine.peopleFromQuery(query)
+    }
+
+    var prefix: String { store == .bravo ? "BRV" : "ARC" }
+
+    /// Gemini ve el catálogo COMPLETO de la tienda (no una preselección por palabras)
+    var instruction: String {
+        BravIaEngine.systemInstruction(storeTitle: store.title, products: products, withRecipes: store == .bravo)
+    }
+
+    var prompt: String {
+        BravIaEngine.turnPrompt(query: query, recipe: recipe, budget: budget, hasImage: image != nil)
+    }
+
+    func ground(_ reply: RawAiReply) -> GroundedReply {
+        BravIaEngine.ground(reply, lookup: { Catalog.shared.product(sku: $0) }, storePrefix: prefix,
+                            matchedRecipe: recipe, budget: budget, people: people)
+    }
+
+    func localReply() -> GroundedReply {
+        BravIaEngine.localReply(query: query, storeProducts: products, lookup: { Catalog.shared.product(sku: $0) },
+                                storePrefix: prefix, budget: budget, hasImage: image != nil)
+    }
+}
+
 enum BravIaEngine {
     static let maxQty = 20
     static var recipes: [Recipe] { Catalog.shared.recipes }
@@ -143,17 +187,17 @@ enum BravIaEngine {
     }
 
     /// Turnos anteriores para Gemini; las respuestas llevan los SKUs que se recomendaron.
-    static func historyTurns(_ messages: [ChatMessage]) -> [GeminiClient.Turn] {
-        var turns: [GeminiClient.Turn] = []
+    static func historyTurns(_ messages: [ChatMessage]) -> [AssistantTurn] {
+        var turns: [AssistantTurn] = []
         for m in messages.filter({ !$0.isStreaming && !$0.text.isBlank }).suffix(6) {
             let skus = m.items.map(\.sku)
             let extra = m.fromUser || skus.isEmpty ? "" : " [productos recomendados: \(skus.joined(separator: ", "))]"
             let text = String(m.text.prefix(600)) + extra
             // Gemini espera turnos alternos que empiecen por el cliente: se juntan los seguidos del mismo rol
             if let last = turns.last, last.fromUser == m.fromUser {
-                turns[turns.count - 1] = GeminiClient.Turn(fromUser: m.fromUser, text: last.text + "\n" + text)
+                turns[turns.count - 1] = AssistantTurn(fromUser: m.fromUser, text: last.text + "\n" + text)
             } else if !turns.isEmpty || m.fromUser {
-                turns.append(GeminiClient.Turn(fromUser: m.fromUser, text: text))
+                turns.append(AssistantTurn(fromUser: m.fromUser, text: text))
             }
         }
         // El turno actual es del cliente: el historial debe terminar en una respuesta

@@ -1,5 +1,42 @@
 import Foundation
 
+/// Adaptador de AssistantPort: Gemini con cambio de modelo si uno falla antes de responder.
+struct GeminiAssistant: AssistantPort {
+    var isAvailable: Bool { GeminiClient.isAvailable }
+
+    func stream(instruction: String, schema: String, history: [AssistantTurn],
+                prompt: String, imageJpeg: Data?) -> AsyncThrowingStream<String, Error> {
+        var config = GeminiClient.Config(systemInstruction: instruction)
+        config.jsonSchema = schema
+        return AsyncThrowingStream { continuation in
+            let task = Task {
+                var lastError: Error = GeminiClient.Failure.empty
+                for (attempt, model) in GeminiClient.attempts.enumerated() {
+                    var started = false
+                    do {
+                        // Un 503/429 suele ser un pico de segundos: pequeña espera antes del último intento
+                        if attempt == GeminiClient.attempts.count - 1 { try await Task.sleep(nanoseconds: 1_200_000_000) }
+                        let client = GeminiClient(model: model, config: config)
+                        for try await chunk in client.stream(history: history, prompt: prompt, imageJpeg: imageJpeg) {
+                            started = true
+                            continuation.yield(chunk)
+                        }
+                        continuation.finish()
+                        return
+                    } catch {
+                        lastError = error
+                        // Ya se mostró texto (no se repite con otro modelo), se canceló o la clave no sirve
+                        let permanent = (error as? GeminiClient.Failure)?.isPermanent ?? false
+                        if started || permanent || Task.isCancelled { break }
+                    }
+                }
+                continuation.finish(throwing: lastError)
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+}
+
 /// Cliente REST de la API de Gemini (generativelanguage.googleapis.com), sin Firebase.
 /// La clave llega al compilar (ver AppConfig.geminiKey); sin clave, `isAvailable` es false y
 /// Brav IA responde con su motor local diciendo que no hay IA.
@@ -16,11 +53,7 @@ struct GeminiClient {
         var jsonSchema: String?
     }
 
-    /// Un turno anterior de la conversación (rol user o model)
-    struct Turn {
-        let fromUser: Bool
-        let text: String
-    }
+    typealias Turn = AssistantTurn
 
     enum Failure: LocalizedError {
         case noKey
@@ -37,10 +70,13 @@ struct GeminiClient {
             }
         }
 
-        /// Fallos pasajeros del servidor: se pasa al otro modelo o se reintenta
-        var isTransient: Bool {
-            if case .http(let code, _) = self { return code == 429 || code >= 500 }
-            return false
+        /// Sin clave o clave sin permiso: probar otro modelo no sirve
+        var isPermanent: Bool {
+            switch self {
+            case .noKey: return true
+            case .http(let code, _): return code == 401 || code == 403
+            case .empty: return false
+            }
         }
 
         /// El "message" del error de Google (no contiene la clave).
