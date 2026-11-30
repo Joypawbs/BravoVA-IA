@@ -1,111 +1,66 @@
 # BravoVa
 
-App de compras para **Supermercados Bravo** y **El Arca Petshop** (República Dominicana), con el asistente **Brav IA**, la tarjeta de lealtad **Bravísima** y seguimiento del pedido en vivo.
+![iOS](https://img.shields.io/badge/iOS-26%2B-black?logo=apple)
+![Swift](https://img.shields.io/badge/Swift-SwiftUI-F05138?logo=swift&logoColor=white)
+![IA](https://img.shields.io/badge/Brav%20IA-Gemini-4285F4?logo=googlegemini&logoColor=white)
+![Arquitectura](https://img.shields.io/badge/arquitectura-hexagonal-6E40C9)
 
-Un solo código en Kotlin Multiplatform + Compose Multiplatform genera **la app de Android y la de iPhone**.
+App de compras para **Supermercados Bravo** y **El Arca Petshop** (República Dominicana): catálogo de 750 productos con fotos de estudio, carrito, listas, pedidos con seguimiento en vivo, tarjeta **Bravísima** y el asistente **Brav IA**.
 
-> La carpeta `bravova/` contiene el proyecto completo de las **dos** plataformas. Hasta noviembre de 2026 se llamaba `ios/`; los workflows que compilan commits viejos lo detectan solos.
+Desde la **4.0** la app es **100 % Swift / SwiftUI** (iOS 26, Liquid Glass) y cada versión publica solo la **IPA**.
 
-## Estructura
+## Brav IA
 
-```
-bravova/                     Proyecto Gradle (Android + iOS)
-├── composeApp/src/
-│   ├── commonMain/          Código compartido: pantallas, ViewModel, catálogo, Brav IA
-│   ├── commonTest/          Banco de pruebas de Brav IA
-│   ├── androidMain/         Lo propio de Android: Firebase, App Check, cámara, mapa
-│   └── iosMain/             Lo propio de iOS: vidrio nativo, hápticos, mapa
-├── iosApp/                  App de Xcode (se genera con XcodeGen desde project.yml) y widgets
-├── i18n/                    Traducción al inglés en preparación
-├── firestore.rules          Reglas de seguridad de Firestore
-└── firestore.test.js        Pruebas de esas reglas (emulador de Firestore)
-docs/                        Réplica web (HTML + JS), servida con GitHub Pages
-.github/
-├── workflows/               Compilación, publicación y recorridos automáticos
-├── scripts/                 Recorridos en emulador/simulador, medición de rendimiento, revisión de fotos
-└── release-notes/           Notas de cada versión
-```
+El asistente responde con Gemini y nunca inventa datos: el modelo solo elige productos por SKU y recetas verificadas; precios, totales e ingredientes los pone la app desde el catálogo.
 
-## Tecnologías
-
-| | |
+| Qué hace | Cómo |
 |---|---|
-| Lenguaje / UI | Kotlin 2.2, Compose Multiplatform 1.10 |
-| Datos locales | Room (SQLite) |
-| Nube | Firebase: Firestore, Auth (Google), Messaging, AI Logic (Gemini) protegido con App Check |
-| Mapas | MapLibre + OpenFreeMap (sin clave); Google Maps si hay `MAPS_API_KEY` |
-| Android | minSdk 24, targetSdk 36, id `com.aistudio.bravova.rdshop` |
-| iOS | Bundle `com.aistudio.bravova.rdshop` |
+| Entiende sinónimos y dominicanismos ("guineítos", "pa' la gripe") | Gemini ve el **catálogo completo** de la tienda, no una preselección por palabras |
+| Sigue la conversación ("¿y para 8?") | Historial real en turnos, con los SKUs ya recomendados |
+| Responde en ~1 s y se ve mientras escribe | Prefijo estable (caché implícita de Gemini), esquema con `respuesta` primero |
+| No se queda colgada | 10 s sin datos = siguiente modelo; reintento tras 503; tope de salida |
 
-No hace falta ninguna clave de Gemini en el código: la IA pasa por Firebase AI Logic y App Check.
+`tools/bravia_bench.py` (workflow *Brav IA (banco de pruebas)*) mide velocidad y relevancia con preguntas reales antes de cada cambio.
 
-## Compilar en tu máquina
+## Arquitectura
 
-Requisitos: **JDK 21** y Android Studio (para Android). Para iOS, además, una Mac con Xcode y [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+Hexagonal (puertos y adaptadores): el dominio no sabe de dónde vienen ni a dónde van los datos.
 
-```bash
-cd bravova
-
-# Android: APK de depuración (queda en composeApp/build/outputs/apk/debug/)
-./gradlew :composeApp:assembleDebug
-
-# Pruebas de Brav IA
-./gradlew :composeApp:testDebugUnitTest
-
-# iOS: framework para el simulador y proyecto de Xcode
-./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64
-bash scripts/generar_proyecto.sh && open iosApp/iosApp.xcodeproj
+```mermaid
+flowchart LR
+  UI["UI/ (SwiftUI)"] --> App["App/ (estado y navegación)"]
+  App --> Domain["Domain/ (reglas + puertos)"]
+  Adapters["Adapters/ (UserDefaults, Gemini, Firebase, fotos, notificaciones)"] -. implementan .-> Domain
 ```
 
-En Android Studio, abre la carpeta **`bravova/`** (no la raíz del repositorio).
-
-### Clave de Google Maps (opcional)
-
-Sin clave, el seguimiento del pedido usa el mapa libre. Para usar Google Maps, ponla en `bravova/local.properties`:
-
 ```
-MAPS_API_KEY=tu_clave
-```
-
-### Pruebas de las reglas de Firestore
-
-```bash
-cd bravova
-npm i -D @firebase/rules-unit-testing
-npx firebase emulators:exec --only firestore "node --test firestore.test.js"
+bravova-ios/
+├── project.yml           Proyecto (XcodeGen): cada carpeta entra sola
+├── BravoVa/
+│   ├── App/              Arranque, estado global, enlaces bravova:// y atajos
+│   ├── Domain/           Modelos, carrito, listas, pedidos, motor de Brav IA y Ports.swift
+│   ├── Adapters/         Gemini, Firebase Auth, catálogo JSON, fotos, avisos, dictado, almacenamiento
+│   ├── UI/               Pantallas (UI/Kit: componentes y marca)
+│   └── Resources/Datos/  catálogo, recetas, descripciones y fotos (JSON)
+├── BravoWidgets/         Widgets y Live Activity del pedido
+└── Shared/               Tipos compartidos con los widgets
+tools/                    Recorte de fotos (Vision) y banco de pruebas de Brav IA
+.github/workflows/        Compilación con capturas, publicación y herramientas
 ```
 
-## Publicar una versión
+## Compilar y publicar
 
-1. Escribe las notas en `.github/release-notes/vX.Y.Z.md`.
-2. Sube la etiqueta: `git tag vX.Y.Z && git push origin vX.Y.Z`.
-3. El workflow **Publicar versión** compila la APK firmada y la IPA sin firmar, y crea el release en GitHub.
-
-Secretos de GitHub que usa:
-
-| Secreto | Para qué |
+| Workflow | Para qué |
 |---|---|
-| `ANDROID_KEYSTORE_B64` | Keystore de firma de Android, en base64. **Siempre el mismo**: si cambia, la app nueva no se instala encima de la anterior. |
-| `ANDROID_KEYSTORE_PASSWORD` | Contraseña del keystore |
-| `MAPS_API_KEY` | Clave de Google Maps (opcional) |
+| `ios-swift.yml` | Compila en el simulador, saca capturas de cada pantalla y comprueba que Brav IA responde con Gemini y que el catálogo carga completo |
+| `release.yml` | Al subir una etiqueta `vX.Y.Z`: compila y publica `BravoVa-vX.Y.Z-ios-sin-firmar.ipa` (instalar con AltStore o Sideloadly). Android solo si se lanza a mano con `android: true` |
+| `recortar-fotos.yml` | Quita el fondo de las fotos de estudio con Vision (rama `fotos-ia`) |
+| `bravia-bench.yml` | Banco de pruebas de Brav IA |
 
-### Instalar
+La clave de Gemini vive solo en el secreto `GEMINI_API_KEY` del repositorio; nunca en el código.
 
-- **Android:** la APK `BravoVa-vX.Y.Z-android-release.apk` del release.
-- **iPhone:** la IPA sin firmar, con Sideloadly o AltStore.
+## Fotos
 
-## Workflows
+Las 750 fotos son de estudio, generadas sin marcas y recortadas con la herramienta de Apple que separa el sujeto del fondo; se sirven como PNG transparentes desde la rama `fotos-ia`.
 
-| Workflow | Cuándo | Qué hace |
-|---|---|---|
-| BravoVa KMP (Android + iOS) | Push a `main` que toque `bravova/`, o manual | Compila Android e iOS y corre las pruebas de Brav IA |
-| Publicar versión | Etiqueta `v*` | APK firmada + IPA y release |
-| APK de lanzamiento sin firmar / Subir APK firmada | Manual | Firmar fuera de GitHub y subir el resultado |
-| Vista en emulador Android / simulador iOS | Manual | Recorrido automático con capturas |
-| Comparar rendimiento | Manual | Mide dos versiones en el mismo emulador |
-| Buscar fotos reales / Revisar fotos del catálogo | Manual | Busca fotos en Open Food Facts y arma hojas para revisarlas |
-
-## Notas
-
-- `google-services.json` y `GoogleService-Info.plist` están en el repositorio a propósito: identifican el proyecto de Firebase, **no son secretos**. La protección real son las reglas de Firestore y App Check.
-- El paquete del código fuente es `com.example` (herencia de la plantilla). No afecta a Google Play: la tienda usa el id de aplicación `com.aistudio.bravova.rdshop`.
+> El proyecto Kotlin Multiplatform anterior (`bravova/`) queda solo como referencia de Android.

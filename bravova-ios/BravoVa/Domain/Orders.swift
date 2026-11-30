@@ -66,14 +66,11 @@ struct Order: Codable, Identifiable, Hashable {
 final class OrderHistory {
     private(set) var orders: [Order] { didSet { save() } }
     private static let key = "pedidos"
+    private let store: PersistencePort
 
-    init() {
-        if let data = UserDefaults.standard.data(forKey: Self.key),
-           let saved = try? JSONDecoder().decode([Order].self, from: data) {
-            orders = saved
-        } else {
-            orders = []
-        }
+    init(store: PersistencePort = Ports.persistence) {
+        self.store = store
+        orders = store.load([Order].self, key: Self.key) ?? []
     }
 
     var estimatedPoints: Int { orders.reduce(0) { $0 + $1.estimatedPoints } }
@@ -99,9 +96,5 @@ final class OrderHistory {
         orders[i].rating = min(max(stars, 1), 5)
     }
 
-    private func save() {
-        if let data = try? JSONEncoder().encode(orders) {
-            UserDefaults.standard.set(data, forKey: Self.key)
-        }
-    }
+    private func save() { store.save(orders, key: Self.key) }
 }

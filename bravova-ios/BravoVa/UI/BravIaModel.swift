@@ -71,13 +71,10 @@ final class BravIaModel {
         persistHistory()
     }
 
-    private func persistHistory() {
-        if let d = try? JSONEncoder().encode(history) { UserDefaults.standard.set(d, forKey: "conversaciones") }
-    }
+    private func persistHistory() { Ports.persistence.save(history, key: "conversaciones") }
 
     private static func loadHistory() -> [Conversation] {
-        guard let d = UserDefaults.standard.data(forKey: "conversaciones") else { return [] }
-        return (try? JSONDecoder().decode([Conversation].self, from: d)) ?? []
+        Ports.persistence.load([Conversation].self, key: "conversaciones") ?? []
     }
 
     // MARK: Acciones sobre una respuesta
