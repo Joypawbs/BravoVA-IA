@@ -17,7 +17,7 @@ struct BravoVaApp: App {
                     // Primero se pinta el esqueleto; luego se lee el catálogo (750 productos)
                     await Task.yield()
                     _ = Catalog.shared
-                    withAnimation(.easeOut(duration: 0.25)) { ready = true }
+                    Motion.run(Motion.smooth) { ready = true }
                 }
                 .environment(app)
                 .appAppearance()
@@ -26,6 +26,8 @@ struct BravoVaApp: App {
                     else { _ = AuthService.handle(url: url) }
                 }
                 .tint(app.store.accent)
+                // Letra redondeada de la marca (como el logo de Bravo) en toda la app
+                .fontDesign(.rounded)
         }
     }
 }
@@ -35,6 +37,7 @@ struct BravoVaApp: App {
 struct RootView: View {
     @Environment(AppState.self) private var app
     @AppStorage("bienvenida.vista") private var welcomed = false
+    @Namespace private var zoom
 
     var body: some View {
         @Bindable var app = app
@@ -56,7 +59,10 @@ struct RootView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
-        .sheet(item: $app.selectedProduct) { ProductDetailView(product: $0) }
+        .sheet(item: $app.selectedProduct) { ProductDetailView(product: $0).zoomDestination(app.zoomSource) }
+        .environment(\.productZoom, zoom)
+        // Cambio de tienda: se siente en la mano además de verse
+        .onChange(of: app.store) { Haptics.shared.play(.storeSwitch) }
         .sheet(isPresented: $app.showCart) { CartView() }
         .fullScreenCover(isPresented: $app.showScanner) { ScannerView() }
         // Bienvenida solo la primera vez (las capturas del CI abren con "-tab" y la saltan)

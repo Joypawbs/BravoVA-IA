@@ -148,6 +148,7 @@ final class Easter {
         effect = reduce ? nil : egg.effect
         style = egg.particles
         ChipSynth.play(egg.sound)
+        Haptics.shared.play(.celebrate)
         let wait = max(egg.effect?.duration ?? 4, 4)
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(wait))

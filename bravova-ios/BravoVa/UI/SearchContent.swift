@@ -56,7 +56,7 @@ private struct SearchStart: View {
                     HStack {
                         Text("Recientes")
                         Spacer()
-                        Button("Borrar") { withAnimation { app.searches.clear() } }
+                        Button("Borrar") { Motion.run { app.searches.clear() } }
                             .font(.footnote)
                     }
                 }
@@ -115,7 +115,7 @@ private struct SearchResults: View {
                 if sections.count > 1 {
                     ForEach(sections, id: \.self) { s in
                         let on = section == s
-                        Button(s) { withAnimation(.smooth) { section = on ? nil : s } }
+                        Button(s) { Motion.run(Motion.smooth) { section = on ? nil : s } }
                             .buttonStyle(.bordered)
                             .tint(on ? app.store.accent : .secondary)
                             .fontWeight(on ? .semibold : .regular)

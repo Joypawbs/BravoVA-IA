@@ -56,7 +56,7 @@ struct BravisimaView: View {
             .controlSize(.large)
         }
         .padding(20)
-        .background(.background.secondary, in: .rect(cornerRadius: 24))
+        .surface(Radius.panel)
     }
 
     private var membershipCard: some View {
@@ -112,7 +112,7 @@ struct BravisimaView: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.background.secondary, in: .rect(cornerRadius: 24))
+        .surface(Radius.panel)
     }
 
     private var rulesPanel: some View {
@@ -128,7 +128,7 @@ struct BravisimaView: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.background.secondary, in: .rect(cornerRadius: 24))
+        .surface(Radius.panel)
     }
 
     private func rule(_ symbol: String, _ text: String) -> some View {

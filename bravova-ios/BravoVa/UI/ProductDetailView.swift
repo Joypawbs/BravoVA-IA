@@ -75,7 +75,7 @@ struct ProductDetailView: View {
                                     .foregroundStyle(.secondary)
                                     .padding(12)
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                    .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
+                                    .surface(Radius.small)
                             }
                         }
                     }
@@ -128,7 +128,10 @@ struct ProductDetailView: View {
                     .monospacedDigit()
                     .contentTransition(.numericText())
             } else {
-                Button { app.cart.change(product.sku, by: 1) } label: {
+                Button {
+                    app.cart.change(product.sku, by: 1)
+                    Haptics.shared.play(.addToCart)
+                } label: {
                     Label("Añadir al carrito", systemImage: "cart.badge.plus")
                         .frame(maxWidth: .infinity)
                 }
@@ -139,6 +142,6 @@ struct ProductDetailView: View {
         .padding(.horizontal)
         .padding(.vertical, 10)
         .background(.bar)
-        .animation(.smooth(duration: 0.2), value: qty)
+        .motion(Motion.snappy, value: qty)
     }
 }

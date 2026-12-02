@@ -12,7 +12,7 @@ struct CartView: View {
     @ViewBuilder private var otherStoreNotice: some View {
         if let other = app.cart.otherStoreWithItems(than: app.store) {
             Button {
-                withAnimation(.smooth) { app.store = other.store }
+                Motion.run(Motion.smooth) { app.store = other.store }
             } label: {
                 Label("Tienes \(other.count) \(other.count == 1 ? "artículo" : "artículos") en \(other.store.profile.shortName). Ver ese carrito",
                       systemImage: "arrow.left.arrow.right")
@@ -144,13 +144,13 @@ struct CartView: View {
 
     private func remove(_ lines: [(String, Int)], label: String) {
         let item = UndoItem(label: label, lines: Dictionary(lines, uniquingKeysWith: +))
-        withAnimation(.smooth) {
+        Motion.run(Motion.smooth) {
             lines.forEach { app.cart.set($0.0, to: 0) }
             undo = item
         }
         Task {
             try? await Task.sleep(for: .seconds(5))
-            if undo?.id == item.id { withAnimation { undo = nil } }
+            if undo?.id == item.id { Motion.run { undo = nil } }
         }
     }
 
@@ -160,7 +160,7 @@ struct CartView: View {
                 Text("Quitaste: \(undo.label)").lineLimit(1)
                 Spacer()
                 Button("Deshacer") {
-                    withAnimation(.smooth) {
+                    Motion.run(Motion.smooth) {
                         undo.lines.forEach { app.cart.set($0.key, to: $0.value) }
                         self.undo = nil
                     }

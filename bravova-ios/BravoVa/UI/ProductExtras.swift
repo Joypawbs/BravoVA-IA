@@ -16,7 +16,7 @@ struct PhotoZoomView: View {
                     .onChanged { scale = min(max(base * $0.magnification, 1), 4) }
                     .onEnded { _ in base = scale })
                 .onTapGesture(count: 2) {
-                    withAnimation(.smooth) { scale = scale > 1 ? 1 : 2.5; base = scale }
+                    Motion.run(Motion.smooth) { scale = scale > 1 ? 1 : 2.5; base = scale }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding()
@@ -49,7 +49,7 @@ struct CheaperOption: View {
                     Image(systemName: "chevron.right").foregroundStyle(.tertiary)
                 }
                 .padding(12)
-                .background(.green.opacity(0.08), in: .rect(cornerRadius: 14, style: .continuous))
+                .surface(Radius.small, tint: .green)
             }
             .buttonStyle(.plain)
         }
@@ -103,7 +103,7 @@ struct NutritionCard: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 .padding(14)
-                .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
+                .surface(Radius.small)
             }
         }
         .task(id: product.sku) { await load() }

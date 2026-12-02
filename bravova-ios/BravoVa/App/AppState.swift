@@ -73,7 +73,17 @@ final class AppState {
     let priceAlerts = PriceAlerts()
     /// Ficha de producto abierta (hoja), desde cualquier pestaña
     var selectedProduct: Product? {
-        didSet { if let p = selectedProduct { rememberViewed(p.sku) } }
+        didSet {
+            if let p = selectedProduct { rememberViewed(p.sku) } else { zoomSource = nil }
+        }
+    }
+    /// Tarjeta desde la que se abrió la ficha (para el zoom de ida y vuelta)
+    var zoomSource: String?
+
+    /// Abre la ficha creciendo desde la tarjeta tocada
+    func open(_ product: Product, from source: String) {
+        zoomSource = source
+        selectedProduct = product
     }
     /// Productos vistos hace poco (más reciente primero), guardados en el teléfono
     private(set) var recentSkus: [String] = UserDefaults.standard.stringArray(forKey: "recientes") ?? []

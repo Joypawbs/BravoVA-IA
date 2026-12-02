@@ -62,7 +62,7 @@ struct AccountView: View {
                 }
 
                 Section("Tienda") {
-                    Picker(selection: $app.store.animation(.smooth)) {
+                    Picker(selection: $app.store.animation(Motion.smooth)) {
                         ForEach(StoreMode.allCases) { Text($0.title).tag($0) }
                     } label: {
                         Label("Tienda", systemImage: "storefront")

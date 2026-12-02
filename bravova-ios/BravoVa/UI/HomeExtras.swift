@@ -55,17 +55,8 @@ struct DailyPicksSection: View {
     var body: some View {
         let day = DailyPicks.picks(store: app.store, offset: offset)
         if !day.items.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .firstTextBaseline) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Lo del día · \(day.title)")
-                            .font(.title3.bold())
-                            .contentTransition(.opacity)
-                        Text(day.theme)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
+            VStack(alignment: .leading, spacing: Space.m) {
+                SectionHeader(title: "Lo del día · \(day.title)", subtitle: day.theme) {
                     HStack(spacing: 4) {
                         Button { change(-1) } label: { Image(systemName: "chevron.left") }
                             .disabled(offset == 0)
@@ -78,25 +69,21 @@ struct DailyPicksSection: View {
                     .buttonBorderShape(.circle)
                     .controlSize(.small)
                 }
-                .padding(.horizontal)
-                ScrollView(.horizontal) {
-                    LazyHStack(spacing: 12) {
-                        ForEach(day.items) { ProductCard(product: $0) }
-                    }
-                    .scrollTargetLayout()
-                    .padding(.horizontal)
-                }
-                .scrollIndicators(.hidden)
-                .scrollTargetBehavior(.viewAligned)
-                // El vidrio del botón "+" sobresale de su marco: sin esto se ve cortado abajo
-                .scrollClipDisabled()
+                Carousel(items: day.items) { ProductCard(product: $0) }
+                    // Cada día entra deslizándose desde el lado hacia el que se avanza
+                    .id(offset)
+                    .transition(.asymmetric(insertion: .move(edge: forward ? .trailing : .leading).combined(with: .opacity),
+                                            removal: .opacity))
             }
             .haptic(.selection, trigger: offset)
         }
     }
 
+    @State private var forward = true
+
     private func change(_ d: Int) {
-        withAnimation(.smooth) { offset = min(max(offset + d, 0), 6) }
+        forward = d > 0
+        Motion.run(Motion.smooth) { offset = min(max(offset + d, 0), 6) }
     }
 }
 
@@ -125,11 +112,13 @@ struct ActiveOrderCard: View {
                         }
                         Image(systemName: "chevron.right").foregroundStyle(.tertiary)
                     }
-                    .padding(14)
-                    .background(.background.secondary, in: .rect(cornerRadius: 18, style: .continuous))
+                    .padding(Space.m + 2)
+                    .surface(Radius.card, tint: app.store.accent)
                 }
-                .buttonStyle(.plain)
+                .pressable()
                 .padding(.horizontal)
+                // Cada vez que el pedido avanza de etapa se siente un doble toque
+                .onChange(of: stage) { Haptics.shared.play(.stageChange) }
             }
         }
     }
@@ -163,8 +152,8 @@ struct PriceDropCard: View {
                 Button("Entendido") { drops.forEach { app.priceAlerts.acknowledge($0.0) } }
                     .font(.subheadline.weight(.semibold))
             }
-            .padding(14)
-            .background(.green.opacity(0.08), in: .rect(cornerRadius: 18, style: .continuous))
+            .padding(Space.m + 2)
+            .surface(Radius.card, tint: .green)
             .padding(.horizontal)
         }
     }
@@ -191,16 +180,16 @@ struct RepeatOrderCard: View {
                 Spacer(minLength: 0)
                 Button(done ? "Listo" : "Repetir") {
                     app.reorder(order)
-                    withAnimation { done = true }
+                    Haptics.shared.play(.bulkAdd)
+                    Motion.run(Motion.bouncy) { done = true }
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.small)
                 .disabled(done)
             }
-            .padding(14)
-            .background(.background.secondary, in: .rect(cornerRadius: 18, style: .continuous))
+            .padding(Space.m + 2)
+            .surface(Radius.card)
             .padding(.horizontal)
-            .haptic(.success, trigger: done)
             // Otra tienda, otro "último pedido"
             .onChange(of: app.store) { done = false }
         }
@@ -215,23 +204,9 @@ struct ProductRail: View {
 
     var body: some View {
         if !items.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.title3.bold())
-                    Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
-                }
-                .padding(.horizontal)
-                ScrollView(.horizontal) {
-                    LazyHStack(spacing: 12) {
-                        ForEach(items) { ProductCard(product: $0) }
-                    }
-                    .scrollTargetLayout()
-                    .padding(.horizontal)
-                }
-                .scrollIndicators(.hidden)
-                .scrollTargetBehavior(.viewAligned)
-                // El vidrio del botón "+" sobresale de su marco: sin esto se ve cortado abajo
-                .scrollClipDisabled()
+            VStack(alignment: .leading, spacing: Space.m) {
+                SectionHeader(title, subtitle: subtitle)
+                Carousel(items: items) { ProductCard(product: $0) }
             }
         }
     }
@@ -268,25 +243,10 @@ struct SeasonalCombosSection: View {
     var body: some View {
         let combos = SeasonalCombo.all.map { ($0, $0.products) }.filter { $0.1.count >= 3 }
         if !combos.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Combos de temporada").font(.title3.bold())
-                    Text("Todo lo que necesitas con un toque").font(.subheadline).foregroundStyle(.secondary)
-                }
-                .padding(.horizontal)
-                ScrollView(.horizontal) {
-                    LazyHStack(spacing: 12) {
-                        ForEach(combos, id: \.0.id) { combo, items in card(combo, items) }
-                    }
-                    .scrollTargetLayout()
-                    .padding(.horizontal)
-                }
-                .scrollIndicators(.hidden)
-                .scrollTargetBehavior(.viewAligned)
-                // El vidrio del botón "+" sobresale de su marco: sin esto se ve cortado abajo
-                .scrollClipDisabled()
+            VStack(alignment: .leading, spacing: Space.m) {
+                SectionHeader("Combos de temporada", subtitle: "Todo lo que necesitas con un toque")
+                Carousel(items: combos.map(ResolvedCombo.init)) { card($0.combo, $0.items) }
             }
-            .haptic(.success, trigger: added.count)
         }
     }
 
@@ -312,7 +272,8 @@ struct SeasonalCombosSection: View {
                 Spacer()
                 Button(added.contains(combo.id) ? "Agregado" : "Agregar todo") {
                     items.forEach { app.cart.change($0.sku, by: 1) }
-                    withAnimation { _ = added.insert(combo.id) }
+                    Haptics.shared.play(.bulkAdd)
+                    Motion.run(Motion.bouncy) { _ = added.insert(combo.id) }
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.small)
@@ -320,9 +281,17 @@ struct SeasonalCombosSection: View {
                 .disabled(added.contains(combo.id))
             }
         }
-        .padding(14)
+        .padding(Space.l)
         .frame(width: 250, alignment: .leading)
-        .background(.background.secondary, in: .rect(cornerRadius: 18, style: .continuous))
+        .surface(Radius.panel)
         .accessibilityElement(children: .contain)
     }
+}
+
+/// Combo con sus productos ya resueltos (para el carrusel)
+private struct ResolvedCombo: Identifiable {
+    let combo: SeasonalCombo
+    let items: [Product]
+    var id: String { combo.id }
+    init(_ pair: (SeasonalCombo, [Product])) { (combo, items) = pair }
 }

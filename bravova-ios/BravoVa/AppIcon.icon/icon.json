@@ -2,7 +2,7 @@
   "fill-specializations": [
     {
       "value": {
-        "solid": "srgb:0.89020,0.02353,0.07451,1.00000"
+        "automatic-gradient": "srgb:0.89020,0.02353,0.07451,1.00000"
       }
     },
     {
@@ -14,7 +14,46 @@
   ],
   "groups": [
     {
-      "name": "Logotipo b",
+      "name": "Destellos",
+      "layers": [
+        {
+          "image-name": "5_destellos.svg",
+          "name": "destellos",
+          "glass": true,
+          "opacity": 0.95
+        }
+      ],
+      "specular": true,
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.4
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.15
+      }
+    },
+    {
+      "name": "Fruta",
+      "layers": [
+        {
+          "image-name": "2_fruta.svg",
+          "name": "fruta",
+          "glass": true
+        }
+      ],
+      "specular": true,
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.1
+      }
+    },
+    {
+      "name": "Carrito b",
       "layers": [
         {
           "image-name": "1_b.svg",
@@ -25,7 +64,7 @@
       "specular": true,
       "shadow": {
         "kind": "neutral",
-        "opacity": 0.5
+        "opacity": 0.55
       },
       "translucency": {
         "enabled": true,
@@ -36,20 +75,14 @@
       "name": "Acentos",
       "layers": [
         {
-          "image-name": "2_ruedas.svg",
+          "image-name": "3_ruedas.svg",
           "name": "ruedas",
           "glass": true
         },
         {
-          "image-name": "3_hoja.svg",
+          "image-name": "4_hoja.svg",
           "name": "hoja",
           "glass": true
-        },
-        {
-          "image-name": "4_destellos.svg",
-          "name": "destellos",
-          "glass": true,
-          "opacity": 0.9
         }
       ],
       "specular": true,

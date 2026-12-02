@@ -71,11 +71,13 @@ struct SectionProductsView: View {
 struct TappableProductRow: View {
     let product: Product
     @Environment(AppState.self) private var app
+    @State private var zoomID = UUID().uuidString
 
     var body: some View {
         HStack {
-            Button { app.selectedProduct = product } label: { ProductRow(product: product) }
-                .buttonStyle(.plain)
+            Button { app.open(product, from: zoomID) } label: { ProductRow(product: product) }
+                .pressable()
+                .zoomSource(zoomID)
                 .productActions(product)
             QuantityControl(sku: product.sku, compact: true)
         }
@@ -127,7 +129,7 @@ struct ProductThumb: View {
         let tint = Color(hexString: product.colorHex) ?? .gray
         ZStack {
             if url == nil || failed {
-                RoundedRectangle(cornerRadius: 14, style: .continuous).fill(tint.opacity(0.10))
+                RoundedRectangle(cornerRadius: Radius.small, style: .continuous).fill(tint.opacity(0.10))
                 Image(systemName: SectionIcon.symbol(for: product.artType))
                     .font(.title2)
                     .foregroundStyle(tint)
@@ -147,7 +149,7 @@ struct ProductThumb: View {
             guard let url else { return }
             if let hit = ProductPhotos.shared.cached(url) { image = hit; return }
             let loaded = await ProductPhotos.shared.image(for: url)
-            withAnimation(.easeOut(duration: 0.2)) {
+            Motion.run(Motion.fade) {
                 image = loaded
                 failed = loaded == nil
             }

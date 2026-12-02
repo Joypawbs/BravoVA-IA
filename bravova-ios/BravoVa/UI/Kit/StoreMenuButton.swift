@@ -17,7 +17,7 @@ struct StoreMenuButton: View {
     var body: some View {
         @Bindable var app = app
         Menu {
-            Picker("Cambiar de tienda", selection: $app.store.animation(.smooth)) {
+            Picker("Cambiar de tienda", selection: $app.store.animation(Motion.smooth)) {
                 ForEach(StoreMode.allCases) { mode in
                     Label {
                         Text(mode.title)
@@ -39,7 +39,6 @@ struct StoreMenuButton: View {
         }
         // 5 toques seguidos al logo: huevo de pascua de las huellitas
         .simultaneousGesture(TapGesture().onEnded { Easter.shared.logoTapped() })
-        .haptic(.selection, trigger: app.store)
         .accessibilityLabel("Tienda actual: \(app.store.title). Cambiar de tienda")
     }
 }

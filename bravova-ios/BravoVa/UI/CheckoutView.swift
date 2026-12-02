@@ -167,7 +167,8 @@ struct CheckoutView: View {
         let order = app.orders.place(cart: app.cart, store: app.store, mode: mode, branch: branch,
                                      address: address, payment: PaymentOption(rawValue: paymentRaw) ?? .cash,
                                      extras: final)
-        withAnimation(.smooth) { placed = order }
+        Haptics.shared.play(.orderPlaced)
+        Motion.run(Motion.bouncy) { placed = order }
         Task { await Notifier.schedule(for: order) }
     }
 }
@@ -202,7 +203,6 @@ struct OrderPlacedView: View {
         }
         .padding()
         .overlay { ConfettiBurst().allowsHitTesting(false).ignoresSafeArea() }
-        .haptic(.success, trigger: order.id)
         .navigationBarBackButtonHidden()
     }
 }

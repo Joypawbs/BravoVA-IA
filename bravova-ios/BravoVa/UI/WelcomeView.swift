@@ -23,7 +23,7 @@ struct WelcomeView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("¿Dónde compras?").font(.headline)
                         ForEach(StoreMode.allCases) { mode in
-                            Button { withAnimation(.smooth) { app.store = mode } } label: {
+                            Button { Motion.run(Motion.smooth) { app.store = mode } } label: {
                                 HStack(spacing: 14) {
                                     Image(mode.logo).resizable().scaledToFit().frame(width: 72, height: 30)
                                     VStack(alignment: .leading, spacing: 2) {

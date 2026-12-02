@@ -27,8 +27,10 @@ struct BravIaView: View {
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .onChange(of: model.messages.last?.text) {
-                    if let id = model.messages.last?.id { withAnimation { proxy.scrollTo(id, anchor: .bottom) } }
+                    if let id = model.messages.last?.id { Motion.run { proxy.scrollTo(id, anchor: .bottom) } }
                 }
+                // Brav IA terminó de escribir: un toque leve avisa sin mirar la pantalla
+                .onChange(of: model.isBusy) { _, busy in if !busy { Haptics.shared.play(.replyDone) } }
             }
             .safeAreaInset(edge: .bottom) { composer }
             .navigationTitle("Brav IA")
@@ -406,7 +408,7 @@ private struct RecipeCard: View {
             }
         }
         .padding(14)
-        .background(.background.secondary, in: .rect(cornerRadius: 18))
+        .surface(Radius.card)
     }
 }
 
@@ -452,10 +454,11 @@ private struct ItemsCard: View {
                 .accessibilityLabel("Más acciones")
             }
             .controlSize(.small)
-            .haptic(.success, trigger: added || saved)
+            .haptic(.success, trigger: saved)
+            .onChange(of: added) { if added { Haptics.shared.play(.bulkAdd) } }
         }
         .padding(14)
-        .background(.background.secondary, in: .rect(cornerRadius: 18))
+        .surface(Radius.card)
     }
 
     @Environment(AppState.self) private var app
