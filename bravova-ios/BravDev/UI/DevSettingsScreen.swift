@@ -60,7 +60,7 @@ struct DevSettingsScreen: View {
                 Section("Cómo crear el token") {
                     Step(n: 1, text: "Abre GitHub › Fine-grained tokens › Generate new token.")
                     Step(n: 2, text: "En Repository access elige «Only select repositories» y marca \(CloudData.repo).")
-                    Step(n: 3, text: "En Permissions › Contents elige «Read and write». Nada más.")
+                    Step(n: 3, text: "En Permissions pulsa «Add permissions», busca Contents, márcalo y cámbialo a «Read and write». Nada más.")
                     Step(n: 4, text: "Ponle vencimiento (por ejemplo 90 días), créalo y pégalo arriba.")
                     Button("Abrir GitHub") { openURL(Self.createTokenURL) }
                 }
@@ -90,6 +90,7 @@ struct DevSettingsScreen: View {
                     Text("BravDev · Diseñado por BravoVa en RD. Expertos en desarrollar barato.")
                 }
             }
+            .keyboardDismissable()
             .navigationTitle("Ajustes")
         }
     }

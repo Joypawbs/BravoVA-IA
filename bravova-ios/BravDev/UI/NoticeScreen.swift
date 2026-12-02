@@ -29,6 +29,7 @@ struct NoticeScreen: View {
                     }
                 }
             }
+            .keyboardDismissable()
             .navigationTitle("Aviso")
         }
     }

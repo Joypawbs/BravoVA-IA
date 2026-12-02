@@ -82,6 +82,7 @@ struct ProductEditor: View {
                     }
                 }
             }
+            .keyboardDismissable()
             .navigationTitle(name.isEmpty ? product.name : name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

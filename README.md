@@ -22,7 +22,7 @@ BravDev cambia precios, nombres, etiquetas, productos ocultos y el aviso de Inic
 | `BravDev/Nube/TokenVault.swift` | El token de GitHub solo en el llavero (`WhenPasscodeSetThisDeviceOnly`: se borra si el iPhone se queda sin código), nunca en registros |
 | `BravDev/Seguridad/AppLock.swift` | Candado de la app: Face ID o Touch ID con el código del iPhone de respaldo, al abrir y al volver del fondo. Sin código en el iPhone, BravDev no abre. `LockWindow` lo pone en su propia ventana, encima de hojas y diálogos |
 
-El token es *fine-grained*, limitado a `BravoVa-datos` con **Contents: lectura y escritura**: aunque se pierda el iPhone, no puede tocar el código de la app. Desde la **4.2.1**, BravDev además se bloquea: con el iPhone desbloqueado en otras manos no se puede abrir ni publicar, y en el selector de apps solo se ve una tapa lisa. Lo que cambia la app (pantallas, funciones) sigue necesitando una IPA nueva, y los pedidos siguen siendo locales.
+El token es *fine-grained*, limitado a `BravoVa-datos` con **Contents: lectura y escritura**: aunque se pierda el iPhone, no puede tocar el código de la app. Desde la **4.2.1**, BravDev además se bloquea: con el iPhone desbloqueado en otras manos no se puede abrir ni publicar, y en el selector de apps solo se ve una tapa lisa. En la **4.2.2** sus campos de texto tienen «Ocultar teclado» (y se cierra deslizando hacia abajo). Lo que cambia la app (pantallas, funciones) sigue necesitando una IPA nueva, y los pedidos siguen siendo locales.
 
 ## Brav IA
 
