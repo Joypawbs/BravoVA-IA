@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="atajo_buscar">Buscar</string>
+    <string name="atajo_repetir_corto">Repetir pedido</string>
+    <string name="atajo_repetir">Repetir último pedido</string>
+    <string name="atajo_bravisima">Mi tarjeta Bravísima</string>
+    <string name="widget_ofertas">El pasillo destacado de hoy en Supermercados Bravo.</string>
+    <string name="widget_bravisima">Tu tarjeta Bravísima a un toque.</string>
+</resources>

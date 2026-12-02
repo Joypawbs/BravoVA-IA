@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  El ícono de BravoVa: la "b" con ruedas, la hoja y tres destellos blancos que no tocan la b.
+  Mismos trazos que el ícono de iOS (AppIcon.icon), con sombra suave para darle relieve.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.78" android:scaleY="0.78">
+        <group android:translateY="1.5">
+            <!-- Sombra -->
+            <group android:translateX="0.6" android:translateY="1.4">
+                <path android:fillColor="#38000000" android:fillType="evenOdd"
+                    android:pathData="M42.5,24 L50.5,24 L50.5,45.2 C53.4,43.1 57.0,42.0 61.0,42.0 C71.2,42.0 79.0,50.0 79.0,60.2 C79.0,70.4 71.2,78.4 60.8,78.4 C50.4,78.4 42.5,70.4 42.5,60.2 Z M60.8,50.2 C55.4,50.2 51.0,54.6 51.0,60.2 C51.0,65.8 55.4,70.2 60.8,70.2 C66.2,70.2 70.6,65.8 70.6,60.2 C70.6,54.6 66.2,50.2 60.8,50.2 Z" />
+                <path android:fillColor="#30000000"
+                    android:pathData="M46.5,84.0m-4.6,0a4.6,4.6 0,1 1,9.2 0a4.6,4.6 0,1 1,-9.2 0" />
+                <path android:fillColor="#30000000"
+                    android:pathData="M71.5,84.0m-4.6,0a4.6,4.6 0,1 1,9.2 0a4.6,4.6 0,1 1,-9.2 0" />
+                <path android:fillColor="#30000000"
+                    android:pathData="M24.0,39.0 C33.5,41.2 39.8,45.8 40.6,53.8 C37.2,50.5 34.5,49.2 34.5,49.2 C37.4,52.0 39.4,55.2 40.5,58.8 C31.0,55.5 23.2,49.8 24.0,39.0 Z" />
+            </group>
+            <!-- La b -->
+            <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+                android:pathData="M42.5,24 L50.5,24 L50.5,45.2 C53.4,43.1 57.0,42.0 61.0,42.0 C71.2,42.0 79.0,50.0 79.0,60.2 C79.0,70.4 71.2,78.4 60.8,78.4 C50.4,78.4 42.5,70.4 42.5,60.2 Z M60.8,50.2 C55.4,50.2 51.0,54.6 51.0,60.2 C51.0,65.8 55.4,70.2 60.8,70.2 C66.2,70.2 70.6,65.8 70.6,60.2 C70.6,54.6 66.2,50.2 60.8,50.2 Z" />
+            <!-- Ruedas -->
+            <path android:fillColor="#FFF5A623"
+                android:pathData="M46.5,84.0m-4.6,0a4.6,4.6 0,1 1,9.2 0a4.6,4.6 0,1 1,-9.2 0" />
+            <path android:fillColor="#FFF5A623"
+                android:pathData="M71.5,84.0m-4.6,0a4.6,4.6 0,1 1,9.2 0a4.6,4.6 0,1 1,-9.2 0" />
+            <!-- Hoja -->
+            <path android:fillColor="#FFF5A623"
+                android:pathData="M24.0,39.0 C33.5,41.2 39.8,45.8 40.6,53.8 C37.2,50.5 34.5,49.2 34.5,49.2 C37.4,52.0 39.4,55.2 40.5,58.8 C31.0,55.5 23.2,49.8 24.0,39.0 Z" />
+            <!-- Destellos -->
+            <path android:fillColor="#FFFFFFFF"
+                android:pathData="M57.5,12.5 L59.1,16.9 L63.5,18.5 L59.1,20.1 L57.5,24.5 L55.9,20.1 L51.5,18.5 L55.9,16.9 Z" />
+            <path android:fillColor="#FFFFFFFF"
+                android:pathData="M35.5,32.0 L36.7,35.3 L40.0,36.5 L36.7,37.7 L35.5,41.0 L34.3,37.7 L31.0,36.5 L34.3,35.3 Z" />
+            <path android:fillColor="#FFFFFFFF"
+                android:pathData="M87.0,58.5 L88.1,61.4 L91.0,62.5 L88.1,63.6 L87.0,66.5 L85.9,63.6 L83.0,62.5 L85.9,61.4 Z" />
+        </group>
+    </group>
+</vector>

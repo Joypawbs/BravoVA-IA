@@ -77,6 +77,8 @@ struct Order: Codable, Identifiable, Hashable {
     /// Punto exacto de entrega marcado en el mapa (4.3)
     var latitude: Double?
     var longitude: Double?
+    /// Puntos Bravísima canjeados en este pedido, 1 punto = RD$1 (4.4)
+    var pointsUsed: Int?
 
     var isWaitingForConnection: Bool { waiting == true }
     /// Desde cuándo corre el seguimiento: al confirmarse, no al guardarse sin conexión
@@ -85,10 +87,12 @@ struct Order: Codable, Identifiable, Hashable {
 
     var subtotal: Int { lines.reduce(0) { $0 + $1.total } }
     var deliveryFee: Int { mode == .delivery ? extras?.deliveryFee ?? 0 : 0 }
-    var total: Int { subtotal + (extras?.tip ?? 0) + deliveryFee }
+    /// Lo que se descontó con puntos Bravísima
+    var pointsDiscount: Int { pointsUsed ?? 0 }
+    var total: Int { subtotal + (extras?.tip ?? 0) + deliveryFee - pointsDiscount }
     var itemCount: Int { lines.reduce(0) { $0 + $1.sale.itemCount($1.qty) } }
-    /// Bravísimo Club: 1 punto por cada RD$100 (estimado; el club acredita en caja)
-    var estimatedPoints: Int { subtotal / 100 }
+    /// Bravísimo Club: 1 punto por cada RD$100 pagados (estimado; el club acredita en caja)
+    var earnedPoints: Int { BravisimaPoints.earned(subtotal: subtotal, used: pointsDiscount) }
 }
 
 @Observable
@@ -102,12 +106,10 @@ final class OrderHistory {
         orders = store.load([Order].self, key: Self.key) ?? []
     }
 
-    var estimatedPoints: Int { orders.reduce(0) { $0 + $1.estimatedPoints } }
-
     @discardableResult
     func place(cart: Cart, store: StoreMode, mode: FulfillmentMode, branch: String,
                address: String, payment: PaymentOption, extras: OrderExtras? = nil,
-               point: DeliveryPoint? = nil, online: Bool = true) -> Order {
+               point: DeliveryPoint? = nil, online: Bool = true, pointsUsed: Int = 0) -> Order {
         let lines = cart.lines(store).map(Self.line)
         // Número corto y único entre los pedidos guardados (se usa para borrar, calificar y seguir)
         var number = Int(Date().timeIntervalSince1970) % 1_000_000
@@ -119,6 +121,7 @@ final class OrderHistory {
         order.pin = String(format: "%04d", Int.random(in: 0...9999))
         order.latitude = mode == .delivery ? point?.latitude : nil
         order.longitude = mode == .delivery ? point?.longitude : nil
+        order.pointsUsed = pointsUsed > 0 ? pointsUsed : nil
         orders.insert(order, at: 0)
         cart.clear(store)
         return order

@@ -2,12 +2,15 @@
 
 ![iOS](https://img.shields.io/badge/iOS-26%2B-black?logo=apple)
 ![Swift](https://img.shields.io/badge/Swift-SwiftUI-F05138?logo=swift&logoColor=white)
+![Android](https://img.shields.io/badge/Android-Kotlin%20%2B%20Compose-3DDC84?logo=android&logoColor=white)
 ![IA](https://img.shields.io/badge/Brav%20IA-Gemini-4285F4?logo=googlegemini&logoColor=white)
 ![Arquitectura](https://img.shields.io/badge/arquitectura-hexagonal-6E40C9)
 
-App de compras para **Supermercados Bravo** y **El Arca Petshop** (República Dominicana): catálogo de 750 productos con fotos de estudio, carrito, listas, pedidos con seguimiento en vivo, tarjeta **Bravísima** y el asistente **Brav IA**.
+App de compras para **Supermercados Bravo** y **El Arca Petshop** (República Dominicana): catálogo de 750 productos con fotos de estudio, carrito, listas, pedidos con seguimiento en vivo, tarjeta **Bravísima** con puntos que se canjean al pagar e historial de puntos, y el asistente **Brav IA**.
 
 Desde la **4.0** la app es **100 % Swift / SwiftUI** (iOS 26, Liquid Glass). Desde la **4.2** cada versión publica dos IPA: **BravoVa** y **BravDev**, la app para administrarla.
+
+**Android** vuelve como app nativa en **Kotlin y Jetpack Compose** (`bravova-android/`): las mismas pantallas, funciones y catálogo que iOS, con **desenfoque (Haze)** donde iOS usa Liquid Glass. La paridad archivo por archivo está en [`docs/android-paridad.md`](docs/android-paridad.md).
 
 ## BravDev y la nube
 
@@ -103,6 +106,7 @@ bravova-ios/
 ├── Shared/               Tipos compartidos con los widgets
 ├── Nube/                 Contenido publicado desde BravDev (compartido por las dos apps)
 └── BravDev/              App de administración: App/, Nube/ (GitHub y llavero), Seguridad/ (Face ID), UI/ y su icono
+bravova-android/          App de Android (Kotlin + Compose), misma arquitectura: domain/, adapters/, app/, ui/ (ui/kit: vidrio con Haze), widgets/ (Glance)
 tools/                    Fotos (recorte con Vision y empaquetado en la app) y banco de pruebas de Brav IA
 docs/notas-de-version/    Notas de cada versión (release.yml publica la de la etiqueta)
 docs/                     Diseño de la app Swift e investigación previa
@@ -112,7 +116,7 @@ legacy/                   Código anterior solo como referencia (no se compila)
 
 | En `legacy/` | Qué era |
 |---|---|
-| `android-kmp/` | App Kotlin Multiplatform (Android) hasta la 3.x |
+| `android-kmp/` | App Kotlin Multiplatform (Android) hasta la 3.x; la de ahora es `bravova-android/` |
 | `web/` | Réplica web |
 | `scripts/`, `github-scripts/`, `fotos-busqueda/` | Herramientas de fotos y catálogo de la 3.x |
 | `workflows/` | Workflows de Android y web que ya no corren |
@@ -122,7 +126,8 @@ legacy/                   Código anterior solo como referencia (no se compila)
 | Workflow | Para qué |
 |---|---|
 | `ios-swift.yml` | En cada PR o a mano: compila BravoVa y BravDev en el simulador, saca capturas de cada pantalla de las dos y comprueba que Brav IA responde con Gemini y que el catálogo carga completo |
-| `release.yml` | Al subir una etiqueta `vX.Y.Z`: compila y publica `BravoVa-vX.Y.Z-ios-sin-firmar.ipa` y `BravDev-vX.Y.Z-ios-sin-firmar.ipa` (instalar con AltStore o Sideloadly), con las notas de `docs/notas-de-version/vX.Y.Z.md` |
+| `release.yml` | Al subir una etiqueta `vX.Y.Z`: compila y publica `BravoVa-vX.Y.Z-ios-sin-firmar.ipa` y `BravDev-vX.Y.Z-ios-sin-firmar.ipa` (instalar con AltStore o Sideloadly) y `BravoVa-vX.Y.Z-android.apk`, firmado con la clave de los secretos `BRAVOVA_KEYSTORE_BASE64` y `BRAVOVA_KEYSTORE_PASSWORD`, con las notas de `docs/notas-de-version/vX.Y.Z.md` |
+| `android.yml` | En cada PR que toque Android o el catálogo, o a mano: pruebas del dominio, APK de prueba y capturas de cada pestaña en un emulador (dice si Brav IA respondió con Gemini o sin IA) |
 | `recortar-fotos.yml` | A mano: quita el fondo de las fotos de estudio con Vision (rama `fotos-ia`) |
 | `bravia-bench.yml` | Banco de pruebas de Brav IA: a mano y en PRs que tocan el motor o el banco |
 
@@ -130,4 +135,4 @@ La clave de Gemini vive solo en el secreto `GEMINI_API_KEY` del repositorio; nun
 
 ## Fotos
 
-Las 750 fotos son de estudio, generadas sin marcas y recortadas con la herramienta de Apple que separa el sujeto del fondo; viven como PNG transparentes en la rama `fotos-ia`. `tools/preparar_fotos.sh` (en ambos workflows, antes de XcodeGen) las baja a 512 px, las comprime con pngquant y las mete en la app, así se ven sin conexión desde el primer arranque. `ProductPhotos` busca en este orden: memoria → app → disco → internet (lo bajado queda en disco). Los datos de nutrición (Open Food Facts) usan el código de barras de la foto original del catálogo.
+Las 750 fotos son de estudio, generadas sin marcas y recortadas con la herramienta de Apple que separa el sujeto del fondo; viven como PNG transparentes en la rama `fotos-ia`. `tools/preparar_fotos.sh` (en ambos workflows, antes de XcodeGen) y su versión Android `tools/preparar_fotos_android.sh` las baja a 512 px, las comprime con pngquant y las mete en la app, así se ven sin conexión desde el primer arranque. `ProductPhotos` busca en este orden: memoria → app → disco → internet (lo bajado queda en disco). Los datos de nutrición (Open Food Facts) usan el código de barras de la foto original del catálogo.

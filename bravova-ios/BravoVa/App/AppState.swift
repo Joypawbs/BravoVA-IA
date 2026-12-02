@@ -60,9 +60,9 @@ final class AppState {
         didSet { UserDefaults.standard.set(store.rawValue, forKey: Keys.store) }
     }
 
-    /// Puntos estimados por pedidos hechos en BravoVa (1 por cada RD$100), calculados con el
-    /// historial real; nunca se siembra un valor de ejemplo.
-    var estimatedBravisimaPoints: Int { orders.estimatedPoints }
+    /// Puntos Bravísima de los pedidos de Bravo hechos en BravoVa (saldo, movimientos y
+    /// vencimientos), calculados con el historial real; nunca se siembra un valor de ejemplo.
+    var bravisimaPoints: BravisimaPoints.Ledger { BravisimaPoints.ledger(orders: orders.orders) }
 
     let cart = Cart()
     let orders = OrderHistory()
