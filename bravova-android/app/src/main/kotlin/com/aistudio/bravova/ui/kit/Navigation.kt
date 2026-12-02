@@ -236,7 +236,7 @@ private fun ToolbarGroup(actions: @Composable RowScope.() -> Unit) {
 /** Botón redondo de vidrio (atrás, cerrar), como los de la barra de iOS 26 */
 @Composable
 fun GlassCircleButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
-    Box(Modifier.size(44.dp).glass(androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(44.dp).glass(androidx.compose.foundation.shape.CircleShape, floating = true), contentAlignment = Alignment.Center) {
         ToolbarIcon(icon, label, onClick = onClick)
     }
 }

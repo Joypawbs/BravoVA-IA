@@ -10,6 +10,7 @@ struct BravisimaView: View {
     @Environment(AppState.self) private var app
     @State private var editing = false
     @State private var showBigCode = false
+    @State private var showHistory = false
 
     var body: some View {
         NavigationStack {
@@ -37,6 +38,7 @@ struct BravisimaView: View {
                 }
             }
             .sheet(isPresented: $editing) { CardNumberSheet(cardNumber: $cardNumber) }
+            .sheet(isPresented: $showHistory) { PointsHistoryView(ledger: app.bravisimaPoints) }
             .fullScreenCover(isPresented: $showBigCode) { BigCodeView(number: cardNumber) }
         }
     }
@@ -109,19 +111,35 @@ struct BravisimaView: View {
         .accessibilityHint("Muestra el código de barras en pantalla completa")
     }
 
+    /// Saldo de puntos: al tocarlo se abre el historial
     private var estimatePanel: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Puntos ganados en BravoVa").font(.headline)
-            Text("\(app.estimatedBravisimaPoints)")
-                .font(.system(size: 40, weight: .bold, design: .rounded))
-                .contentTransition(.numericText())
-            Text("Estimación de tus compras en esta app (1 punto por cada RD$100). Tu saldo oficial lo da Bravo en caja o en sus canales.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+        let ledger = app.bravisimaPoints
+        return Button { showHistory = true } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("Tus puntos en BravoVa").font(.headline)
+                    Spacer()
+                    Text("Historial").font(.subheadline).foregroundStyle(.secondary)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                }
+                Text("\(ledger.balance)")
+                    .font(.system(size: 40, weight: .bold, design: .rounded))
+                    .contentTransition(.numericText())
+                if let next = ledger.nextExpiry {
+                    Text("\(next.points) vencen el \(next.date.formatted(.dateTime.day().month(.wide).year()))")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+                Text("Saldo estimado con tus pedidos de Bravo en esta app: ganas 1 punto por cada RD$100 y los usas al pagar desde \(BravisimaPoints.minimumToRedeem). Tu saldo oficial lo da Bravo en caja o en sus canales.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .surface(Radius.panel)
+            .contentShape(.rect)
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .surface(Radius.panel)
+        .buttonStyle(.plain)
+        .accessibilityHint("Muestra el historial de puntos")
     }
 
     private var rulesPanel: some View {
@@ -254,5 +272,74 @@ struct Code128View: View {
         guard let output = filter.outputImage,
               let cg = context.createCGImage(output, from: output.extent) else { return nil }
         return UIImage(cgImage: cg)
+    }
+}
+
+/// Historial de puntos: lo que ganaste, usaste y se venció, pedido por pedido
+struct PointsHistoryView: View {
+    let ledger: BravisimaPoints.Ledger
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if ledger.movements.isEmpty {
+                    ContentUnavailableView(
+                        "Sin movimientos", systemImage: "star.circle",
+                        description: Text("Cada pedido de Bravo te da 1 punto por cada RD$100. Aquí verás lo que ganas, usas y se vence.")
+                    )
+                } else {
+                    List {
+                        Section {
+                            LabeledContent {
+                                Text("\(ledger.balance) pts").bold().monospacedDigit()
+                            } label: {
+                                Text("Saldo").bold()
+                            }
+                        } footer: {
+                            if let next = ledger.nextExpiry {
+                                Text("\(next.points) puntos vencen el \(next.date.formatted(.dateTime.day().month(.wide).year())).")
+                            }
+                        }
+                        Section {
+                            ForEach(ledger.movements) { row($0) }
+                        } header: {
+                            Text("Movimientos")
+                        } footer: {
+                            Text("Es una estimación con tus pedidos de BravoVa: si borras un pedido, sus puntos salen del historial.")
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Historial de puntos")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cerrar", systemImage: "xmark") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func row(_ m: BravisimaPoints.Movement) -> some View {
+        let (title, symbol, tint): (String, String, Color) = switch m.kind {
+        case .earned: ("Pedido \(m.orderID ?? "")", "plus.circle.fill", .green)
+        case .used: ("Usados en el pedido \(m.orderID ?? "")", "minus.circle.fill", Brand.bravoRed)
+        case .expired: ("Vencieron", "calendar.badge.exclamationmark", .secondary)
+        }
+        return LabeledContent {
+            Text((m.points > 0 ? "+" : "−") + "\(abs(m.points))")
+                .font(.headline).monospacedDigit()
+                .foregroundStyle(m.points > 0 ? Color.green : Color.primary)
+        } label: {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                    Text(m.date.formatted(.dateTime.day().month(.wide).year())).font(.footnote).foregroundStyle(.secondary)
+                }
+            } icon: {
+                Image(systemName: symbol).foregroundStyle(tint)
+            }
+        }
     }
 }

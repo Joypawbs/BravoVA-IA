@@ -67,6 +67,7 @@ import com.aistudio.bravova.adapters.Catalog
 import com.aistudio.bravova.adapters.DeviceAuth
 import com.aistudio.bravova.adapters.HapticEvent
 import com.aistudio.bravova.adapters.Notifier
+import com.aistudio.bravova.domain.BravisimaPoints
 import com.aistudio.bravova.domain.FulfillmentMode
 import com.aistudio.bravova.domain.Order
 import com.aistudio.bravova.domain.OrderExtras
@@ -143,6 +144,7 @@ private fun CheckoutForm(onPlaced: (Order) -> Unit) {
     var paymentRaw by rememberStored("pago.forma", "cash")
     var addressId by remember { mutableStateOf(app.addresses.preferred?.id) }
     var extras by remember { mutableStateOf(OrderExtras()) }
+    var usePoints by remember { mutableStateOf(false) }
     var forSomeoneElse by remember { mutableStateOf(false) }
     var working by remember { mutableStateOf(false) }
     var authError by remember { mutableStateOf<String?>(null) }
@@ -158,7 +160,11 @@ private fun CheckoutForm(onPlaced: (Order) -> Unit) {
     val subtotal = app.cart.subtotal(store)
     // Envío publicado desde BravDev para esta tienda; sin publicar no se inventa un monto
     val fee = Catalog.shared.content.deliveryFee(store.raw)
-    val total = subtotal + if (delivery) extras.tip + (fee ?: 0) else 0
+    // Puntos Bravísima (solo Bravo): se pueden usar desde 100, hasta el subtotal
+    val pointsBalance = if (store == StoreMode.BRAVO) app.bravisimaPoints.balance else 0
+    val pointsAvailable = BravisimaPoints.redeemable(pointsBalance, subtotal)
+    val redeem = if (usePoints) pointsAvailable else 0
+    val total = subtotal + (if (delivery) extras.tip + (fee ?: 0) else 0) - redeem
     val approx = if (app.cart.hasWeighed(store)) "≈ " else ""
     val rncValid = extras.rnc.count(Char::isDigit) in setOf(9, 11)
     val canConfirm = app.cart.itemCount(store) > 0 &&
@@ -186,7 +192,7 @@ private fun CheckoutForm(onPlaced: (Order) -> Unit) {
             if (delivery) address?.let { app.addresses.prefer(it.id) }
             val order = app.orders.place(
                 app.cart, store, mode, branch, if (delivery) address?.text.orEmpty() else "", payment,
-                extras = final, point = address?.point, online = !app.connectivity.isOffline,
+                extras = final, point = address?.point, online = !app.connectivity.isOffline, pointsUsed = redeem,
             )
             app.haptics.play(HapticEvent.ORDER_PLACED)
             Notifier.schedule(context, order, app.orderNotices)
@@ -295,6 +301,23 @@ private fun CheckoutForm(onPlaced: (Order) -> Unit) {
                 }
             }
 
+            if (store == StoreMode.BRAVO) {
+                GroupSection(
+                    header = "Bravísima",
+                    footer = "1 punto = RD$1. Se canjean desde ${BravisimaPoints.MINIMUM_TO_REDEEM} puntos; el descuento se aplica al pagar, presentando tu membresía. Es un saldo estimado con tus pedidos de BravoVa: el oficial lo da Bravo.",
+                ) {
+                    if (pointsAvailable > 0) {
+                        GroupRow(
+                            "Usar mis puntos", icon = Icons.Outlined.CreditCard,
+                            subtitle = "Tienes $pointsBalance · descuentas ${Money.rd(pointsAvailable)}",
+                            onClick = { usePoints = !usePoints },
+                        ) { AccentSwitch(usePoints, { usePoints = it }) }
+                    } else {
+                        ValueRow("Tus puntos", "$pointsBalance de ${BravisimaPoints.MINIMUM_TO_REDEEM} para canjear", icon = Icons.Outlined.CreditCard)
+                    }
+                }
+            }
+
             GroupSection(footer = buildString {
                 append("Pagas al recibir o al recoger. BravoVa no guarda tarjetas ni cobra en la app.")
                 if (delivery && fee == null) append(" El envío se confirma al entregar.")
@@ -311,11 +334,15 @@ private fun CheckoutForm(onPlaced: (Order) -> Unit) {
                         ValueRow("Propina", Money.rd(extras.tip))
                     }
                 }
+                if (redeem > 0) {
+                    RowDivider()
+                    ValueRow("Puntos Bravísima", "−" + Money.rd(redeem))
+                }
                 RowDivider()
                 ValueRow(if (delivery && fee == null) "Total sin envío" else "Total", approx + Money.rd(total), bold = true)
                 if (store == StoreMode.BRAVO) {
                     RowDivider()
-                    ValueRow("Puntos Bravísima estimados", "${subtotal / 100}")
+                    ValueRow("Puntos que ganas (estimado)", "${BravisimaPoints.earned(subtotal, redeem)}")
                 }
             }
 

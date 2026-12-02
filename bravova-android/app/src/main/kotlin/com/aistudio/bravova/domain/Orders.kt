@@ -85,6 +85,8 @@ data class Order(
     /** Punto exacto de entrega marcado en el mapa */
     val latitude: Double? = null,
     val longitude: Double? = null,
+    /** Puntos Bravísima canjeados en este pedido (1 punto = RD$1) */
+    val pointsUsed: Int? = null,
 ) {
     val isWaitingForConnection: Boolean get() = waiting == true
     /** Desde cuándo corre el seguimiento: al confirmarse, no al guardarse sin conexión */
@@ -93,20 +95,21 @@ data class Order(
 
     val subtotal: Int get() = lines.sumOf { it.total }
     val deliveryFee: Int get() = if (mode == FulfillmentMode.DELIVERY) extras?.deliveryFee ?: 0 else 0
-    val total: Int get() = subtotal + (extras?.tip ?: 0) + deliveryFee
+    /** Lo que se descontó con puntos Bravísima */
+    val pointsDiscount: Int get() = pointsUsed ?: 0
+    val total: Int get() = subtotal + (extras?.tip ?: 0) + deliveryFee - pointsDiscount
     val itemCount: Int get() = lines.sumOf { it.sale.itemCount(it.qty) }
-    /** Bravísimo Club: 1 punto por cada RD$100 (estimado; el club acredita en caja) */
-    val estimatedPoints: Int get() = subtotal / 100
+    /** Bravísimo Club: 1 punto por cada RD$100 pagados (estimado; el club acredita en caja) */
+    val earnedPoints: Int get() = BravisimaPoints.earned(subtotal, pointsDiscount)
 }
 
 class OrderHistory(private val store: PersistencePort = Ports.persistence) {
     val orders = mutableStateListOf<Order>().apply { addAll(store.load<List<Order>>(KEY).orEmpty()) }
 
-    val estimatedPoints: Int get() = orders.sumOf { it.estimatedPoints }
-
     fun place(
         cart: Cart, shop: StoreMode, mode: FulfillmentMode, branch: String, address: String,
         payment: PaymentOption, extras: OrderExtras? = null, point: DeliveryPoint? = null, online: Boolean = true,
+        pointsUsed: Int = 0,
     ): Order {
         val now = System.currentTimeMillis()
         // Número corto y único entre los pedidos guardados (se usa para borrar, calificar y seguir)
@@ -119,6 +122,7 @@ class OrderHistory(private val store: PersistencePort = Ports.persistence) {
             waiting = !online, confirmedAt = if (online) now else null,
             pin = Random.nextInt(0, 10_000).toString().padStart(4, '0'),
             latitude = point?.latitude?.takeIf { delivery }, longitude = point?.longitude?.takeIf { delivery },
+            pointsUsed = pointsUsed.takeIf { it > 0 },
         )
         orders.add(0, order)
         save()

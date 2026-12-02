@@ -23,6 +23,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Stars
+import androidx.compose.material.icons.rounded.AddCircle
+import androidx.compose.material.icons.rounded.RemoveCircle
+import androidx.compose.material.icons.rounded.EventBusy
 import androidx.compose.material.icons.outlined.AttachMoney
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Badge
@@ -57,7 +62,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aistudio.bravova.R
+import com.aistudio.bravova.domain.BravisimaPoints
 import com.aistudio.bravova.domain.Code128
+import com.aistudio.bravova.ui.kit.Dates
+import com.aistudio.bravova.ui.kit.EmptyState
+import com.aistudio.bravova.ui.kit.RowDivider
+import com.aistudio.bravova.ui.kit.ValueRow
 import com.aistudio.bravova.ui.kit.Brand
 import com.aistudio.bravova.ui.kit.FieldRow
 import com.aistudio.bravova.ui.kit.FullScreenCover
@@ -92,6 +102,7 @@ fun BravisimaScreen() {
     val context = LocalContext.current
     var card by rememberStored(CARD_KEY, "")
     var editing by remember { mutableStateOf(false) }
+    var history by remember { mutableStateOf(false) }
     var bigCode by remember { mutableStateOf(false) }
     val list = rememberLazyListState()
     val scrolled by remember { derivedStateOf { list.firstVisibleItemIndex > 0 } }
@@ -111,11 +122,12 @@ fun BravisimaScreen() {
                 item("tarjeta") { MembershipCard(card) }
                 item("codigo") { BarcodePanel(card) { bigCode = true } }
             }
-            item("puntos") { EstimatePanel(app.estimatedBravisimaPoints) }
+            item("puntos") { PointsPanel(app.bravisimaPoints) { history = true } }
             item("reglas") { RulesPanel { openWeb(context, "https://superbravo.com.do/bravisimo-club/") } }
         }
     }
     if (editing) Sheet(onDismiss = { editing = false }) { CardNumberScreen(card) { card = it } }
+    if (history) Sheet(onDismiss = { history = false }) { PointsHistoryScreen(app.bravisimaPoints) }
     FullScreenCover(bigCode, onDismiss = { bigCode = false }) { BigCode(card) }
 }
 
@@ -178,18 +190,68 @@ private fun BarcodePanel(number: String, onExpand: () -> Unit) {
     }
 }
 
+/** Saldo de puntos: al tocarlo se abre el historial */
 @Composable
-private fun EstimatePanel(points: Int) {
+private fun PointsPanel(ledger: BravisimaPoints.Ledger, onOpen: () -> Unit) {
     val palette = LocalPalette.current
-    Column(panelPadding.fillMaxWidth().surface(Radius.panel).padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Puntos ganados en BravoVa", style = Type.headline, color = palette.label)
-        AnimatedContent(points, label = "puntos") { p ->
+    Column(
+        panelPadding.fillMaxWidth().surface(Radius.panel)
+            .pressable(label = "Tus puntos: ${ledger.balance}. Ver historial", onClick = onOpen)
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Tus puntos en BravoVa", style = Type.headline, color = palette.label, modifier = Modifier.weight(1f))
+            Text("Historial", style = Type.subheadline, color = palette.secondaryLabel)
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = palette.tertiaryLabel, modifier = Modifier.size(20.dp))
+        }
+        AnimatedContent(ledger.balance, label = "puntos") { p ->
             Text("$p", style = Type.largeTitle.copy(fontSize = 40.sp, fontWeight = FontWeight.Bold), color = palette.label)
         }
+        ledger.nextExpiry?.let { Text("${it.points} vencen el ${Dates.full(it.date)}", style = Type.subheadline, color = palette.secondaryLabel) }
         Text(
-            "Estimación de tus compras en esta app (1 punto por cada RD$100). Tu saldo oficial lo da Bravo en caja o en sus canales.",
+            "Saldo estimado con tus pedidos de Bravo en esta app: ganas 1 punto por cada RD\$100 y los usas al pagar desde ${BravisimaPoints.MINIMUM_TO_REDEEM}. Tu saldo oficial lo da Bravo en caja o en sus canales.",
             style = Type.footnote, color = palette.secondaryLabel,
         )
+    }
+}
+
+/** Historial de puntos: lo que ganaste, usaste y se venció, pedido por pedido */
+@Composable
+private fun PointsHistoryScreen(ledger: BravisimaPoints.Ledger) {
+    val palette = LocalPalette.current
+    Screen("Historial de puntos", background = palette.groupedBackground) { padding ->
+        if (ledger.movements.isEmpty()) {
+            EmptyState(
+                Icons.Outlined.Stars, "Sin movimientos",
+                "Cada pedido de Bravo te da 1 punto por cada RD\$100. Aquí verás lo que ganas, usas y se vence.",
+                Modifier.padding(padding),
+            )
+        } else LazyColumn(Modifier.fillMaxSize(), contentPadding = padding.plus(top = Space.l, bottom = Space.l), verticalArrangement = Arrangement.spacedBy(Space.xl)) {
+            item("saldo") {
+                GroupSection(footer = ledger.nextExpiry?.let { "${it.points} puntos vencen el ${Dates.full(it.date)}." }) {
+                    ValueRow("Saldo", "${ledger.balance} pts", bold = true)
+                }
+            }
+            item("movimientos") {
+                GroupSection(header = "Movimientos", footer = "Es una estimación con tus pedidos de BravoVa: si borras un pedido, sus puntos salen del historial.") {
+                    ledger.movements.forEachIndexed { i, m ->
+                        if (i > 0) RowDivider(inset = 52.dp)
+                        val (title, icon, tint) = when (m.kind) {
+                            BravisimaPoints.Kind.EARNED -> Triple("Pedido ${m.orderId}", Icons.Rounded.AddCircle, Color(0xFF34C759))
+                            BravisimaPoints.Kind.USED -> Triple("Usados en el pedido ${m.orderId}", Icons.Rounded.RemoveCircle, Brand.bravoRed)
+                            BravisimaPoints.Kind.EXPIRED -> Triple("Vencieron", Icons.Rounded.EventBusy, palette.secondaryLabel)
+                        }
+                        GroupRow(title, icon = icon, iconTint = tint, subtitle = Dates.full(m.date)) {
+                            Text(
+                                (if (m.points > 0) "+" else "−") + "${kotlin.math.abs(m.points)}",
+                                style = Type.headline, color = if (m.points > 0) Color(0xFF34C759) else palette.label,
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

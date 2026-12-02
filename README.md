@@ -6,7 +6,7 @@
 ![IA](https://img.shields.io/badge/Brav%20IA-Gemini-4285F4?logo=googlegemini&logoColor=white)
 ![Arquitectura](https://img.shields.io/badge/arquitectura-hexagonal-6E40C9)
 
-App de compras para **Supermercados Bravo** y **El Arca Petshop** (República Dominicana): catálogo de 750 productos con fotos de estudio, carrito, listas, pedidos con seguimiento en vivo, tarjeta **Bravísima** y el asistente **Brav IA**.
+App de compras para **Supermercados Bravo** y **El Arca Petshop** (República Dominicana): catálogo de 750 productos con fotos de estudio, carrito, listas, pedidos con seguimiento en vivo, tarjeta **Bravísima** con puntos que se canjean al pagar e historial de puntos, y el asistente **Brav IA**.
 
 Desde la **4.0** la app es **100 % Swift / SwiftUI** (iOS 26, Liquid Glass). Desde la **4.2** cada versión publica dos IPA: **BravoVa** y **BravDev**, la app para administrarla.
 

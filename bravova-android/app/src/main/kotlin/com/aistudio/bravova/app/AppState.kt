@@ -10,6 +10,7 @@ import com.aistudio.bravova.adapters.Connectivity
 import com.aistudio.bravova.adapters.HapticEvent
 import com.aistudio.bravova.adapters.Haptics
 import com.aistudio.bravova.adapters.PreferencesStore
+import com.aistudio.bravova.domain.BravisimaPoints
 import com.aistudio.bravova.domain.Cart
 import com.aistudio.bravova.domain.Favorites
 import com.aistudio.bravova.domain.Order
@@ -119,8 +120,8 @@ class AppState(val prefs: PreferencesStore, val connectivity: Connectivity, val 
     /** Pedido más reciente que sigue en curso (para "Tu pedido va en camino") */
     val activeOrder: Order? get() = orders.orders.firstOrNull { OrderProgress(it).isActive }
 
-    /** Puntos estimados por pedidos hechos en BravoVa (1 por cada RD$100), del historial real */
-    val estimatedBravisimaPoints: Int get() = orders.estimatedPoints
+    /** Puntos Bravísima de los pedidos de Bravo hechos en BravoVa: saldo, movimientos y vencimientos */
+    val bravisimaPoints: BravisimaPoints.Ledger get() = BravisimaPoints.ledger(orders.orders)
 
     private fun rememberViewed(sku: String) {
         recentSkus.remove(sku)

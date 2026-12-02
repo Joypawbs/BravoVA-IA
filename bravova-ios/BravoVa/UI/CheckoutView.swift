@@ -25,7 +25,12 @@ struct CheckoutView: View {
     private var address: SavedAddress? { app.addresses.address(addressID) }
     /// Envío publicado desde BravDev para esta tienda; sin publicar no se inventa un monto
     private var fee: Int? { Catalog.shared.content.deliveryFee(for: app.store.rawValue) }
-    private var total: Int { subtotal + (mode == .delivery ? extras.tip + (fee ?? 0) : 0) }
+    /// Puntos Bravísima (solo Bravo): se pueden usar desde 100, hasta el subtotal
+    @State private var usePoints = false
+    private var pointsBalance: Int { app.store == .bravo ? app.bravisimaPoints.balance : 0 }
+    private var pointsAvailable: Int { BravisimaPoints.redeemable(balance: pointsBalance, subtotal: subtotal) }
+    private var redeem: Int { usePoints ? pointsAvailable : 0 }
+    private var total: Int { subtotal + (mode == .delivery ? extras.tip + (fee ?? 0) : 0) - redeem }
     private var approx: String { app.cart.hasWeighed(app.store) ? "≈ " : "" }
     private var rncValid: Bool { [9, 11].contains(extras.rnc.filter(\.isNumber).count) }
     private var canConfirm: Bool {
@@ -146,6 +151,33 @@ struct CheckoutView: View {
                 .pickerStyle(.inline)
                 .labelsHidden()
             }
+            if app.store == .bravo {
+                Section {
+                    if pointsAvailable > 0 {
+                        Toggle(isOn: $usePoints.animation()) {
+                            Label {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Usar mis puntos")
+                                    Text("Tienes \(pointsBalance) · descuentas \(Money.rd(pointsAvailable))")
+                                        .font(.footnote).foregroundStyle(.secondary)
+                                }
+                            } icon: {
+                                Image(systemName: "creditcard")
+                            }
+                        }
+                    } else {
+                        LabeledContent {
+                            Text("\(pointsBalance) de \(BravisimaPoints.minimumToRedeem) para canjear")
+                        } label: {
+                            Label("Tus puntos", systemImage: "creditcard")
+                        }
+                    }
+                } header: {
+                    Text("Bravísima")
+                } footer: {
+                    Text("1 punto = RD$1. Se canjean desde \(BravisimaPoints.minimumToRedeem) puntos; el descuento se aplica al pagar, presentando tu membresía. Es un saldo estimado con tus pedidos de BravoVa: el oficial lo da Bravo.")
+                }
+            }
             Section {
                 LabeledContent("Artículos", value: "\(app.cart.itemCount(app.store))")
                 LabeledContent("Subtotal", value: approx + Money.rd(subtotal))
@@ -153,13 +185,16 @@ struct CheckoutView: View {
                     LabeledContent("Envío", value: fee.map { $0 == 0 ? "Gratis" : Money.rd($0) } ?? "Se confirma al entregar")
                     if extras.tip > 0 { LabeledContent("Propina", value: Money.rd(extras.tip)) }
                 }
+                if redeem > 0 {
+                    LabeledContent("Puntos Bravísima", value: "−" + Money.rd(redeem))
+                }
                 LabeledContent {
                     Text(approx + Money.rd(total)).bold().monospacedDigit()
                 } label: {
                     Text(mode == .delivery && fee == nil ? "Total sin envío" : "Total").bold()
                 }
                 if app.store == .bravo {
-                    LabeledContent("Puntos Bravísima estimados", value: "\(subtotal / 100)")
+                    LabeledContent("Puntos que ganas (estimado)", value: "\(BravisimaPoints.earned(subtotal: subtotal, used: redeem))")
                 }
             } footer: {
                 Text(footer)
@@ -225,7 +260,8 @@ struct CheckoutView: View {
         let order = app.orders.place(cart: app.cart, store: app.store, mode: mode, branch: branch,
                                      address: mode == .delivery ? address?.text ?? "" : "",
                                      payment: PaymentOption(rawValue: paymentRaw) ?? .cash,
-                                     extras: final, point: address?.point, online: !Connectivity.shared.isOffline)
+                                     extras: final, point: address?.point, online: !Connectivity.shared.isOffline,
+                                     pointsUsed: redeem)
         Haptics.shared.play(.orderPlaced)
         Motion.run(Motion.bouncy) { placed = order }
         Task { await Notifier.schedule(for: order) }

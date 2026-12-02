@@ -60,7 +60,7 @@ struct AccountView: View {
                         app.tab = .bravisima
                     } label: {
                         LabeledContent {
-                            Text("\(app.estimatedBravisimaPoints) pts estimados")
+                            Text("\(app.bravisimaPoints.balance) pts")
                         } label: {
                             Label("Bravísima", systemImage: "creditcard")
                         }
@@ -278,6 +278,9 @@ struct OrderDetailView: View {
                 }
                 if let tip = live.extras?.tip, tip > 0 {
                     LabeledContent("Propina", value: Money.rd(tip))
+                }
+                if live.pointsDiscount > 0 {
+                    LabeledContent("Puntos Bravísima", value: "−" + Money.rd(live.pointsDiscount))
                 }
                 LabeledContent {
                     Text((live.hasWeighed ? "≈ " : "") + Money.rd(live.total)).bold().monospacedDigit()

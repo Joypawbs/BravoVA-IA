@@ -127,7 +127,7 @@ fun AccountScreen() {
                     RowDivider(inset = ICON_INSET.dp)
                     GroupRow("Carrito", icon = Icons.Outlined.ShoppingCart, value = "${app.cart.itemCount(app.store)}", onClick = { app.showCart = true })
                     RowDivider(inset = ICON_INSET.dp)
-                    GroupRow("Bravísima", icon = Icons.Outlined.CreditCard, value = "${app.estimatedBravisimaPoints} pts estimados", onClick = { app.tab = com.aistudio.bravova.app.AppTab.BRAVISIMA })
+                    GroupRow("Bravísima", icon = Icons.Outlined.CreditCard, value = "${app.bravisimaPoints.balance} pts", onClick = { app.tab = com.aistudio.bravova.app.AppTab.BRAVISIMA })
                 }
             }
             item("tienda") {
@@ -275,6 +275,7 @@ fun OrderDetailScreen(order: Order) {
                     }
                     if (live.deliveryFee > 0) { RowDivider(); ValueRow("Envío", Money.rd(live.deliveryFee)) }
                     live.extras?.tip?.takeIf { it > 0 }?.let { RowDivider(); ValueRow("Propina", Money.rd(it)) }
+                    if (live.pointsDiscount > 0) { RowDivider(); ValueRow("Puntos Bravísima", "−" + Money.rd(live.pointsDiscount)) }
                     RowDivider()
                     ValueRow("Total", (if (live.hasWeighed) "≈ " else "") + Money.rd(live.total), bold = true)
                 }
