@@ -1,0 +1,66 @@
+name: Android (compilar, pruebas y capturas)
+
+# App de Android en Kotlin y Compose (bravova-android/). Compila el APK de prueba, corre las pruebas
+# del dominio, abre cada pestaña en un emulador y sube las capturas (artefacto "capturas-android")
+# y el APK (artefacto "apk-android"). La clave de Gemini sale del secreto y nunca se imprime.
+
+on:
+  pull_request:
+    paths: ["bravova-android/**", "bravova-ios/BravoVa/Resources/Datos/**", "tools/preparar_fotos_android.sh", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Fotos de estudio dentro del APK
+        run: bash tools/preparar_fotos_android.sh
+
+      - name: Pruebas del dominio
+        working-directory: bravova-android
+        run: ./gradlew :app:testDebugUnitTest --console=plain
+
+      - name: Compilar el APK de prueba
+        working-directory: bravova-android
+        run: ./gradlew :app:assembleDebug --console=plain
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-android
+          path: bravova-android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Habilitar KVM para el emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Capturas de cada pestaña
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          script: bash tools/capturas_android.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-android
+          path: capturas-android/

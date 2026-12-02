@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Escáner de códigos de barras -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Dictado a Brav IA -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- "Usar mi ubicación actual" al marcar la puerta en el mapa -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
+    <queries>
+        <!-- Dictado: el reconocedor de voz del sistema -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <!-- "Cómo llegar": la app de mapas -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
+    </queries>
+
+    <application
+        android:name=".BravoVaApplication"
+        android:allowBackup="true"
+        android:enableOnBackInvokedCallback="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:label="BravoVa"
+        android:supportsRtl="false"
+        android:theme="@style/Theme.BravoVa">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- bravova://carrito, bravova://producto/BRV-001, bravova://pedido/BV-123456... -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="bravova" />
+            </intent-filter>
+            <!-- El enlace web del carrito compartido abre BravoVa si está instalada -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="joypawbs.github.io" android:pathPrefix="/BravoVA-IA/carrito.html" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity>
+
+        <receiver android:name=".adapters.NoticeReceiver" android:exported="false" />
+
+        <!-- Widgets (los mismos de iOS): "Lo del día" y la tarjeta Bravísima -->
+        <receiver android:name=".widgets.OffersWidgetReceiver" android:exported="false" android:label="Lo del día">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_offers" />
+        </receiver>
+        <receiver android:name=".widgets.BravisimaWidgetReceiver" android:exported="false" android:label="Bravísima">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_bravisima" />
+        </receiver>
+    </application>
+</manifest>

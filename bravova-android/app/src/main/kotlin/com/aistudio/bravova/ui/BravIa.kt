@@ -1,0 +1,564 @@
+package com.aistudio.bravova.ui
+
+import android.content.ClipData
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.outlined.CleaningServices
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.LocalFlorist
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.Pets
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.Savings
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material.icons.outlined.SportsBaseball
+import androidx.compose.material.icons.outlined.ThumbDown
+import androidx.compose.material.icons.outlined.ThumbUp
+import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Cancel
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.ThumbDown
+import androidx.compose.material.icons.rounded.ThumbUp
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import com.aistudio.bravova.adapters.Catalog
+import com.aistudio.bravova.adapters.HapticEvent
+import com.aistudio.bravova.domain.CartLine
+import com.aistudio.bravova.domain.ChatMessage
+import com.aistudio.bravova.domain.Recipe
+import com.aistudio.bravova.domain.StoreMode
+import com.aistudio.bravova.domain.saleUnit
+import com.aistudio.bravova.ui.easter.Easter
+import com.aistudio.bravova.ui.easter.EasterEffects
+import com.aistudio.bravova.ui.kit.Dates
+import com.aistudio.bravova.ui.kit.EmptyState
+import com.aistudio.bravova.ui.kit.GroupRow
+import com.aistudio.bravova.ui.kit.GroupSection
+import com.aistudio.bravova.ui.kit.LocalDismiss
+import com.aistudio.bravova.ui.kit.LocalPalette
+import com.aistudio.bravova.ui.kit.Money
+import com.aistudio.bravova.ui.kit.PickerRow
+import com.aistudio.bravova.ui.kit.ProminentButton
+import com.aistudio.bravova.ui.kit.Radius
+import com.aistudio.bravova.ui.kit.RowDivider
+import com.aistudio.bravova.ui.kit.Screen
+import com.aistudio.bravova.ui.kit.Sheet
+import com.aistudio.bravova.ui.kit.Space
+import com.aistudio.bravova.ui.kit.TextAction
+import com.aistudio.bravova.ui.kit.TintedButton
+import com.aistudio.bravova.ui.kit.ToolbarIcon
+import com.aistudio.bravova.ui.kit.Type
+import com.aistudio.bravova.ui.kit.ValueRow
+import com.aistudio.bravova.ui.kit.glass
+import com.aistudio.bravova.ui.kit.glassCapsule
+import com.aistudio.bravova.ui.kit.plus
+import com.aistudio.bravova.ui.kit.pressable
+import com.aistudio.bravova.ui.kit.surface
+import kotlinx.coroutines.delay
+import java.io.ByteArrayOutputStream
+import kotlin.math.max
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/** La conversación vive en RootView: cambiar de pestaña no la borra */
+val LocalBravIa = compositionLocalOf<BravIaModel?> { null }
+
+@Composable
+fun rememberBravIaModel(): BravIaModel {
+    val scope = rememberCoroutineScope()
+    return remember { BravIaModel(scope) }
+}
+
+private data class Starter(val icon: ImageVector, val text: String)
+
+/** Ideas para empezar, por tienda (las mismas de iOS) */
+private val starters: Map<StoreMode, List<Starter>> = mapOf(
+    StoreMode.BRAVO to listOf(
+        Starter(Icons.Outlined.Restaurant, "¿Cómo hago un sancocho?"),
+        Starter(Icons.Outlined.ShoppingCart, "Desayuno para 4 personas con 1,500 pesos"),
+        Starter(Icons.Outlined.LocalFlorist, "Algo para la gripe"),
+        Starter(Icons.Outlined.CleaningServices, "Productos para limpiar el baño"),
+        Starter(Icons.Outlined.Schedule, "¿Qué horario tienen?"),
+    ),
+    StoreMode.ARCA to listOf(
+        Starter(Icons.Outlined.Pets, "Mi perrito tiene pulgas"),
+        Starter(Icons.Outlined.Pets, "¿Qué comida le doy a un gato de 2 meses?"),
+        Starter(Icons.Outlined.SportsBaseball, "Juguete para un perro que lo destruye todo"),
+        Starter(Icons.Outlined.Schedule, "¿Qué horario tienen?"),
+    ),
+)
+
+@Composable
+fun BravIaScreen() {
+    val app = LocalApp.current
+    val context = LocalContext.current
+    val model = LocalBravIa.current ?: rememberBravIaModel()
+    val list = rememberLazyListState()
+    var draft by remember { mutableStateOf("") }
+    var photo by remember { mutableStateOf<ByteArray?>(null) }
+    var showHistory by remember { mutableStateOf(false) }
+    var showBudget by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    var dictationError by remember { mutableStateOf<String?>(null) }
+
+    fun send(text: String) {
+        // Mientras responde no se envía otra (y no se borra lo que el cliente está escribiendo)
+        if (model.isBusy) return
+        // Un huevo de pascua no se le pregunta a la IA
+        if (photo == null && Easter.check(text)) { draft = ""; return }
+        model.send(text, app.store, photo)
+        draft = ""
+        photo = null
+    }
+
+    val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        photo = runCatching { context.contentResolver.openInputStream(uri)?.use { downscaledJpeg(it.readBytes(), 1280) } }.getOrNull()
+    }
+    // Dictado con el reconocedor de voz del sistema (no pide permiso de micrófono a BravoVa)
+    val dictate = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { draft = it }
+    }
+
+    LaunchedEffect(model.messages.lastOrNull()?.text, model.messages.size) {
+        if (model.messages.isNotEmpty()) list.animateScrollToItem(model.messages.size)
+    }
+    // Brav IA terminó de escribir: un toque leve avisa sin mirar la pantalla
+    var wasBusy by remember { mutableStateOf(false) }
+    LaunchedEffect(model.isBusy) {
+        if (wasBusy && !model.isBusy) app.haptics.play(HapticEvent.REPLY_DONE)
+        wasBusy = model.isBusy
+    }
+    // Otra tienda, otro catálogo: la conversación anterior queda en el historial
+    var lastStore by remember { mutableStateOf(app.store) }
+    LaunchedEffect(app.store) {
+        if (app.store != lastStore && model.messages.isNotEmpty()) model.newConversation()
+        lastStore = app.store
+    }
+    // Enlace bravova://bravia?q=… y la prueba del CI
+    LaunchedEffect(app.braviaPrompt) {
+        app.braviaPrompt?.let { app.braviaPrompt = null; send(it) }
+    }
+    LaunchedEffect(Unit) {
+        Captures.bravia?.takeIf { it.isNotBlank() && model.messages.isEmpty() }?.let { Captures.bravia = null; send(it) }
+    }
+
+    Screen(
+        "Brav IA",
+        leading = { StoreMenuButton() },
+        actions = {
+            ToolbarIcon(Icons.Outlined.Savings, "Compra con presupuesto") { showBudget = true }
+            Box {
+                ToolbarIcon(Icons.Rounded.MoreHoriz, "Más opciones") { menu = true }
+                DropdownMenu(menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Nueva conversación") }, leadingIcon = { Icon(Icons.AutoMirrored.Outlined.Chat, null) },
+                        enabled = model.messages.isNotEmpty(), onClick = { menu = false; model.newConversation() },
+                    )
+                    DropdownMenuItem(text = { Text("Historial") }, leadingIcon = { Icon(Icons.Outlined.History, null) }, onClick = { menu = false; showHistory = true })
+                }
+            }
+        },
+        bottomBar = {
+            Composer(
+                draft, { draft = it }, photo, { photo = null }, model.isBusy, dictationError,
+                onPhoto = { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                onMic = {
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-DO")
+                        .putExtra(RecognizerIntent.EXTRA_PROMPT, "Te escucho…")
+                    dictationError = runCatching { dictate.launch(intent) }.exceptionOrNull()?.let { "El dictado por voz no está disponible en este teléfono." }
+                },
+                onSend = { if (model.isBusy) model.stop() else send(draft) },
+            )
+        },
+    ) { padding ->
+        LazyColumn(
+            Modifier.fillMaxSize(), state = list,
+            contentPadding = padding.plus(top = Space.l, bottom = Space.l),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            if (model.messages.isEmpty()) item("intro") { Intro(app.store) { send(it) } }
+            items(model.messages, key = { it.id }) { MessageView(it, model) }
+            item("fin") { Spacer(Modifier.size(1.dp)) }
+        }
+    }
+    if (showHistory) Sheet(onDismiss = { showHistory = false }) { HistoryScreen(model) }
+    if (showBudget) Sheet(onDismiss = { showBudget = false }) { BudgetScreen(app.store) { send(it) } }
+}
+
+@Composable
+private fun Intro(store: StoreMode, send: (String) -> Unit) {
+    val palette = LocalPalette.current
+    Column(Modifier.padding(horizontal = Space.l), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Icon(Icons.Rounded.AutoAwesome, null, tint = accent, modifier = Modifier.size(38.dp))
+        Text("Pregúntame por recetas, productos o tu presupuesto.", style = Type.title3, color = palette.label)
+        Text(
+            "Entiendo cómo hablas y sigo la conversación. Los precios y totales salen siempre del catálogo de ${store.title}.",
+            style = Type.subheadline, color = palette.secondaryLabel,
+        )
+        starters[store].orEmpty().forEach { s ->
+            Row(
+                Modifier.fillMaxWidth().glass(RoundedCornerShape(50)).pressable(label = "Enviar: ${s.text}") { send(s.text) }
+                    .padding(horizontal = Space.l, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(s.icon, null, tint = accent, modifier = Modifier.size(20.dp))
+                Text(s.text, style = Type.body, color = palette.label)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Composer(
+    draft: String, onDraft: (String) -> Unit, photo: ByteArray?, clearPhoto: () -> Unit, busy: Boolean, error: String?,
+    onPhoto: () -> Unit, onMic: () -> Unit, onSend: () -> Unit,
+) {
+    val palette = LocalPalette.current
+    val canSend = busy || draft.isNotBlank() || photo != null
+    Column(Modifier.fillMaxWidth().imePadding().padding(horizontal = Space.l).padding(bottom = Space.s), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        photo?.let { bytes ->
+            val bitmap = remember(bytes) { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.glassCapsule().padding(6.dp)) {
+                bitmap?.let { Image(it, null, Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop) }
+                Text("Foto adjunta", style = Type.footnote, color = palette.secondaryLabel)
+                Icon(Icons.Rounded.Cancel, "Quitar foto", tint = palette.secondaryLabel, modifier = Modifier.size(22.dp).pressable(label = "Quitar foto", onClick = clearPhoto))
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.size(46.dp).glass().pressable(label = "Adjuntar foto (por ejemplo una factura)", onClick = onPhoto), contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Image, null, tint = accent)
+            }
+            Row(Modifier.weight(1f).glass(RoundedCornerShape(24.dp)).padding(start = Space.l, end = 10.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
+                    if (draft.isEmpty()) Text("Escribe a Brav IA", style = Type.body, color = palette.tertiaryLabel)
+                    BasicTextField(
+                        draft, onDraft, textStyle = Type.body.copy(color = palette.label), maxLines = 4,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(onSend = { if (canSend) onSend() }),
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(accent),
+                        modifier = Modifier.fillMaxWidth().semantics { testTag = "bravia_input" },
+                    )
+                }
+                Icon(Icons.Outlined.Mic, "Dictar por voz", tint = palette.secondaryLabel, modifier = Modifier.padding(start = 6.dp).size(22.dp).pressable(label = "Dictar por voz", onClick = onMic))
+            }
+            Box(
+                Modifier.size(46.dp).clip(CircleShape).background(if (canSend) accent else accent.copy(alpha = 0.35f))
+                    .pressable(enabled = canSend, label = if (busy) "Detener" else "Enviar", onClick = onSend)
+                    .semantics { testTag = "bravia_send" },
+                contentAlignment = Alignment.Center,
+            ) { Icon(if (busy) Icons.Rounded.Stop else Icons.Rounded.ArrowUpward, null, tint = Color.White) }
+        }
+        error?.let { Text(it, style = Type.caption, color = Color(0xFFFF9500)) }
+    }
+}
+
+/** "Escribiendo": tres estrellas que crecen y se encogen una tras otra (quietas con menos movimiento) */
+@Composable
+private fun TypingStars() {
+    val t by rememberInfiniteTransition(label = "escribiendo").animateFloat(
+        0f, (2 * Math.PI).toFloat(), infiniteRepeatable(tween(1_600, easing = LinearEasing), RepeatMode.Restart), label = "fase",
+    )
+    Row(Modifier.padding(vertical = 6.dp).semantics { contentDescription = "Brav IA está escribiendo" }, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        repeat(3) { i ->
+            val phase = sin(t - i * 0.9f)
+            val s = if (EasterEffects.reduceMotion) 1f else 0.65f + 0.35f * (phase + 1) / 2
+            Icon(Icons.Rounded.AutoAwesome, null, tint = LocalPalette.current.secondaryLabel, modifier = Modifier.size(14.dp).scale(s))
+        }
+    }
+}
+
+/** **negritas** del texto de la respuesta */
+private fun bold(text: String): AnnotatedString = buildAnnotatedString {
+    text.split("**").forEachIndexed { i, part -> if (i % 2 == 1) withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(part) } else append(part) }
+}
+
+@Composable
+private fun MessageView(message: ChatMessage, model: BravIaModel) {
+    val palette = LocalPalette.current
+    if (message.fromUser) {
+        Column(Modifier.fillMaxWidth().padding(start = 64.dp, end = Space.l), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (message.hadImage) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Icon(Icons.Outlined.Image, null, tint = palette.secondaryLabel, modifier = Modifier.size(14.dp))
+                Text("Foto adjunta", style = Type.caption, color = palette.secondaryLabel)
+            }
+            Text(message.text, style = Type.body, color = Color.White, modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(accent).padding(horizontal = 14.dp, vertical = 10.dp))
+        }
+        return
+    }
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = Space.l)
+            .semantics { testTag = message.source?.let { "bravia_source_${it.name.lowercase()}" } ?: "bravia_pending" },
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (message.text.isEmpty() && message.isStreaming) TypingStars()
+        else SelectionContainer { Text(bold(message.text), style = Type.body, color = palette.label) }
+        message.notice?.let { notice ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(Icons.Outlined.WarningAmber, null, tint = Color(0xFFFF9500), modifier = Modifier.size(16.dp))
+                Text(notice, style = Type.footnote, color = Color(0xFFFF9500))
+            }
+        }
+        message.recipe?.let { RecipeCard(it) }
+        if (message.items.isNotEmpty()) ItemsCard(message)
+        if (!message.isStreaming && message.text.isNotEmpty()) MessageActions(message, model)
+    }
+}
+
+/** Copiar, Reintentar y valorar */
+@Composable
+private fun MessageActions(message: ChatMessage, model: BravIaModel) {
+    val app = LocalApp.current
+    val clipboard = LocalClipboard.current
+    val tint = LocalPalette.current.secondaryLabel
+    var copied by remember { mutableStateOf(false) }
+    LaunchedEffect(copied) { if (copied) { delay(1_500); copied = false } }
+    val actions: List<Triple<ImageVector, String, () -> Unit>> = listOf(
+        Triple(if (copied) Icons.Rounded.Check else Icons.Outlined.ContentCopy, if (copied) "Copiado" else "Copiar") {
+            clipboard.nativeClipboard.setPrimaryClip(ClipData.newPlainText("Brav IA", message.text.replace("**", "")))
+            copied = true
+        },
+        Triple(Icons.Outlined.Refresh, "Reintentar") { if (!model.isBusy) model.retry(message.id, app.store) },
+        Triple(if (message.rating == 1) Icons.Rounded.ThumbUp else Icons.Outlined.ThumbUp, "Respuesta útil") { model.rate(message.id, 1); app.haptics.play(HapticEvent.REPLY_DONE) },
+        Triple(if (message.rating == -1) Icons.Rounded.ThumbDown else Icons.Outlined.ThumbDown, "Respuesta no útil") { model.rate(message.id, -1); app.haptics.play(HapticEvent.REPLY_DONE) },
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        actions.forEach { (icon, label, action) -> Icon(icon, label, tint = tint, modifier = Modifier.size(20.dp).pressable(label = label, onClick = action)) }
+    }
+}
+
+@Composable
+private fun RecipeCard(recipe: Recipe) {
+    val palette = LocalPalette.current
+    Column(Modifier.fillMaxWidth().surface(Radius.card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(recipe.name, style = Type.headline, color = palette.label)
+        Text("${recipe.servings} porciones · ${recipe.totalMinutes} min", style = Type.subheadline, color = palette.secondaryLabel)
+        recipe.originalServings?.let {
+            Text("Cantidades ajustadas de $it a ${recipe.servings} porciones. En los pasos, ajusta el agua en la misma proporción.", style = Type.footnote, color = palette.secondaryLabel)
+        }
+        recipe.ingredients.forEach { Text("• ${it.amount} ${it.name}", style = Type.subheadline, color = palette.label) }
+        HorizontalDivider(color = palette.separator)
+        recipe.steps.forEachIndexed { i, step -> Text("${i + 1}. $step", style = Type.subheadline, color = palette.label) }
+    }
+}
+
+@Composable
+private fun ItemsCard(message: ChatMessage) {
+    val app = LocalApp.current
+    val palette = LocalPalette.current
+    var added by remember(message.id) { mutableStateOf(false) }
+    var saved by remember(message.id) { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    val lines = message.items.mapNotNull { item -> Catalog.shared.product(item.sku)?.let { CartLine(it, it.saleUnit.normalized(item.qty.toDouble()), "") } }
+
+    // Una sola vez por respuesta: "Agregar todo" y luego "Pedir por mí" no duplican el carrito
+    fun addAll() {
+        if (added) return
+        lines.forEach { app.cart.add(it.product.sku, it.amount) }
+        app.haptics.play(HapticEvent.BULK_ADD)
+        added = true
+    }
+
+    Column(Modifier.fillMaxWidth().surface(Radius.card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        lines.forEach { line ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(line.title, style = Type.subheadline, color = palette.label, maxLines = 2, modifier = Modifier.weight(1f))
+                Text(Money.rd(line.total), style = Type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = palette.label)
+            }
+        }
+        HorizontalDivider(color = palette.separator)
+        Row {
+            Text("Total", style = Type.headline, color = palette.label, modifier = Modifier.weight(1f))
+            Text(Money.rd(message.total), style = Type.headline, color = palette.label)
+        }
+        message.budgetExceededBy?.let { Text("Pasa tu presupuesto por ${Money.rd(it)}.", style = Type.footnote, color = Color(0xFFFF9500)) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            ProminentButton(if (added) "Agregado" else "Agregar todo", large = false, enabled = !added) { addAll() }
+            TintedButton("Pedir por mí") { addAll(); app.showCart = true }
+            Box {
+                Icon(
+                    if (saved) Icons.Rounded.Check else Icons.Rounded.MoreHoriz, "Más acciones", tint = accent,
+                    modifier = Modifier.size(30.dp).pressable(label = "Más acciones") { menu = true },
+                )
+                DropdownMenu(menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(text = { Text("Guardar como lista") }, enabled = !saved, onClick = {
+                        menu = false
+                        val name = message.recipe?.name ?: "Brav IA · ${Dates.dayMonth(System.currentTimeMillis())}"
+                        val list = app.lists.create(name)
+                        lines.forEach { app.lists.add(it.product.sku, it.amount, list.id) }
+                        app.haptics.play(HapticEvent.CELEBRATE)
+                        saved = true
+                    })
+                }
+            }
+        }
+    }
+}
+
+/** Panel de presupuesto: personas, monto y tipo de compra; arma la pregunta */
+@Composable
+private fun BudgetScreen(store: StoreMode, send: (String) -> Unit) {
+    val dismiss = LocalDismiss.current
+    val palette = LocalPalette.current
+    val options = when (store) {
+        StoreMode.BRAVO -> listOf("la compra de la semana" to "La compra de la semana", "un desayuno" to "Un desayuno", "una comida" to "Una comida", "una fiesta" to "Una fiesta")
+        StoreMode.ARCA -> listOf("el mes de mi perro" to "El mes de mi perro", "el mes de mi gato" to "El mes de mi gato")
+    }
+    // En El Arca la compra es por mascota, no por personas
+    val asksPeople = store == StoreMode.BRAVO
+    var budget by remember { mutableFloatStateOf(2000f) }
+    var people by remember { mutableIntStateOf(4) }
+    var kind by remember { mutableStateOf(options.first().first) }
+
+    Screen(
+        "Compra con presupuesto", background = palette.groupedBackground,
+        leading = { TextAction("Cerrar") { dismiss?.invoke() } },
+        actions = {
+            TextAction("Armar", bold = true) {
+                val who = if (asksPeople) " para $people personas" else ""
+                send("Arma $kind$who con ${budget.roundToInt()} pesos")
+                dismiss?.invoke()
+            }
+        },
+    ) { padding ->
+        Column(Modifier.padding(padding.plus(top = Space.l))) {
+            GroupSection {
+                ValueRow("Presupuesto", Money.rd(budget.roundToInt()))
+                Slider(
+                    budget, { budget = (it / 250).roundToInt() * 250f }, valueRange = 500f..15_000f, steps = (15_000 - 500) / 250 - 1,
+                    colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent),
+                    modifier = Modifier.padding(horizontal = Space.l),
+                )
+                if (asksPeople) {
+                    RowDivider()
+                    GroupRow("Personas", value = "$people") {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TintedButton("−", enabled = people > 1) { people-- }
+                            TintedButton("+", enabled = people < 12) { people++ }
+                        }
+                    }
+                }
+                RowDivider()
+                PickerRow("Para", kind, options) { kind = it }
+            }
+        }
+    }
+}
+
+/** Historial de conversaciones guardadas en el teléfono */
+@Composable
+private fun HistoryScreen(model: BravIaModel) {
+    val dismiss = LocalDismiss.current
+    val palette = LocalPalette.current
+    Screen("Historial", background = palette.groupedBackground, leading = { TextAction("Cerrar") { dismiss?.invoke() } }) { padding ->
+        if (model.history.isEmpty()) {
+            EmptyState(Icons.Outlined.History, "Sin conversaciones", "Tus conversaciones con Brav IA se guardan aquí.", Modifier.padding(padding))
+            return@Screen
+        }
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = padding.plus(top = Space.l, bottom = Space.l)) {
+            item {
+                GroupSection {
+                    model.history.toList().forEachIndexed { i, c ->
+                        if (i > 0) RowDivider()
+                        SwipeToRemove(c.id, onRemove = { model.deleteConversation(c.id) }) {
+                            GroupRow(
+                                c.title, subtitle = "${StoreMode.named(c.store).profile.shortName} · ${Dates.relative(c.date)}",
+                                onClick = { model.open(c); dismiss?.invoke() },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** JPEG reducido para enviar a la IA (menos datos y más rápido) */
+private fun downscaledJpeg(bytes: ByteArray, maxSide: Int): ByteArray? {
+    val src = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+    val scale = minOf(1f, maxSide.toFloat() / max(src.width, src.height))
+    val img = if (scale < 1f) Bitmap.createScaledBitmap(src, (src.width * scale).roundToInt(), (src.height * scale).roundToInt(), true) else src
+    return ByteArrayOutputStream().use { img.compress(Bitmap.CompressFormat.JPEG, 80, it); it.toByteArray() }
+}

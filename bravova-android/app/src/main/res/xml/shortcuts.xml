@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Atajos del ícono (mantener presionado), los mismos de iOS -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="buscar" android:enabled="true" android:icon="@drawable/ic_shortcut_search"
+        android:shortcutShortLabel="@string/atajo_buscar">
+        <intent android:action="android.intent.action.VIEW" android:data="bravova://buscar"
+            android:targetPackage="com.aistudio.bravova.rdshop" android:targetClass="com.aistudio.bravova.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="repetir" android:enabled="true" android:icon="@drawable/ic_shortcut_repeat"
+        android:shortcutShortLabel="@string/atajo_repetir_corto" android:shortcutLongLabel="@string/atajo_repetir">
+        <intent android:action="android.intent.action.VIEW" android:data="bravova://repetir"
+            android:targetPackage="com.aistudio.bravova.rdshop" android:targetClass="com.aistudio.bravova.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="bravisima" android:enabled="true" android:icon="@drawable/ic_shortcut_card"
+        android:shortcutShortLabel="@string/atajo_bravisima">
+        <intent android:action="android.intent.action.VIEW" android:data="bravova://bravisima"
+            android:targetPackage="com.aistudio.bravova.rdshop" android:targetClass="com.aistudio.bravova.MainActivity" />
+    </shortcut>
+</shortcuts>
