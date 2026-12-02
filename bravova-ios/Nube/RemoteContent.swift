@@ -2,9 +2,15 @@ import Foundation
 
 /// Lo que BravDev publica en la nube y BravoVa aplica sin reinstalar: un único JSON en el
 /// repositorio de datos (no en el del código). Solo datos: precios, nombres, etiquetas,
-/// productos ocultos y un aviso en Inicio. Las pantallas nuevas siguen necesitando una IPA.
+/// productos ocultos, venta por libra, costo de envío y un aviso en Inicio. Las pantallas nuevas
+/// siguen necesitando una IPA.
+///
+/// Los campos de la 4.3 son opcionales y el esquema sigue en 1: las versiones anteriores ignoran
+/// lo que no conocen y siguen aplicando el resto.
 struct RemoteContent: Codable, Equatable {
     static let currentSchema = 1
+    /// Tope razonable del envío (RD$) para no publicar un error de dedo
+    static let maxDeliveryFee = 2_000
 
     var schema: Int = RemoteContent.currentSchema
     /// Sube en cada publicación: BravoVa solo aplica una revisión más nueva que la que tiene
@@ -13,6 +19,9 @@ struct RemoteContent: Codable, Equatable {
     var notice: Notice?
     /// SKU → cambios sobre el catálogo que trae la app
     var products: [String: ProductPatch]
+    /// Costo del envío a domicilio por tienda ("bravo", "arca") en RD$. Sin publicar = la app
+    /// dice que se confirma al entregar (nunca inventa un monto)
+    var deliveryFees: [String: Int]? = nil
 
     struct Notice: Codable, Equatable {
         var title: String
@@ -27,8 +36,10 @@ struct RemoteContent: Codable, Equatable {
         var badge: String?
         /// Oculto en la tienda (sigue existiendo para los pedidos ya hechos)
         var hidden: Bool?
+        /// Se pide por peso (true) o por unidad (false). Solo cuenta en lo que tiene precio por libra
+        var byWeight: Bool? = nil
 
-        var isEmpty: Bool { price == nil && name == nil && badge == nil && hidden != true }
+        var isEmpty: Bool { price == nil && name == nil && badge == nil && hidden != true && byWeight == nil }
     }
 
     static let empty = RemoteContent(revision: 0, updatedAt: .distantPast, notice: nil, products: [:])
@@ -51,8 +62,16 @@ struct RemoteContent: Codable, Equatable {
             let title = n.title.cleaned(max: 60), message = n.message.cleaned(max: 240)
             clean.notice = (title ?? message) == nil ? nil : Notice(title: title ?? "", message: message ?? "", active: n.active)
         }
+        let fees = (deliveryFees ?? [:]).filter { Self.shops.contains($0.key) && (0...Self.maxDeliveryFee).contains($0.value) }
+        clean.deliveryFees = fees.isEmpty ? nil : fees
         return clean
     }
+
+    /// Tiendas que pueden tener costo de envío
+    static let shops: Set<String> = ["bravo", "arca"]
+
+    /// Envío publicado para una tienda, si lo hay
+    func deliveryFee(for shop: String) -> Int? { deliveryFees?[shop] }
 
     // MARK: JSON (fechas ISO 8601, claves ordenadas para que el historial del repo se lea bien)
 

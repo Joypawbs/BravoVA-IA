@@ -311,7 +311,7 @@ struct SeasonalCombosSection: View {
                     .monospacedDigit()
                 Spacer()
                 Button(added.contains(combo.id) ? "Agregado" : "Agregar todo") {
-                    items.forEach { app.cart.change($0.sku, by: 1) }
+                    items.forEach { app.cart.add($0.sku, amount: 1) }
                     Haptics.shared.play(.bulkAdd)
                     Motion.run(Motion.bouncy) { _ = added.insert(combo.id) }
                 }

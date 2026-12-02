@@ -1,14 +1,15 @@
 import SwiftUI
 import LocalAuthentication
 
-/// Confirmar pedido: forma de entrega, sucursal o dirección, forma de pago y Face ID.
+/// Confirmar pedido: forma de entrega, sucursal o dirección guardada, forma de pago y Face ID.
 /// No se guardan tarjetas ni se cobra nada en la app.
 struct CheckoutView: View {
     @Environment(AppState.self) private var app
     @Environment(\.dismiss) private var dismiss
     @AppStorage("entrega.modo") private var modeRaw = FulfillmentMode.pickup.rawValue
     @AppStorage("entrega.sucursal") private var branch = ""
-    @AppStorage("entrega.direccion") private var address = ""
+    /// Dirección guardada a la que va este pedido (se propone la última usada)
+    @State private var addressID: UUID?
     @AppStorage("pago.forma") private var paymentRaw = PaymentOption.cash.rawValue
     @State private var authError: String?
     @State private var placed: Order?
@@ -21,9 +22,14 @@ struct CheckoutView: View {
     @AppStorage("sustitucion") private var substitution = "similar"
 
     private var subtotal: Int { app.cart.subtotal(app.store) }
+    private var address: SavedAddress? { app.addresses.address(addressID) }
+    /// Envío publicado desde BravDev para esta tienda; sin publicar no se inventa un monto
+    private var fee: Int? { Catalog.shared.content.deliveryFee(for: app.store.rawValue) }
+    private var total: Int { subtotal + (mode == .delivery ? extras.tip + (fee ?? 0) : 0) }
+    private var approx: String { app.cart.hasWeighed(app.store) ? "≈ " : "" }
     private var rncValid: Bool { [9, 11].contains(extras.rnc.filter(\.isNumber).count) }
     private var canConfirm: Bool {
-        app.cart.itemCount(app.store) > 0 && (mode == .pickup ? branches.contains(branch) : !address.isBlank)
+        app.cart.itemCount(app.store) > 0 && (mode == .pickup ? branches.contains(branch) : address != nil)
             && (extras.ncf == "B02" || rncValid)
             && (!forSomeoneElse || (!extras.recipient.isBlank && !extras.recipientPhone.isBlank))
     }
@@ -63,11 +69,31 @@ struct CheckoutView: View {
                         ForEach(branches, id: \.self) { Text($0).tag($0) }
                     }
                 } else {
-                    TextField("Dirección de entrega", text: $address, axis: .vertical)
-                        .textContentType(.fullStreetAddress)
-                        .lineLimit(2...4)
-                    TextField("Referencia (ej. frente al colmado, portón verde)", text: $extras.reference, axis: .vertical)
-                        .lineLimit(1...3)
+                    if !app.addresses.all.isEmpty {
+                        Picker("Entregar en", selection: $addressID) {
+                            ForEach(app.addresses.all) { Text($0.title).tag(Optional($0.id)) }
+                        }
+                    }
+                    if let address {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(address.text).font(.subheadline)
+                            if !address.reference.isBlank {
+                                Text(address.reference).font(.footnote).foregroundStyle(.secondary)
+                            }
+                            Label(address.point == nil ? "Sin punto en el mapa" : "Puerta marcada en el mapa",
+                                  systemImage: address.point == nil ? "mappin.slash" : "mappin.and.ellipse")
+                                .font(.footnote)
+                                .foregroundStyle(address.point == nil ? Color.secondary : app.store.accent)
+                        }
+                        NavigationLink { AddressEditor(address: address) } label: {
+                            Label("Cambiar esta dirección", systemImage: "pencil")
+                        }
+                    }
+                    NavigationLink {
+                        AddressEditor(address: nil) { saved in addressID = saved.id }
+                    } label: {
+                        Label(app.addresses.all.isEmpty ? "Añadir dirección de entrega" : "Otra dirección", systemImage: "plus")
+                    }
                 }
                 Picker(mode == .pickup ? "Horario para recoger" : "Horario de entrega", selection: $extras.slot) {
                     ForEach(OrderExtras.slots, id: \.self) { Text($0).tag($0) }
@@ -122,28 +148,34 @@ struct CheckoutView: View {
             }
             Section {
                 LabeledContent("Artículos", value: "\(app.cart.itemCount(app.store))")
-                LabeledContent("Subtotal", value: Money.rd(subtotal))
+                LabeledContent("Subtotal", value: approx + Money.rd(subtotal))
                 if mode == .delivery {
-                    LabeledContent("Envío", value: "Se confirma al entregar")
+                    LabeledContent("Envío", value: fee.map { $0 == 0 ? "Gratis" : Money.rd($0) } ?? "Se confirma al entregar")
                     if extras.tip > 0 { LabeledContent("Propina", value: Money.rd(extras.tip)) }
+                }
+                LabeledContent {
+                    Text(approx + Money.rd(total)).bold().monospacedDigit()
+                } label: {
+                    Text(mode == .delivery && fee == nil ? "Total sin envío" : "Total").bold()
                 }
                 if app.store == .bravo {
                     LabeledContent("Puntos Bravísima estimados", value: "\(subtotal / 100)")
                 }
             } footer: {
-                Text("Pagas al recibir o al recoger. BravoVa no guarda tarjetas ni cobra en la app.")
+                Text(footer)
             }
             if let authError {
                 Section { Label(authError, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
             }
         }
+        .keyboardDismissable()
         .navigationTitle("Confirmar pedido")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
             Button { Task { await confirm() } } label: {
                 Group {
                     if working { ProgressView() } else {
-                        Label("Confirmar \(Money.rd(subtotal + (mode == .delivery ? extras.tip : 0)))", systemImage: "faceid")
+                        Label("Confirmar \(approx)\(Money.rd(total))", systemImage: "faceid")
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -153,8 +185,18 @@ struct CheckoutView: View {
             .disabled(!canConfirm || working)
             .padding()
         }
-        // La sucursal guardada puede ser de la otra tienda: solo vale si está en la lista de esta
-        .onAppear { if !branches.contains(branch) { branch = branches.count == 1 ? branches[0] : "" } }
+        .onAppear {
+            // La sucursal guardada puede ser de la otra tienda: solo vale si está en la lista de esta
+            if !branches.contains(branch) { branch = branches.count == 1 ? branches[0] : "" }
+            // La dirección de la vez pasada, o la que se acaba de borrar deja de valer
+            if address == nil { addressID = app.addresses.preferred?.id }
+        }
+    }
+
+    private var footer: String {
+        let weighed = app.cart.hasWeighed(app.store) ? " Lo que se vende por libra se pesa al preparar: el total puede variar un poco." : ""
+        let noFee = mode == .delivery && fee == nil ? " El envío se confirma al entregar." : ""
+        return "Pagas al recibir o al recoger. BravoVa no guarda tarjetas ni cobra en la app." + noFee + weighed
     }
 
     private func confirm() async {
@@ -175,11 +217,15 @@ struct CheckoutView: View {
         }
         var final = extras
         final.substitution = substitution
+        final.reference = address?.reference ?? ""
+        final.deliveryFee = mode == .delivery ? fee : nil
         if mode == .pickup { final.tip = 0; final.reference = "" }
         if !forSomeoneElse { final.recipient = ""; final.recipientPhone = "" }
+        if mode == .delivery, let id = addressID { app.addresses.prefer(id) }
         let order = app.orders.place(cart: app.cart, store: app.store, mode: mode, branch: branch,
-                                     address: address, payment: PaymentOption(rawValue: paymentRaw) ?? .cash,
-                                     extras: final, online: !Connectivity.shared.isOffline)
+                                     address: mode == .delivery ? address?.text ?? "" : "",
+                                     payment: PaymentOption(rawValue: paymentRaw) ?? .cash,
+                                     extras: final, point: address?.point, online: !Connectivity.shared.isOffline)
         Haptics.shared.play(.orderPlaced)
         Motion.run(Motion.bouncy) { placed = order }
         Task { await Notifier.schedule(for: order) }
@@ -200,11 +246,25 @@ struct OrderPlacedView: View {
                 .symbolEffect(.bounce, options: .nonRepeating)
             Text(waiting ? "Pedido \(order.id) guardado" : "Pedido \(order.id) listo")
                 .font(.title2.bold())
+            let total = (order.hasWeighed ? "≈ " : "") + Money.rd(order.total)
             Text(waiting
-                 ? "Total \(Money.rd(order.total)) · \(order.itemCount) artículos.\nNo hay conexión: se confirma solo en cuanto vuelva internet."
-                 : "Total \(Money.rd(order.total)) · \(order.itemCount) artículos.\nLo encuentras en Cuenta › Mis pedidos.")
+                 ? "Total \(total) · \(order.itemCount) artículos.\nNo hay conexión: se confirma solo en cuanto vuelva internet."
+                 : "Total \(total) · \(order.itemCount) artículos.\nLo encuentras en Cuenta › Mis pedidos.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
+            if let pin = order.pin {
+                VStack(spacing: 4) {
+                    Text("Código de entrega").font(.footnote).foregroundStyle(.secondary)
+                    Text(pin)
+                        .font(.title.bold())
+                        .monospacedDigit()
+                        .tracking(6)
+                        .foregroundStyle(StoreMode.named(order.store).accent)
+                }
+                .padding(.horizontal, Space.xl).padding(.vertical, Space.m)
+                .surface(Radius.card)
+                .accessibilityElement(children: .combine)
+            }
             Spacer()
             NavigationLink {
                 TrackingView(order: order)

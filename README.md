@@ -11,7 +11,7 @@ Desde la **4.0** la app es **100 % Swift / SwiftUI** (iOS 26, Liquid Glass). Des
 
 ## BravDev y la nube
 
-BravDev cambia precios, nombres, etiquetas, productos ocultos y el aviso de Inicio, y los publica como un único `contenido.json` en el repositorio de datos **`Joypawbs/BravoVa-datos`** (separado del código, a propósito). BravoVa lo lee de la CDN pública de GitHub y lo aplica sin reinstalar.
+BravDev cambia precios, nombres, etiquetas, productos ocultos, la venta por libra, el costo del envío y el aviso de Inicio (pestaña **Tienda**), y los publica como un único `contenido.json` en el repositorio de datos **`Joypawbs/BravoVa-datos`** (separado del código, a propósito). BravoVa lo lee de la CDN pública de GitHub y lo aplica sin reinstalar.
 
 | Pieza | Qué hace |
 |---|---|
@@ -23,6 +23,8 @@ BravDev cambia precios, nombres, etiquetas, productos ocultos y el aviso de Inic
 | `BravDev/Seguridad/AppLock.swift` | Candado de la app: Face ID o Touch ID con el código del iPhone de respaldo, al abrir y al volver del fondo. Sin código en el iPhone, BravDev no abre. `LockWindow` lo pone en su propia ventana, encima de hojas y diálogos |
 
 El token es *fine-grained*, limitado a `BravoVa-datos` con **Contents: lectura y escritura**: aunque se pierda el iPhone, no puede tocar el código de la app. Desde la **4.2.1**, BravDev además se bloquea: con el iPhone desbloqueado en otras manos no se puede abrir ni publicar, y en el selector de apps solo se ve una tapa lisa. En la **4.2.2** sus campos de texto tienen «Ocultar teclado» (y se cierra deslizando hacia abajo). Lo que cambia la app (pantallas, funciones) sigue necesitando una IPA nueva, y los pedidos siguen siendo locales.
+
+En la **4.3** el JSON gana dos campos opcionales sin cambiar de esquema (`schema` sigue en 1): `byWeight` por producto y `deliveryFees` por tienda (0 a RD$2.000; sin publicar, BravoVa dice «Se confirma al entregar» y nunca inventa un monto). Las versiones anteriores los ignoran, pero un BravDev viejo los borraría al publicar: hay que instalar las dos IPA de la 4.3.
 
 ## Brav IA
 
@@ -60,9 +62,22 @@ El icono (`AppIcon.icon`, Icon Composer) tiene 3 grupos de vidrio poco translúc
 
 Mientras compras, la barra "Ver carrito" (artículos y total) queda sobre las pestañas de Inicio y Catálogo. Cada tienda tiene su propio carrito: lo de Bravo y lo de El Arca no se mezclan en un mismo pedido, y si la otra tienda tiene productos pendientes el carrito avisa y deja cambiar con un toque. Cada pedido se guarda con su tienda y su sucursal; "Volver a pedir" cambia a esa tienda primero. Los avisos y el pedido en vivo de la pantalla de bloqueo se quitan al borrar el pedido.
 
+Desde la **4.3**, a partir de lo que más se repite en las reseñas de la app original:
+
+| Qué | Dónde |
+|---|---|
+| **Por libra.** Frutas, vegetales, carnes, pescados, embutidos y quesos con precio por libra se piden de ½ en ½ lb, con total aproximado (se pesa al preparar). BravDev lo cambia por producto | `Domain/Weighing.swift` (`SaleUnit`) |
+| **Cantidades en su unidad.** Carrito, listas y pedidos guardan `Double` (unidades o libras): lo guardado antes como entero se lee igual, sin migrar | `Domain/Cart.swift`, `Orders.swift`, `ShoppingLists.swift` |
+| **Nota por producto** («maduros», «sin grasa») con ideas según el pasillo; tocar un producto del carrito abre su ficha | `UI/CartView.swift`, `UI/CartExtras.swift` |
+| **Compartir el carrito.** Texto para WhatsApp y un enlace (`docs/carrito.html` en GitHub Pages → `bravova://carrito?c=BRV-001*2,BRV-085*1.5`). Solo SKUs y cantidades; quien lo abre lo revisa antes de sumarlo | `Domain/SharedCart.swift` |
+| **Direcciones guardadas** con referencia y la puerta marcada en el mapa (tocar, buscar lo escrito o la ubicación actual). Cada pedido dice a cuál va; el seguimiento usa ese punto | `Domain/Addresses.swift`, `UI/AddressesView.swift` |
+| **Código de entrega** de 4 cifras por pedido. Hoy solo lo ve el cliente: la tienda no lo pide porque BravoVa no le envía los pedidos | `Order.pin` |
+| **«Se me olvidó algo»** suma productos al pedido mientras se prepara (marcados «Añadido después») | `UI/AddToOrderView.swift` |
+| **Total con envío** cuando BravDev lo publica | `CheckoutView` |
+
 ## Búsqueda
 
-Sin tildes ni mayúsculas y por todas las palabras ("arroz 5 lb", "leche evaporada"): el catálogo guarda un índice normalizado que se calcula una sola vez, así escribir no recalcula 750 nombres en cada tecla. Primero lo que empieza con lo buscado; se puede filtrar por pasillo y ordenar por precio.
+Sin tildes ni mayúsculas y por todas las palabras ("arroz 5 lb", "leche evaporada"): el catálogo guarda un índice normalizado que se calcula una sola vez, así escribir no recalcula 750 nombres en cada tecla. Primero lo que empieza con lo buscado; se puede filtrar por pasillo, por **Marca Bravo** (solo sale cuando los resultados mezclan la marca propia con otras) y ordenar por precio.
 
 ## Arquitectura
 

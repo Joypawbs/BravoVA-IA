@@ -27,6 +27,8 @@ struct OrderExtras: Codable, Hashable {
     var recipient = ""
     var recipientPhone = ""
     var substitution = "similar"
+    /// Envío publicado desde BravDev al confirmar (nil = se confirmaba al entregar)
+    var deliveryFee: Int? = nil
 
     static let slots = ["Lo antes posible", "Hoy 2:00–4:00 pm", "Hoy 4:00–6:00 pm", "Hoy 6:00–8:00 pm", "Mañana 8:00–10:00 am"]
     static let tips = [0, 50, 100, 150]
@@ -35,8 +37,20 @@ struct OrderExtras: Codable, Hashable {
 struct OrderLine: Codable, Hashable {
     let sku: String
     let name: String
-    let qty: Int
+    /// Unidades, o libras si se vendía por peso (los pedidos de antes, en enteros, se leen igual)
+    var qty: Double
+    /// Precio por unidad o por libra
     let unitPrice: Int
+    /// Opcionales para leer los pedidos de antes de la 4.3
+    var byWeight: Bool? = nil
+    var note: String? = nil
+    /// Se añadió con el pedido ya hecho ("se me olvidó")
+    var addedLater: Bool? = nil
+
+    var sale: SaleUnit { byWeight == true ? .pound : .piece }
+    var total: Int { SaleUnit.total(price: unitPrice, amount: qty) }
+    /// "2 × Arroz" o "1½ lb · Yuca"
+    var title: String { sale == .pound ? "\(sale.format(qty)) · \(name)" : "\(sale.format(qty)) × \(name)" }
 }
 
 /// Pedido guardado en el teléfono. BravoVa todavía no envía pedidos al sistema de la tienda,
@@ -49,7 +63,7 @@ struct Order: Codable, Identifiable, Hashable {
     let branch: String
     let address: String
     let payment: PaymentOption
-    let lines: [OrderLine]
+    var lines: [OrderLine]
     /// Opcional para que los pedidos guardados antes de la 3.2.1 se sigan leyendo
     var extras: OrderExtras?
     /// Calificación de la entrega (1–5), si el cliente la dio
@@ -58,14 +72,21 @@ struct Order: Codable, Identifiable, Hashable {
     /// los pedidos guardados antes de la 4.1)
     var waiting: Bool?
     var confirmedAt: Date?
+    /// Código de 4 cifras para quien recibe (4.3)
+    var pin: String?
+    /// Punto exacto de entrega marcado en el mapa (4.3)
+    var latitude: Double?
+    var longitude: Double?
 
     var isWaitingForConnection: Bool { waiting == true }
     /// Desde cuándo corre el seguimiento: al confirmarse, no al guardarse sin conexión
     var startedAt: Date { confirmedAt ?? date }
+    var hasWeighed: Bool { lines.contains { $0.sale == .pound } }
 
-    var subtotal: Int { lines.reduce(0) { $0 + $1.unitPrice * $1.qty } }
-    var total: Int { subtotal + (extras?.tip ?? 0) }
-    var itemCount: Int { lines.reduce(0) { $0 + $1.qty } }
+    var subtotal: Int { lines.reduce(0) { $0 + $1.total } }
+    var deliveryFee: Int { mode == .delivery ? extras?.deliveryFee ?? 0 : 0 }
+    var total: Int { subtotal + (extras?.tip ?? 0) + deliveryFee }
+    var itemCount: Int { lines.reduce(0) { $0 + $1.sale.itemCount($1.qty) } }
     /// Bravísimo Club: 1 punto por cada RD$100 (estimado; el club acredita en caja)
     var estimatedPoints: Int { subtotal / 100 }
 }
@@ -85,10 +106,9 @@ final class OrderHistory {
 
     @discardableResult
     func place(cart: Cart, store: StoreMode, mode: FulfillmentMode, branch: String,
-               address: String, payment: PaymentOption, extras: OrderExtras? = nil, online: Bool = true) -> Order {
-        let lines = cart.lines(store).map {
-            OrderLine(sku: $0.product.sku, name: $0.product.name, qty: $0.qty, unitPrice: $0.product.price)
-        }
+               address: String, payment: PaymentOption, extras: OrderExtras? = nil,
+               point: DeliveryPoint? = nil, online: Bool = true) -> Order {
+        let lines = cart.lines(store).map(Self.line)
         // Número corto y único entre los pedidos guardados (se usa para borrar, calificar y seguir)
         var number = Int(Date().timeIntervalSince1970) % 1_000_000
         while orders.contains(where: { $0.id == "BV-\(number)" }) { number = (number + 1) % 1_000_000 }
@@ -96,9 +116,31 @@ final class OrderHistory {
                           branch: branch, address: address, payment: payment, lines: lines, extras: extras)
         order.waiting = !online
         order.confirmedAt = online ? .now : nil
+        order.pin = String(format: "%04d", Int.random(in: 0...9999))
+        order.latitude = mode == .delivery ? point?.latitude : nil
+        order.longitude = mode == .delivery ? point?.longitude : nil
         orders.insert(order, at: 0)
         cart.clear(store)
         return order
+    }
+
+    /// "Se me olvidó": suma un producto a un pedido que todavía se está preparando. Si ya estaba,
+    /// se suma a su línea; el total se recalcula con el precio de ahora.
+    func add(_ product: Product, amount: Double, to orderID: String) {
+        guard let i = orders.firstIndex(where: { $0.id == orderID }) else { return }
+        let sale = product.saleUnit
+        if let j = orders[i].lines.firstIndex(where: { $0.sku == product.sku }) {
+            orders[i].lines[j].qty = sale.normalized(orders[i].lines[j].qty + amount)
+        } else {
+            var line = Self.line(CartLine(product: product, amount: sale.normalized(amount), note: ""))
+            line.addedLater = true
+            orders[i].lines.append(line)
+        }
+    }
+
+    private static func line(_ l: CartLine) -> OrderLine {
+        OrderLine(sku: l.product.sku, name: l.product.name, qty: l.amount, unitPrice: l.product.price,
+                  byWeight: l.sale == .pound ? true : nil, note: l.note.isEmpty ? nil : l.note)
     }
 
     /// Volvió la conexión: confirma los pedidos que esperaban y los devuelve (para avisos y vibración)

@@ -71,6 +71,9 @@ final class AppState {
     let favorites = Favorites()
     let searches = SearchHistory()
     let priceAlerts = PriceAlerts()
+    let addresses = SavedAddresses()
+    /// Carrito compartido que llegó por enlace, esperando a que el cliente lo acepte
+    var incomingCart: SharedCart?
     /// Ficha de producto abierta (hoja), desde cualquier pestaña
     var selectedProduct: Product? {
         didSet {
@@ -119,7 +122,7 @@ final class AppState {
 
     /// "Lo de siempre": lo que más se ha pedido en esta tienda (por cantidad), del historial real.
     func usuals(limit: Int = 10) -> [Product] {
-        var count: [String: Int] = [:]
+        var count: [String: Double] = [:]
         for order in orders.orders where order.store == store.rawValue {
             for line in order.lines { count[line.sku, default: 0] += line.qty }
         }
@@ -144,10 +147,21 @@ final class AppState {
         store = StoreMode.named(order.store)
         var added = 0
         for line in order.lines where Catalog.shared.product(sku: line.sku) != nil {
-            cart.change(line.sku, by: line.qty)
+            cart.add(line.sku, amount: line.qty)
+            if let note = line.note { cart.setNote(line.sku, note) }
             added += 1
         }
         return added
+    }
+
+    /// Carrito que llega por enlace: cambia a su tienda y suma lo que sigue en el catálogo
+    @discardableResult
+    func receive(_ shared: SharedCart) -> Int {
+        let lines = shared.lines()
+        guard let first = lines.first else { return 0 }
+        store = StoreMode.owning(sku: first.product.sku)
+        lines.forEach { cart.add($0.product.sku, amount: $0.amount) }
+        return lines.count
     }
 }
 

@@ -419,10 +419,11 @@ private struct ItemsCard: View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(message.items, id: \.sku) { item in
                 if let p = Catalog.shared.product(sku: item.sku) {
+                    let line = CartLine(product: p, amount: Double(item.qty), note: "")
                     HStack {
-                        Text("\(item.qty) × \(p.name)").font(.subheadline).lineLimit(2)
+                        Text(line.title).font(.subheadline).lineLimit(2)
                         Spacer()
-                        Text(Money.rd(p.price * item.qty)).font(.subheadline.weight(.semibold)).monospacedDigit()
+                        Text(Money.rd(line.total)).font(.subheadline.weight(.semibold)).monospacedDigit()
                     }
                 }
             }
@@ -446,7 +447,7 @@ private struct ItemsCard: View {
                 Menu {
                     Button("Guardar como lista") {
                         let l = app.lists.create(listName)
-                        for item in message.items { app.lists.add(item.sku, qty: item.qty, to: l.id) }
+                        for item in message.items { app.lists.add(item.sku, qty: Double(item.qty), to: l.id) }
                         saved = true
                     }
                     .disabled(saved)
@@ -473,7 +474,7 @@ private struct ItemsCard: View {
     private func addAll() {
         guard !added else { return }
         for item in message.items where Catalog.shared.product(sku: item.sku) != nil {
-            app.cart.change(item.sku, by: item.qty)
+            app.cart.add(item.sku, amount: Double(item.qty))
         }
         added = true
     }

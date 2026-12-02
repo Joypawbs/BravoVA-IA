@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Cerrar el teclado en las pantallas con campos de texto de BravDev
+/// Cerrar el teclado en las pantallas con campos de texto (BravoVa y BravDev comparten este archivo)
 enum Keyboard {
     /// Quita el foco del campo activo, esté donde esté
     @MainActor static func dismiss() {

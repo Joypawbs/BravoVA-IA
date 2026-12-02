@@ -9,17 +9,22 @@ enum RouteAction: Equatable {
     case product(String)
     /// Un pedido concreto (desde su aviso) o, sin número, el que va en curso
     case order(String?)
+    /// Carrito que alguien compartió
+    case sharedCart(SharedCart)
 
-    /// bravova://bravia?q=…, bravova://carrito, bravova://buscar, bravova://bravisima,
-    /// bravova://repetir, bravova://producto/BRV-001, bravova://pedido/BV-123456
+    /// bravova://bravia?q=…, bravova://carrito, bravova://carrito?c=BRV-001*2,…, bravova://buscar,
+    /// bravova://bravisima, bravova://repetir, bravova://producto/BRV-001, bravova://pedido/BV-123456
     init?(url: URL) {
         guard url.scheme == "bravova" else { return nil }
         let host = url.host() ?? ""
-        let q = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "q" }?.value
+        let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        let q = query.first { $0.name == "q" }?.value
         let path = url.pathComponents.dropFirst().first.flatMap { $0.isEmpty ? nil : $0 }
         switch host {
         case "bravia": self = .bravia(q)
-        case "carrito": self = .cart
+        case "carrito":
+            let shared = query.first { $0.name == "c" }?.value.flatMap(SharedCart.init(code:))
+            self = shared.map(RouteAction.sharedCart) ?? .cart
         case "buscar": self = .search
         case "bravisima": self = .bravisima
         case "repetir": self = .reorder
@@ -84,6 +89,9 @@ extension AppState {
             tab = .bravisima
         case .cart:
             showCart = true
+        case .sharedCart(let shared):
+            showCart = false
+            incomingCart = shared
         case .home:
             tab = .home
         case .order(let id):

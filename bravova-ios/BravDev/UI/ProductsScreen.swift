@@ -82,6 +82,7 @@ struct ProductRow: View {
                 HStack(spacing: 6) {
                     if hidden { Tag(text: "Oculto", symbol: "eye.slash", color: .secondary) }
                     if !current.badge.isEmpty { Tag(text: current.badge, symbol: nil, color: Brand.bravoRed) }
+                    if current.saleUnit == .pound { Tag(text: "Por libra", symbol: "scalemass", color: .secondary) }
                     if store.isEdited(product.sku) { Tag(text: "Sin publicar", symbol: "circle.fill", color: .orange) }
                 }
             }

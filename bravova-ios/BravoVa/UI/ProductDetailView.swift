@@ -42,14 +42,18 @@ struct ProductDetailView: View {
                         }
                         Text(product.name)
                             .font(.title2.bold())
-                        Text("\(product.unit) · \(product.category)")
+                        Text("\(product.unitText) · \(product.category)")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                         Text(Money.rd(product.price))
                             .font(.title.bold())
                             .monospacedDigit()
                             .padding(.top, 4)
-                        if let per = product.unitPriceText {
+                        if product.saleUnit == .pound {
+                            Label("Lo pides de ½ en ½ lb. Se pesa al preparar tu pedido.", systemImage: "scalemass")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        } else if let per = product.unitPriceText {
                             Text(per).font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
@@ -125,20 +129,21 @@ struct ProductDetailView: View {
 
     private var purchaseBar: some View {
         let qty = app.cart.quantity(product.sku)
+        let weighed = product.saleUnit == .pound
         return HStack(spacing: 12) {
             if qty > 0 {
                 QuantityControl(sku: product.sku)
                 Spacer()
-                Text(Money.rd(product.price * qty))
+                Text((weighed ? "≈ " : "") + Money.rd(SaleUnit.total(price: product.price, amount: qty)))
                     .font(.headline)
                     .monospacedDigit()
                     .contentTransition(.numericText())
             } else {
                 Button {
-                    app.cart.change(product.sku, by: 1)
+                    app.cart.step(product.sku, by: 1)
                     Haptics.shared.play(.addToCart)
                 } label: {
-                    Label("Añadir al carrito", systemImage: "cart.badge.plus")
+                    Label(weighed ? "Añadir ½ lb al carrito" : "Añadir al carrito", systemImage: "cart.badge.plus")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.glassProminent)

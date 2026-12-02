@@ -8,7 +8,7 @@ struct ProductActions: ViewModifier {
 
     func body(content: Content) -> some View {
         content.contextMenu {
-            Button { app.cart.change(product.sku, by: 1) } label: {
+            Button { app.cart.step(product.sku, by: 1) } label: {
                 Label("Agregar al carrito", systemImage: "cart.badge.plus")
             }
             Button { app.favorites.toggle(product.sku) } label: {
@@ -30,7 +30,9 @@ extension View {
 
 extension Product {
     /// Texto para compartir por WhatsApp u otra app (solo datos del catálogo).
-    var shareText: String { "\(name) (\(unit)) – \(Money.rd(price)) en BravoVa" }
+    var shareText: String {
+        "\(name) (\(saleUnit == .pound ? "por libra" : unit)) – \(Money.rd(price)) en BravoVa"
+    }
 }
 
 private struct QuickPreview: View {
@@ -42,7 +44,7 @@ private struct QuickPreview: View {
                 .frame(width: 260, height: 200)
             Text(product.name).font(.headline).lineLimit(2)
             HStack {
-                Text(product.unit).foregroundStyle(.secondary)
+                Text(product.unitText).foregroundStyle(.secondary)
                 Spacer()
                 Text(Money.rd(product.price)).font(.headline).monospacedDigit()
             }

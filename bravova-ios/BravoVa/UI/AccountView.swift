@@ -31,6 +31,13 @@ struct AccountView: View {
                             Label("Mis listas", systemImage: "list.bullet.clipboard")
                         }
                     }
+                    NavigationLink { AddressesView() } label: {
+                        LabeledContent {
+                            Text("\(app.addresses.all.count)")
+                        } label: {
+                            Label("Mis direcciones", systemImage: "mappin.and.ellipse")
+                        }
+                    }
                     NavigationLink { NoticesView() } label: { Label("Avisos", systemImage: "bell") }
                     NavigationLink { FavoritesView() } label: {
                         LabeledContent {
@@ -227,6 +234,18 @@ struct OrderDetailView: View {
                 NavigationLink { TrackingView(order: order) } label: {
                     Label("Seguimiento del pedido", systemImage: "map")
                 }
+                if OrderProgress(order: live).acceptsAdditions {
+                    Button { adding = true } label: {
+                        Label("Se me olvidó algo", systemImage: "cart.badge.plus")
+                    }
+                }
+            } footer: {
+                if OrderProgress(order: live).acceptsAdditions {
+                    Text("Mientras se prepara puedes sumar productos a este pedido.")
+                }
+            }
+            if let pin = live.pin {
+                DeliveryCodeSection(pin: pin)
             }
             Section("Califica tu \(order.mode == .pickup ? "recogida" : "entrega")") {
                 let current = app.orders.orders.first { $0.id == order.id }?.rating ?? 0
@@ -244,17 +263,32 @@ struct OrderDetailView: View {
                 .frame(maxWidth: .infinity)
                 .haptic(.selection, trigger: current)
             }
-            Section("Productos") {
-                ForEach(order.lines, id: \.sku) { line in
-                    LabeledContent("\(line.qty) × \(line.name)", value: Money.rd(line.unitPrice * line.qty))
+            Section {
+                ForEach(live.lines, id: \.sku) { line in
+                    LabeledContent {
+                        Text(Money.rd(line.total)).monospacedDigit()
+                    } label: {
+                        Text(line.title)
+                        if let note = line.note { Label(note, systemImage: "text.bubble") }
+                        if line.addedLater == true { Text("Añadido después") }
+                    }
                 }
-                if let tip = order.extras?.tip, tip > 0 {
+                if live.deliveryFee > 0 {
+                    LabeledContent("Envío", value: Money.rd(live.deliveryFee))
+                }
+                if let tip = live.extras?.tip, tip > 0 {
                     LabeledContent("Propina", value: Money.rd(tip))
                 }
                 LabeledContent {
-                    Text(Money.rd(order.total)).bold()
+                    Text((live.hasWeighed ? "≈ " : "") + Money.rd(live.total)).bold().monospacedDigit()
                 } label: {
                     Text("Total").bold()
+                }
+            } header: {
+                Text("Productos")
+            } footer: {
+                if live.hasWeighed {
+                    Text("Lo que se vende por libra se pesa al preparar: el total puede variar un poco.")
                 }
             }
             Section {
@@ -270,5 +304,34 @@ struct OrderDetailView: View {
         }
         .navigationTitle(order.id)
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $adding) { AddToOrderView(order: live) }
+    }
+
+    @State private var adding = false
+    /// El pedido como está ahora en el historial (con lo añadido después)
+    private var live: Order { app.orders.orders.first { $0.id == order.id } ?? order }
+}
+
+/// Código de 4 cifras del pedido, para quien recibe
+struct DeliveryCodeSection: View {
+    let pin: String
+    @Environment(AppState.self) private var app
+
+    var body: some View {
+        Section {
+            HStack {
+                Label("Código de entrega", systemImage: "lock.shield")
+                Spacer()
+                Text(pin)
+                    .font(.title3.bold())
+                    .monospacedDigit()
+                    .tracking(4)
+                    .foregroundStyle(app.store.accent)
+                    .textSelection(.enabled)
+            }
+            .accessibilityElement(children: .combine)
+        } footer: {
+            Text("Compártelo solo con quien va a recibir el pedido, para que sepa que es el tuyo. La tienda todavía no lo pide: BravoVa aún no le envía los pedidos.")
+        }
     }
 }

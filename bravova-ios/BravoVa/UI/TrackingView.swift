@@ -58,6 +58,10 @@ struct OrderProgress {
     var isActive: Bool {
         order.isWaitingForConnection || (stage() != .done && Date.now.timeIntervalSince(order.startedAt) < 6 * 3600)
     }
+
+    /// "Se me olvidó algo": se puede sumar mientras el pedido no ha salido
+    static func allowsAdditions(in stage: Stage) -> Bool { [.waiting, .received, .preparing].contains(stage) }
+    var acceptsAdditions: Bool { Self.allowsAdditions(in: stage()) }
 }
 
 struct TrackingView: View {
@@ -107,13 +111,25 @@ struct TrackingView: View {
                          ? "Lo hiciste sin conexión. Se confirma solo en cuanto vuelva internet (con BravoVa abierta) y desde ese momento empieza el seguimiento."
                          : "Estimado con la hora del pedido y la ruta de Apple Maps. La tienda confirma por teléfono si hay cambios.")
                 }
+                if OrderProgress.allowsAdditions(in: stage) {
+                    Section {
+                        Button { adding = true } label: {
+                            Label("Se me olvidó algo", systemImage: "cart.badge.plus")
+                        }
+                    } footer: {
+                        Text("Mientras se prepara puedes sumar productos a este pedido.")
+                    }
+                }
+                if let pin = live.pin {
+                    DeliveryCodeSection(pin: pin)
+                }
                 Section {
                     if let origin {
                         Button { origin.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving]) } label: {
                             Label(order.mode == .pickup ? "Cómo llegar a la sucursal" : "Ver la sucursal en Mapas", systemImage: "map")
                         }
                     }
-                    ShareLink(item: shareText(track.title(stage), track.arrival)) {
+                    ShareLink(item: shareText(track.title(stage), track.arrival, pin: live.pin)) {
                         Label("Compartir por WhatsApp", systemImage: "square.and.arrow.up")
                     }
                 }
@@ -123,10 +139,15 @@ struct TrackingView: View {
         .navigationTitle("Pedido \(order.id)")
         .navigationBarTitleDisplayMode(.inline)
         .task { await locate() }
+        .sheet(isPresented: $adding) { AddToOrderView(order: order) }
     }
 
-    private func shareText(_ stage: String, _ arrival: Date) -> String {
-        "Mi pedido \(order.id) de \(StoreMode.named(order.store).profile.shortName): \(stage). Llega cerca de las \(arrival.formatted(date: .omitted, time: .shortened))."
+    @State private var adding = false
+
+    /// Para quien recibe (por ejemplo, si pagas desde el exterior): estado, hora y código
+    private func shareText(_ stage: String, _ arrival: Date, pin: String?) -> String {
+        let code = pin.map { " Código de entrega: \($0)." } ?? ""
+        return "Mi pedido \(order.id) de \(StoreMode.named(order.store).profile.shortName): \(stage). Llega cerca de las \(arrival.formatted(date: .omitted, time: .shortened)).\(code)"
     }
 
     /// Busca la sucursal y la dirección en Apple Maps y calcula la ruta en carro.
@@ -137,7 +158,10 @@ struct TrackingView: View {
         let store = StoreMode.named(order.store)
         let branchQuery = store == .bravo && !order.branch.isBlank ? "Supermercados \(order.branch)" : store.title
         origin = await search(branchQuery, region)
-        if order.mode == .delivery, !order.address.isBlank {
+        // La puerta marcada en el mapa manda; si no se marcó, se busca lo escrito
+        if order.mode == .delivery, let lat = order.latitude, let lon = order.longitude {
+            destination = MKMapItem(placemark: MKPlacemark(coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon)))
+        } else if order.mode == .delivery, !order.address.isBlank {
             destination = await search(order.address + ", República Dominicana", region)
         }
         guard let origin else { return }
