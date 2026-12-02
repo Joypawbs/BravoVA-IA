@@ -65,7 +65,9 @@ final class DevStore {
         bravo = file?.bravoProducts ?? []
         arca = file?.arcaProducts ?? []
         bySku = Dictionary((bravo + arca).map { ($0.sku, $0) }, uniquingKeysWith: { a, _ in a })
-        knownBadges = Array(Set((bravo + arca).map(\.badge).filter { !$0.isEmpty })).sorted()
+        // Las 8 etiquetas que más usa el catálogo (las demás se escriben a mano)
+        let counts = Dictionary((bravo + arca).map(\.badge).filter { !$0.isEmpty }.map { ($0, 1) }, uniquingKeysWith: +)
+        knownBadges = counts.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.prefix(8).map(\.key)
         let base = Self.load(key: Self.baseKey) ?? .empty
         published = base
         draft = Self.load(key: Self.draftKey) ?? base

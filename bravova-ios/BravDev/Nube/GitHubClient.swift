@@ -34,8 +34,11 @@ struct GitHubClient {
         let sha: String
     }
 
-    /// Lo publicado ahora mismo (al instante, sin esperar a la CDN). nil = todavía no se publicó nada.
+    /// Lo publicado ahora mismo. nil = todavía no se publicó nada.
+    /// Con token: API de GitHub (al instante y con el sha para publicar). Sin token: la misma CDN
+    /// pública que lee BravoVa (sin límite de consultas; sin token no se publica, no hace falta el sha).
     func read(token: String?) async throws -> Snapshot? {
+        guard let token, !token.isEmpty else { return try await readPublic() }
         var request = Self.request(CloudData.apiURL.appending(queryItems: [URLQueryItem(name: "ref", value: CloudData.branch)]), token: token)
         request.httpMethod = "GET"
         let (data, code) = try await send(request)
@@ -94,6 +97,18 @@ struct GitHubClient {
     // MARK: Detalles
 
     private static let repoURL = URL(string: "https://api.github.com/repos/\(CloudData.owner)/\(CloudData.repo)")!
+
+    private func readPublic() async throws -> Snapshot? {
+        let request = URLRequest(url: CloudData.rawURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+        let (data, code) = try await send(request)
+        switch code {
+        case 200:
+            guard let content = try? RemoteContent.decoder.decode(RemoteContent.self, from: data) else { throw CloudError.invalidData }
+            return Snapshot(content: content, sha: "")
+        case 404: return nil
+        default: throw CloudError.server(code)
+        }
+    }
 
     private func repoExists(token: String?) async throws -> Bool {
         var request = Self.request(Self.repoURL, token: token)
