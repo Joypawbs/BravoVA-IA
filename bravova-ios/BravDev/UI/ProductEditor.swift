@@ -10,6 +10,7 @@ struct ProductEditor: View {
     @State private var name = ""
     @State private var badge = ""
     @State private var visible = true
+    @State private var byWeight = false
     @State private var saved = false
 
     private var priceValid: Bool { (1...1_000_000).contains(price) }
@@ -66,6 +67,17 @@ struct ProductEditor: View {
                     }
                 }
 
+                // Solo lo que tiene precio por libra se puede pedir al peso
+                if product.isPricedPerPound {
+                    Section {
+                        Toggle("Se vende por libra", isOn: $byWeight)
+                    } footer: {
+                        Text((byWeight ? "El cliente lo pide de ½ en ½ lb y se pesa al preparar."
+                                       : "El cliente lo pide por unidades de 1 lb.")
+                             + " En su pasillo lo normal es \(product.weighedByDefault ? "por libra" : "por unidad").")
+                    }
+                }
+
                 Section {
                     Toggle("Mostrar en la tienda", isOn: $visible)
                 } footer: {
@@ -91,7 +103,7 @@ struct ProductEditor: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Listo") {
-                        store.update(product.sku, price: price, name: name, badge: badge, hidden: !visible)
+                        store.update(product.sku, price: price, name: name, badge: badge, hidden: !visible, byWeight: byWeight)
                         saved = true
                         dismiss()
                     }
@@ -110,5 +122,6 @@ struct ProductEditor: View {
         name = current.name
         badge = current.badge
         visible = !store.isHidden(product.sku)
+        byWeight = current.saleUnit == .pound
     }
 }

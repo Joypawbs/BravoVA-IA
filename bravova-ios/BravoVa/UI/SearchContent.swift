@@ -77,11 +77,17 @@ private struct SearchResults: View {
     @Environment(AppState.self) private var app
     @State private var sort = SearchSort.relevance
     @State private var section: String?
+    /// Solo la marca propia de Bravo
+    @State private var ownBrand = false
 
     var body: some View {
         let all = Catalog.shared.search(query, in: app.store)
         let sections = Array(Set(all.map(\.category))).sorted()
-        let sorted = sort.apply(all.filter { section == nil || $0.category == section })
+        // El filtro de marca solo sale si cambia algo: hay de las dos en los resultados
+        let brandFilter = app.store == .bravo && all.contains(where: \.isBravo) && !all.allSatisfy(\.isBravo)
+        let sorted = sort.apply(all.filter {
+            (section == nil || $0.category == section) && (!ownBrand || !brandFilter || $0.isBravo)
+        })
         Group {
             if all.isEmpty {
                 ContentUnavailableView.search(text: query)
@@ -90,7 +96,7 @@ private struct SearchResults: View {
                     Section {
                         ForEach(sorted) { TappableProductRow(product: $0) }
                     } header: {
-                        filters(sections, count: sorted.count)
+                        filters(sections, brandFilter: brandFilter, count: sorted.count)
                     }
                 }
                 .listStyle(.plain)
@@ -101,7 +107,7 @@ private struct SearchResults: View {
         .onChange(of: query) { section = nil }
     }
 
-    private func filters(_ sections: [String], count: Int) -> some View {
+    private func filters(_ sections: [String], brandFilter: Bool, count: Int) -> some View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
                 Menu {
@@ -112,6 +118,15 @@ private struct SearchResults: View {
                     Label(sort.rawValue, systemImage: "arrow.up.arrow.down")
                 }
                 .buttonStyle(.bordered)
+                if brandFilter {
+                    Button { Motion.run(Motion.smooth) { ownBrand.toggle() } } label: {
+                        Label("Marca Bravo", systemImage: ownBrand ? "checkmark" : "star")
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(ownBrand ? app.store.accent : .secondary)
+                    .fontWeight(ownBrand ? .semibold : .regular)
+                    .accessibilityAddTraits(ownBrand ? .isSelected : [])
+                }
                 if sections.count > 1 {
                     ForEach(sections, id: \.self) { s in
                         let on = section == s

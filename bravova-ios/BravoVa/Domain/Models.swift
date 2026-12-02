@@ -13,6 +13,8 @@ struct Product: Codable, Identifiable, Hashable {
     let colorHex: String
     let badge: String
     let imageUrl: String?
+    /// Por peso o por unidad, si BravDev lo publicó (nil = según el pasillo, ver Weighing.swift)
+    var byWeight: Bool? = nil
 
     var id: String { sku }
 }

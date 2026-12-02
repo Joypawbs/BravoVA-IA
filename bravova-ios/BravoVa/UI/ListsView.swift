@@ -74,8 +74,7 @@ struct ListDetailView: View {
                         .foregroundStyle(.secondary)
                 }
                 ForEach(list.products, id: \.product.sku) { line in
-                    LabeledContent("\(line.qty) × \(line.product.name)",
-                                   value: Money.rd(line.product.price * line.qty))
+                    LabeledContent(line.title, value: Money.rd(line.total))
                         .swipeActions {
                             Button("Quitar", systemImage: "trash", role: .destructive) {
                                 app.lists.remove(line.product.sku, from: listID)
@@ -85,7 +84,7 @@ struct ListDetailView: View {
                 if !list.products.isEmpty {
                     Section {
                         Button {
-                            for line in list.products { app.cart.change(line.product.sku, by: line.qty) }
+                            for line in list.products { app.cart.add(line.product.sku, amount: line.amount) }
                             app.showCart = true
                         } label: {
                             Label("Pasar todo al carrito", systemImage: "cart.badge.plus")
@@ -122,7 +121,7 @@ struct ListDetailView: View {
     @State private var newName = ""
 
     private func shareText(_ list: ShoppingList) -> String {
-        let lines = list.products.map { "• \($0.qty) × \($0.product.name) – \(Money.rd($0.product.price * $0.qty))" }
+        let lines = list.products.map { "• \($0.title) – \(Money.rd($0.total))" }
         return (["🛒 \(list.name)"] + lines + ["Total: \(Money.rd(list.total))", "Hecha con BravoVa"]).joined(separator: "\n")
     }
 }

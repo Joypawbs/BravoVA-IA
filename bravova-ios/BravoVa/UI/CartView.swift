@@ -1,12 +1,16 @@
 import SwiftUI
 
 /// Carrito en hoja. El total sale del catálogo; "Continuar" lleva a confirmar con Face ID.
+/// Tocar un producto abre su ficha; cada uno puede llevar una nota para quien prepara.
 struct CartView: View {
     @Environment(AppState.self) private var app
     @Environment(\.dismiss) private var dismiss
+    /// Ficha abierta desde el carrito (hoja propia: el carrito ya es una hoja)
+    @State private var detail: Product?
+    @State private var noteFor: Product?
 
     /// Solo lo de la tienda activa: cada tienda se paga por separado
-    private var lines: [(product: Product, qty: Int)] { app.cart.lines(app.store) }
+    private var lines: [CartLine] { app.cart.lines(app.store) }
 
     /// "Tienes 3 artículos en El Arca": cambia de tienda sin cerrar el carrito
     @ViewBuilder private var otherStoreNotice: some View {
@@ -42,25 +46,21 @@ struct CartView: View {
                         }
                         Section {
                             ForEach(lines, id: \.product.sku) { line in
-                                HStack(spacing: 12) {
-                                    ProductThumb(product: line.product)
-                                        .frame(width: 56, height: 56)
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(line.product.name)
-                                            .font(.subheadline.weight(.semibold))
-                                            .lineLimit(2)
-                                        Text(Money.rd(line.product.price * line.qty))
-                                            .font(.subheadline.bold())
-                                            .monospacedDigit()
+                                CartRow(line: line, open: { detail = line.product }, editNote: { noteFor = line.product })
+                                    .swipeActions {
+                                        Button("Quitar", systemImage: "trash", role: .destructive) {
+                                            remove([line], label: line.product.name)
+                                        }
                                     }
-                                    Spacer(minLength: 4)
-                                    QuantityControl(sku: line.product.sku, compact: true)
-                                }
-                                .swipeActions {
-                                    Button("Quitar", systemImage: "trash", role: .destructive) {
-                                        remove([(line.product.sku, line.qty)], label: line.product.name)
+                                    .swipeActions(edge: .leading) {
+                                        Button("Nota", systemImage: "text.bubble") { noteFor = line.product }
+                                            .tint(app.store.accent)
                                     }
-                                }
+                            }
+                        } footer: {
+                            if app.cart.hasWeighed(app.store) {
+                                Label("Lo que se vende por libra se pesa al preparar: el total puede variar un poco.",
+                                      systemImage: "scalemass")
                             }
                         }
                         Section {
@@ -80,7 +80,7 @@ struct CartView: View {
                         Section {
                             LabeledContent("Artículos", value: "\(app.cart.itemCount(app.store))")
                             LabeledContent("Subtotal") {
-                                Text(Money.rd(app.cart.subtotal(app.store)))
+                                Text((app.cart.hasWeighed(app.store) ? "≈ " : "") + Money.rd(app.cart.subtotal(app.store)))
                                     .font(.headline)
                                     .monospacedDigit()
                                     .foregroundStyle(.primary)
@@ -118,15 +118,20 @@ struct CartView: View {
                     Button(role: .close) { dismiss() }
                 }
                 if !lines.isEmpty {
+                    ToolbarItem(placement: .primaryAction) {
+                        ShareCartButton(lines: lines)
+                    }
                     ToolbarItem(placement: .destructiveAction) {
                         Button("Vaciar", role: .destructive) {
-                            remove(lines.map { ($0.product.sku, $0.qty) }, label: "Todo el carrito")
+                            remove(lines, label: "Todo el carrito")
                         }
                     }
                 }
             }
             .overlay(alignment: .bottom) { undoBanner }
             .haptic(.impact(weight: .light), trigger: undo?.id)
+            .sheet(item: $detail) { ProductDetailView(product: $0) }
+            .sheet(item: $noteFor) { NoteEditor(product: $0) }
         }
         .presentationDragIndicator(.visible)
     }
@@ -139,13 +144,16 @@ struct CartView: View {
     struct UndoItem: Equatable {
         let id = UUID()
         let label: String
-        let lines: [String: Int]
+        let amounts: [String: Double]
+        let notes: [String: String]
     }
 
-    private func remove(_ lines: [(String, Int)], label: String) {
-        let item = UndoItem(label: label, lines: Dictionary(lines, uniquingKeysWith: +))
+    private func remove(_ lines: [CartLine], label: String) {
+        let item = UndoItem(label: label,
+                            amounts: Dictionary(lines.map { ($0.product.sku, $0.amount) }, uniquingKeysWith: +),
+                            notes: Dictionary(lines.filter { !$0.note.isEmpty }.map { ($0.product.sku, $0.note) }, uniquingKeysWith: { a, _ in a }))
         Motion.run(Motion.smooth) {
-            lines.forEach { app.cart.set($0.0, to: 0) }
+            lines.forEach { app.cart.set($0.product.sku, to: 0) }
             undo = item
         }
         Task {
@@ -161,7 +169,8 @@ struct CartView: View {
                 Spacer()
                 Button("Deshacer") {
                     Motion.run(Motion.smooth) {
-                        undo.lines.forEach { app.cart.set($0.key, to: $0.value) }
+                        undo.amounts.forEach { app.cart.set($0.key, to: $0.value) }
+                        undo.notes.forEach { app.cart.setNote($0.key, $0.value) }
                         self.undo = nil
                     }
                 }
@@ -174,6 +183,58 @@ struct CartView: View {
             .padding(.bottom, 90)
             .transition(.move(edge: .bottom).combined(with: .opacity))
         }
+    }
+}
+
+/// Fila del carrito: foto y nombre abren la ficha; debajo, la nota para quien prepara
+private struct CartRow: View {
+    let line: CartLine
+    let open: () -> Void
+    let editNote: () -> Void
+    @Environment(AppState.self) private var app
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 6) {
+                Button(action: open) {
+                    HStack(spacing: 12) {
+                        ProductThumb(product: line.product)
+                            .frame(width: 56, height: 56)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(line.product.name)
+                                .font(.subheadline.weight(.semibold))
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
+                            Text(price)
+                                .font(.subheadline.bold())
+                                .monospacedDigit()
+                                .contentTransition(.numericText())
+                        }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Abre la ficha del producto")
+                Button(action: editNote) {
+                    Label(line.note.isEmpty ? "Añadir nota" : line.note,
+                          systemImage: line.note.isEmpty ? "plus.bubble" : "text.bubble.fill")
+                        .font(.caption)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                        .foregroundStyle(line.note.isEmpty ? app.store.accent : .secondary)
+                }
+                .buttonStyle(.borderless)
+                .padding(.leading, 68)
+                .accessibilityLabel(line.note.isEmpty ? "Añadir nota para quien prepara" : "Nota: \(line.note)")
+            }
+            Spacer(minLength: 4)
+            QuantityControl(sku: line.product.sku, compact: true)
+        }
+    }
+
+    /// "RD$590" por unidad; "≈ RD$98 · 1½ lb" lo que se pesa
+    private var price: String {
+        line.sale == .pound ? "≈ \(Money.rd(line.total)) · \(line.amountText)" : Money.rd(line.total)
     }
 }
 

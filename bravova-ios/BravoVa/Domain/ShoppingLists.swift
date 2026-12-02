@@ -4,15 +4,17 @@ import Observation
 struct ShoppingList: Codable, Identifiable, Hashable {
     var id = UUID()
     var name: String
-    /// SKU → cantidad
-    var items: [String: Int] = [:]
+    /// SKU → unidades o libras (las listas de antes, en enteros, se leen igual)
+    var items: [String: Double] = [:]
     var updated = Date()
 
-    var products: [(product: Product, qty: Int)] {
-        items.compactMap { sku, qty in Catalog.shared.product(sku: sku).map { ($0, qty) } }
-            .sorted { $0.product.name < $1.product.name }
+    var products: [CartLine] {
+        items.compactMap { sku, qty in
+            Catalog.shared.product(sku: sku).map { CartLine(product: $0, amount: $0.saleUnit.normalized(qty), note: "") }
+        }
+        .sorted { $0.product.name < $1.product.name }
     }
-    var total: Int { products.reduce(0) { $0 + $1.product.price * $1.qty } }
+    var total: Int { products.reduce(0) { $0 + $1.total } }
 }
 
 /// Listas de compra guardadas en el teléfono.
@@ -28,14 +30,14 @@ final class ShoppingLists {
     }
 
     @discardableResult
-    func create(_ name: String, items: [String: Int] = [:]) -> ShoppingList {
+    func create(_ name: String, items: [String: Double] = [:]) -> ShoppingList {
         var list = ShoppingList(name: name.trimmingCharacters(in: .whitespaces))
         list.items = items.filter { $0.value > 0 }
         lists.insert(list, at: 0)
         return list
     }
 
-    func add(_ sku: String, qty: Int = 1, to listID: UUID) {
+    func add(_ sku: String, qty: Double = 1, to listID: UUID) {
         guard qty > 0, let i = lists.firstIndex(where: { $0.id == listID }) else { return }
         lists[i].items[sku, default: 0] += qty
         lists[i].updated = .now

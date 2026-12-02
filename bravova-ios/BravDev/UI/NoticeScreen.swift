@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// El aviso que sale arriba en Inicio de BravoVa (horarios, ofertas, cierres), con vista previa
+/// Lo de la tienda que no es un producto: el aviso de Inicio de BravoVa (horarios, ofertas,
+/// cierres), con vista previa, y el costo del envío a domicilio de cada tienda.
 struct NoticeScreen: View {
     @Environment(DevStore.self) private var store
 
@@ -12,6 +13,8 @@ struct NoticeScreen: View {
                     TextField("Título", text: binding(\.title, default: ""))
                     TextField("Mensaje", text: binding(\.message, default: ""), axis: .vertical)
                         .lineLimit(2...5)
+                } header: {
+                    Text("Aviso de Inicio")
                 } footer: {
                     Text("Título hasta 60 letras y mensaje hasta 240. El cliente lo puede cerrar; vuelve a salir si lo cambias.")
                 }
@@ -28,9 +31,19 @@ struct NoticeScreen: View {
                         }
                     }
                 }
+
+                Section {
+                    ForEach(DevStore.Shop.allCases) { shop in
+                        DeliveryFeeRow(shop: shop)
+                    }
+                } header: {
+                    Text("Envío a domicilio")
+                } footer: {
+                    Text("Lo que paga el cliente por llevarle el pedido, hasta \(Money.rd(RemoteContent.maxDeliveryFee)). Vacío: BravoVa dice «Se confirma al entregar». 0: «Gratis».")
+                }
             }
             .keyboardDismissable()
-            .navigationTitle("Aviso")
+            .navigationTitle("Tienda")
         }
     }
 
@@ -43,6 +56,31 @@ struct NoticeScreen: View {
                 notice[keyPath: field] = newValue
                 store.draft.notice = notice
             })
+    }
+}
+
+/// Envío de una tienda: vacío = sin publicar, 0 = gratis
+private struct DeliveryFeeRow: View {
+    let shop: DevStore.Shop
+    @Environment(DevStore.self) private var store
+
+    var body: some View {
+        LabeledContent {
+            TextField("Sin publicar", value: fee, format: .number)
+                .keyboardType(.numberPad)
+                .multilineTextAlignment(.trailing)
+                .monospacedDigit()
+        } label: {
+            Label {
+                Text(shop.shortName)
+            } icon: {
+                Image(systemName: shop == .bravo ? "cart" : "pawprint").foregroundStyle(shop.accent)
+            }
+        }
+    }
+
+    private var fee: Binding<Int?> {
+        Binding(get: { store.deliveryFee(shop) }, set: { store.setDeliveryFee(shop, $0) })
     }
 }
 

@@ -197,7 +197,7 @@ struct ProductCard: View {
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(2, reservesSpace: true)
                         .multilineTextAlignment(.leading)
-                    Text(product.unit)
+                    Text(product.unitText)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -220,20 +220,25 @@ struct ProductCard: View {
     }
 }
 
-/// "+" para añadir; con cantidad, "− n +". Vibración suave en cada cambio.
+/// "+" para añadir; con cantidad, "− n +". Lo que se vende por peso va de ½ en ½ lb ("− 1½ lb +").
+/// Vibración suave en cada cambio.
 struct QuantityControl: View {
     let sku: String
     var compact = false
     @Environment(AppState.self) private var app
 
+    private var sale: SaleUnit { Catalog.shared.product(sku: sku)?.saleUnit ?? .piece }
+
     /// Cambia la cantidad con su patrón háptico: firme al sumar, apagado al quitar
-    private func change(_ delta: Int) {
-        app.cart.change(sku, by: delta)
-        Haptics.shared.play(delta > 0 ? .addToCart : .removeFromCart)
+    private func change(_ steps: Int) {
+        app.cart.step(sku, by: steps)
+        Haptics.shared.play(steps > 0 ? .addToCart : .removeFromCart)
     }
 
     var body: some View {
         let qty = app.cart.quantity(sku)
+        let last = qty <= sale.step
+        let weighed = sale == .pound
         Group {
             if qty == 0 {
                 Button { change(1) } label: {
@@ -243,21 +248,25 @@ struct QuantityControl: View {
                 }
                 .buttonStyle(.glassProminent)
                 .buttonBorderShape(.circle)
-                .accessibilityLabel("Añadir al carrito")
+                .accessibilityLabel(weighed ? "Añadir media libra al carrito" : "Añadir al carrito")
             } else {
                 HStack(spacing: compact ? 6 : 12) {
                     Button { change(-1) } label: {
-                        Image(systemName: qty == 1 ? "trash" : "minus")
+                        Image(systemName: last ? "trash" : "minus")
                             .contentTransition(.symbolEffect(.replace))
                     }
-                    .accessibilityLabel(qty == 1 ? "Quitar del carrito" : "Quitar uno")
-                    Text("\(qty)")
+                    .accessibilityLabel(last ? "Quitar del carrito" : (weighed ? "Media libra menos" : "Quitar uno"))
+                    // En las tarjetas pequeñas solo la cifra: "Por libra" ya se lee arriba
+                    Text(compact ? sale.number(qty) : sale.format(qty))
                         .font(.subheadline.bold())
                         .monospacedDigit()
+                        .lineLimit(1)
+                        .fixedSize()
                         .frame(minWidth: 16)
                         .contentTransition(.numericText())
                     Button { change(1) } label: { Image(systemName: "plus") }
-                        .accessibilityLabel("Añadir uno")
+                        .accessibilityLabel(weighed ? "Media libra más" : "Añadir uno")
+                        .disabled(qty >= sale.maximum)
                 }
                 .font(.subheadline.weight(.semibold))
                 .padding(.horizontal, compact ? 8 : 14)

@@ -83,18 +83,31 @@ final class DevStore {
 
     // MARK: Editar
 
-    /// Guarda solo lo que difiere del catálogo de la app (lo demás queda como viene)
-    func update(_ sku: String, price: Int, name: String, badge: String, hidden: Bool) {
+    /// Guarda solo lo que difiere del catálogo de la app (lo demás queda como viene).
+    /// La venta por libra se guarda solo si cambia lo que el pasillo ya decide.
+    func update(_ sku: String, price: Int, name: String, badge: String, hidden: Bool, byWeight: Bool) {
         guard let base = bySku[sku] else { return }
         let patch = RemoteContent.ProductPatch(
             price: price == base.price ? nil : price,
             name: name.trimmed == base.name || name.isBlank ? nil : name.trimmed,
             badge: badge.trimmed == base.badge ? nil : badge.trimmed,
-            hidden: hidden ? true : nil)
+            hidden: hidden ? true : nil,
+            byWeight: !base.isPricedPerPound || byWeight == base.weighedByDefault ? nil : byWeight)
         draft.products[sku] = patch.isEmpty ? nil : patch
     }
 
     func reset(_ sku: String) { draft.products[sku] = nil }
+
+    // MARK: Envío
+
+    /// Envío del borrador para una tienda (nil = "se confirma al entregar")
+    func deliveryFee(_ shop: Shop) -> Int? { draft.deliveryFee(for: shop.rawValue) }
+
+    func setDeliveryFee(_ shop: Shop, _ fee: Int?) {
+        var fees = draft.deliveryFees ?? [:]
+        fees[shop.rawValue] = fee.map { min(max($0, 0), RemoteContent.maxDeliveryFee) }
+        draft.deliveryFees = fees.isEmpty ? nil : fees
+    }
 
     func discardChanges() { draft = published }
 
@@ -104,6 +117,11 @@ final class DevStore {
         var list: [Change] = []
         if draft.notice != published.notice {
             list.append(Change(id: "aviso", title: "Aviso de Inicio", detail: noticeSummary(draft.notice), symbol: "megaphone"))
+        }
+        for shop in Shop.allCases where draft.deliveryFee(for: shop.rawValue) != published.deliveryFee(for: shop.rawValue) {
+            list.append(Change(id: "envio.\(shop.rawValue)", title: "Envío de \(shop.shortName)",
+                               detail: "\(feeSummary(published.deliveryFee(for: shop.rawValue))) → \(feeSummary(draft.deliveryFee(for: shop.rawValue)))",
+                               symbol: "shippingbox"))
         }
         let skus = Set(draft.products.keys).union(published.products.keys).sorted()
         for sku in skus where draft.products[sku] != published.products[sku] {
@@ -122,8 +140,13 @@ final class DevStore {
             before.name != after.name ? "nombre nuevo" : nil,
             before.badge != after.badge ? (after.badge.isEmpty ? "sin etiqueta" : "etiqueta «\(after.badge)»") : nil,
             (old?.hidden == true) != (new?.hidden == true) ? (new?.hidden == true ? "se oculta" : "vuelve a mostrarse") : nil,
+            before.saleUnit != after.saleUnit ? (after.saleUnit == .pound ? "por libra" : "por unidad") : nil,
         ].compactMap { $0 }
         return parts.isEmpty ? "vuelve al catálogo de la app" : parts.joined(separator: " · ")
+    }
+
+    private func feeSummary(_ fee: Int?) -> String {
+        fee.map { $0 == 0 ? "gratis" : Money.rd($0) } ?? "se confirma al entregar"
     }
 
     private func noticeSummary(_ n: RemoteContent.Notice?) -> String {
@@ -155,10 +178,12 @@ final class DevStore {
     /// Toma lo publicado como base nueva y vuelve a poner encima lo que se editó en este iPhone
     private func adopt(_ content: RemoteContent, sha: String?) {
         let noticeEdited = draft.notice != published.notice
+        let feesEdited = draft.deliveryFees != published.deliveryFees
         let edited = draft.products.filter { published.products[$0.key] != $0.value }
         let removed = published.products.keys.filter { draft.products[$0] == nil }
         var next = content
         if noticeEdited { next.notice = draft.notice }
+        if feesEdited { next.deliveryFees = draft.deliveryFees }
         next.products.merge(edited) { _, mine in mine }
         removed.forEach { next.products[$0] = nil }
         published = content

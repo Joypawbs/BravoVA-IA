@@ -75,6 +75,7 @@ struct RootView: View {
             Task { for order in confirmed { await Notifier.schedule(for: order) } }
         }
         .sheet(isPresented: $app.showCart) { CartView() }
+        .sheet(item: $app.incomingCart) { IncomingCartView(shared: $0) }
         .fullScreenCover(isPresented: $app.showScanner) { ScannerView() }
         // Bienvenida solo la primera vez (las capturas del CI abren con "-tab" y la saltan)
         .fullScreenCover(isPresented: Binding(
@@ -97,8 +98,13 @@ struct RootView: View {
             // Capturas del CI: "-abrir carrito" o "-abrir producto"
             switch UserDefaults.standard.string(forKey: "abrir") {
             case "carrito":
+                // Uno por unidad y uno por peso con nota, para ver las dos formas en la captura
                 if app.cart.itemCount(app.store) == 0, let p = Catalog.shared.products(for: app.store).first {
-                    app.cart.change(p.sku, by: 2)
+                    app.cart.add(p.sku, amount: 2)
+                    if let fresh = Catalog.shared.products(for: app.store).first(where: { $0.saleUnit == .pound }) {
+                        app.cart.add(fresh.sku, amount: 1.5)
+                        app.cart.setNote(fresh.sku, "Maduros, para hoy")
+                    }
                 }
                 app.showCart = true
             case "producto":
@@ -107,6 +113,8 @@ struct RootView: View {
                 app.selectedProduct = sku.flatMap { Catalog.shared.product(sku: $0) }
                     ?? Catalog.shared.products(for: app.store).first
             case "escaner": app.showScanner = true
+            // Lo que se ve al abrir un enlace de carrito compartido
+            case "compartido": app.incomingCart = SharedCart(code: "BRV-001*2,BRV-085*1.5,BRV-003*0.5")
             default: break
             }
             // Captura del CI: "-huevo spamton" dispara ese huevo de pascua

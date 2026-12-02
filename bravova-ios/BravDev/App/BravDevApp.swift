@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// BravDev: la app para administrar BravoVa desde el iPhone. Cambia precios, nombres,
-/// etiquetas y el aviso de Inicio, y los publica en la nube; BravoVa los aplica sin reinstalar.
+/// etiquetas, venta por libra, el envío y el aviso de Inicio, y los publica en la nube;
+/// BravoVa los aplica sin reinstalar.
 @main
 struct BravDevApp: App {
     @State private var store = DevStore()
@@ -51,7 +52,8 @@ struct DevRoot: View {
     var body: some View {
         TabView(selection: $tab) {
             Tab("Productos", systemImage: "shippingbox", value: DevTab.productos) { ProductsScreen() }
-            Tab("Aviso", systemImage: "megaphone", value: DevTab.aviso) { NoticeScreen() }
+            // "aviso" se queda como nombre interno: lo usan las capturas del CI (-tab aviso)
+            Tab("Tienda", systemImage: "storefront", value: DevTab.aviso) { NoticeScreen() }
             Tab("Publicar", systemImage: "icloud.and.arrow.up", value: DevTab.publicar) { PublishScreen() }
                 .badge(store.changes.count)
             Tab("Ajustes", systemImage: "gearshape", value: DevTab.ajustes) { DevSettingsScreen() }

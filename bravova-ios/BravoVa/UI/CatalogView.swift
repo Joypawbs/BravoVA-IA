@@ -97,7 +97,7 @@ struct ProductRow: View {
                 Text(product.name)
                     .font(.body.weight(.semibold))
                     .lineLimit(2)
-                Text(product.unit)
+                Text(product.unitText)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 Text(Money.rd(product.price))
