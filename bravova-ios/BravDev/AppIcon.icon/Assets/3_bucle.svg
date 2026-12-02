@@ -1,1 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><circle cx="512" cy="617" r="170" fill="none" stroke="#FFFFFF" stroke-width="92"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <!-- Sección del tubo: el borde interior en sombra, el centro brillante y el borde exterior rosado -->
+    <radialGradient id="seccion" gradientUnits="userSpaceOnUse" cx="512" cy="617" r="216">
+      <stop offset="0" stop-color="#E98A94"/>
+      <stop offset="0.574" stop-color="#E98A94"/>
+      <stop offset="0.64" stop-color="#FAD0D4"/>
+      <stop offset="0.75" stop-color="#FFFFFF"/>
+      <stop offset="0.85" stop-color="#FFF2F3"/>
+      <stop offset="0.95" stop-color="#F7C0C6"/>
+      <stop offset="1" stop-color="#EC949D"/>
+    </radialGradient>
+    <!-- Luz desde arriba a la izquierda -->
+    <linearGradient id="luz" gradientUnits="userSpaceOnUse" x1="330" y1="430" x2="700" y2="820">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.6"/>
+      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="1" stop-color="#B0101C" stop-opacity="0.2"/>
+    </linearGradient>
+  </defs>
+  <circle cx="512" cy="617" r="170" fill="none" stroke="url(#seccion)" stroke-width="92"/>
+  <circle cx="512" cy="617" r="170" fill="none" stroke="url(#luz)" stroke-width="92"/>
+  <!-- Brillo especular arriba a la izquierda -->
+  <circle cx="512" cy="617" r="192" fill="none" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="10"
+          stroke-linecap="round" stroke-dasharray="234 1206" stroke-dashoffset="-636"/>
+</svg>

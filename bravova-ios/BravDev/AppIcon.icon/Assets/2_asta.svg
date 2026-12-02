@@ -1,1 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><line x1="342" y1="237" x2="342" y2="617" stroke="#FFFFFF" stroke-width="92" stroke-linecap="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <!-- Sección del tubo de izquierda a derecha -->
+    <linearGradient id="seccion" gradientUnits="userSpaceOnUse" x1="296" y1="0" x2="388" y2="0">
+      <stop offset="0" stop-color="#EE97A0"/>
+      <stop offset="0.14" stop-color="#FBD0D4"/>
+      <stop offset="0.34" stop-color="#FFFFFF"/>
+      <stop offset="0.56" stop-color="#FFF3F4"/>
+      <stop offset="0.82" stop-color="#F7C2C7"/>
+      <stop offset="1" stop-color="#EA8E97"/>
+    </linearGradient>
+    <!-- Luz de arriba: el extremo superior brilla, el inferior queda en sombra -->
+    <linearGradient id="luz" gradientUnits="userSpaceOnUse" x1="0" y1="191" x2="0" y2="663">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.4"/>
+      <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="1" stop-color="#B0101C" stop-opacity="0.16"/>
+    </linearGradient>
+  </defs>
+  <rect x="296" y="191" width="92" height="472" rx="46" fill="url(#seccion)"/>
+  <rect x="296" y="191" width="92" height="472" rx="46" fill="url(#luz)"/>
+  <!-- Brillo especular a lo largo del tubo -->
+  <rect x="317" y="224" width="11" height="330" rx="5.5" fill="#FFFFFF" fill-opacity="0.9"/>
+</svg>
