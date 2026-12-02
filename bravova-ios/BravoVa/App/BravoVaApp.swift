@@ -63,6 +63,15 @@ struct RootView: View {
         .environment(\.productZoom, zoom)
         // Cambio de tienda: se siente en la mano además de verse
         .onChange(of: app.store) { Haptics.shared.play(.storeSwitch) }
+        // Volvió internet (o se abre la app con conexión): se confirman solos los pedidos
+        // hechos sin conexión, con sus avisos y la vibración de pedido confirmado
+        .onChange(of: Connectivity.shared.isOnline, initial: true) { _, online in
+            guard online else { return }
+            let confirmed = app.orders.confirmWaiting()
+            guard !confirmed.isEmpty else { return }
+            Haptics.shared.play(.orderPlaced)
+            Task { for order in confirmed { await Notifier.schedule(for: order) } }
+        }
         .sheet(isPresented: $app.showCart) { CartView() }
         .fullScreenCover(isPresented: $app.showScanner) { ScannerView() }
         // Bienvenida solo la primera vez (las capturas del CI abren con "-tab" y la saltan)

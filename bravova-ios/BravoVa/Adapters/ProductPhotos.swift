@@ -19,12 +19,22 @@ final class ProductPhotos {
     /// Olvida las fotos ya recortadas (deslizar para actualizar en Inicio)
     func clear() { cache.removeAllObjects() }
 
-    func image(for url: URL) async -> UIImage? {
+    /// Foto del producto sin depender de la red, en este orden:
+    /// 1. memoria · 2. dentro de la app (las 750 de estudio, tools/preparar_fotos.sh)
+    /// 3. disco (las que ya se bajaron) · 4. internet, si se permite (y se guarda en disco)
+    func image(for url: URL, allowNetwork: Bool = true) async -> UIImage? {
         if let hit = cached(url) { return hit }
         if let task = inFlight[url] { return await task.value }
         let task = Task.detached(priority: .utility) { () -> UIImage? in
-            guard let (data, response) = try? await URLSession.shared.data(from: url) else { return nil }
-            if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) { return nil }
+            let data: Data
+            if let local = PhotoFiles.bundled(url) ?? PhotoFiles.saved(url) {
+                data = local
+            } else {
+                guard allowNetwork, let (remote, response) = try? await URLSession.shared.data(from: url) else { return nil }
+                if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) { return nil }
+                PhotoFiles.save(remote, for: url)
+                data = remote
+            }
             guard let source = ProductCutout.downsample(data, maxSide: 640) else { return nil }
             return UIImage(cgImage: ProductCutout.cutoutAndCenter(source) ?? source)
         }
@@ -33,6 +43,57 @@ final class ProductPhotos {
         inFlight[url] = nil
         if let image { cache.setObject(image, forKey: url as NSURL) }
         return image
+    }
+}
+
+/// Fotos guardadas como archivo: las que trae la app y las que se bajaron de internet.
+enum PhotoFiles {
+    /// Carpeta propia en Application Support (iOS no la borra para liberar espacio, como haría
+    /// con Caches) y fuera de la copia de iCloud, porque se puede volver a bajar.
+    private static let folder: URL? = {
+        guard var dir = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                     appropriateFor: nil, create: true)
+            .appendingPathComponent("Fotos", isDirectory: true) else { return nil }
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? dir.setResourceValues(values)
+        return dir
+    }()
+
+    /// Nombre de archivo estable para una URL: "BRV-003.png" para las de estudio, o un
+    /// resumen de la URL para cualquier otra
+    private static func name(_ url: URL) -> String {
+        isStudioPhoto(url) ? url.lastPathComponent : stableHash(url.absoluteString) + ".img"
+    }
+
+    private static func isStudioPhoto(_ url: URL) -> Bool {
+        url.lastPathComponent.range(of: #"^[A-Z]{3}-\d{3}\.png$"#, options: .regularExpression) != nil
+    }
+
+    /// FNV-1a de 64 bits: el mismo nombre en cada arranque (hashValue cambia entre arranques)
+    private static func stableHash(_ s: String) -> String {
+        var h: UInt64 = 0xcbf29ce484222325
+        for byte in s.utf8 { h = (h ^ UInt64(byte)) &* 0x100000001b3 }
+        return String(h, radix: 36)
+    }
+
+    /// Foto de estudio incluida en la app (mismo nombre que en la rama fotos-ia)
+    static func bundled(_ url: URL) -> Data? {
+        guard isStudioPhoto(url),
+              let file = Bundle.main.url(forResource: url.deletingPathExtension().lastPathComponent, withExtension: "png")
+        else { return nil }
+        return try? Data(contentsOf: file)
+    }
+
+    static func saved(_ url: URL) -> Data? {
+        guard let file = folder?.appendingPathComponent(name(url)) else { return nil }
+        return try? Data(contentsOf: file)
+    }
+
+    static func save(_ data: Data, for url: URL) {
+        guard let file = folder?.appendingPathComponent(name(url)) else { return }
+        try? data.write(to: file, options: .atomic)
     }
 }
 

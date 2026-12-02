@@ -15,7 +15,6 @@ struct Product: Codable, Identifiable, Hashable {
     let imageUrl: String?
 
     var id: String { sku }
-    var isArca: Bool { sku.hasPrefix("ARC") }
 }
 
 struct CatalogSection: Codable, Identifiable, Hashable {

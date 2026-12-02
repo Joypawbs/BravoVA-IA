@@ -423,10 +423,6 @@ enum BravIaEngine {
         return recipes.first { $0.id == id }
     }
 
-    static func recipesUsing(sku: String) -> [Recipe] {
-        recipes.filter { r in r.ingredients.contains { $0.skus.contains(sku) } }
-    }
-
     static func similarRecipes(_ query: String, max: Int = 3) -> [Recipe] {
         let words = BravIaText.keywords(BravIaText.normalize(query))
         guard !words.isEmpty else { return [] }

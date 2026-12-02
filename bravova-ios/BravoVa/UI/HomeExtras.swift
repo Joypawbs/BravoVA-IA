@@ -107,7 +107,9 @@ struct ActiveOrderCard: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(stage == .onTheWay ? "Tu pedido va en camino" : track.title(stage)).font(.headline)
                             ProgressView(value: track.progress(at: ctx.date)).tint(app.store.accent)
-                            Text("\(order.id) · cerca de las \(track.arrival.formatted(date: .omitted, time: .shortened))")
+                            Text(stage == .waiting
+                                 ? "\(order.id) · se confirma al volver internet"
+                                 : "\(order.id) · cerca de las \(track.arrival.formatted(date: .omitted, time: .shortened))")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Image(systemName: "chevron.right").foregroundStyle(.tertiary)

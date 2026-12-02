@@ -181,6 +181,11 @@ struct OrdersView: View {
                                 Text("\(StoreMode.named(order.store).profile.shortName) · \(order.date.formatted(date: .abbreviated, time: .shortened)) · \(order.itemCount) artículos")
                                     .font(.subheadline)
                                     .foregroundStyle(.secondary)
+                                if order.isWaitingForConnection {
+                                    Label("Esperando conexión", systemImage: "wifi.slash")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(.orange)
+                                }
                             }
                         }
                     }

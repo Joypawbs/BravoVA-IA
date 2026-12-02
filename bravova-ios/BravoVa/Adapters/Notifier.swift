@@ -19,15 +19,16 @@ enum Notifier {
 
     /// Programa "preparando", "en camino" y "entregado/listo" según las estimaciones del pedido.
     static func schedule(for order: Order) async {
-        guard isEnabled else { return }
+        // Sin conexión no se programa nada: se hace cuando el pedido se confirme
+        guard isEnabled, !order.isWaitingForConnection else { return }
         let center = UNUserNotificationCenter.current()
         guard (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) == true else { return }
         let track = OrderProgress(order: order)
         var items: [(Date, String, String)] = [
-            (order.date.addingTimeInterval(120), "Preparando tu pedido", "Estamos armando tu pedido \(order.id).")
+            (order.startedAt.addingTimeInterval(120), "Preparando tu pedido", "Estamos armando tu pedido \(order.id).")
         ]
         if order.mode == .delivery {
-            items.append((order.date.addingTimeInterval(OrderProgress.prepMinutes * 60), "Tu pedido va en camino",
+            items.append((order.startedAt.addingTimeInterval(OrderProgress.prepMinutes * 60), "Tu pedido va en camino",
                           "Llega cerca de las \(track.arrival.formatted(date: .omitted, time: .shortened))."))
         }
         items.append((track.arrival, order.mode == .pickup ? "Listo para recoger" : "Pedido entregado",

@@ -41,6 +41,8 @@ El icono (`AppIcon.icon`, Icon Composer) tiene 3 grupos de vidrio poco translúc
 
 ## Carrito y pedidos
 
+**Sin conexión:** un pedido hecho sin internet queda *Esperando conexión* (`Order.waiting`) y `Adapters/Connectivity.swift` (NWPathMonitor) lo confirma solo al volver la red: el seguimiento y los avisos cuentan desde ese momento (`Order.startedAt`). BravoVa no tiene servidor de pedidos, así que no se presenta como "enviado a la tienda".
+
 Mientras compras, la barra "Ver carrito" (artículos y total) queda sobre las pestañas de Inicio y Catálogo. Cada tienda tiene su propio carrito: lo de Bravo y lo de El Arca no se mezclan en un mismo pedido, y si la otra tienda tiene productos pendientes el carrito avisa y deja cambiar con un toque. Cada pedido se guarda con su tienda y su sucursal; "Volver a pedir" cambia a esa tienda primero. Los avisos y el pedido en vivo de la pantalla de bloqueo se quitan al borrar el pedido.
 
 ## Búsqueda
@@ -69,7 +71,7 @@ bravova-ios/
 │   └── Resources/Datos/  catálogo, recetas, descripciones y fotos (JSON)
 ├── BravoWidgets/         Widgets y Live Activity del pedido
 └── Shared/               Tipos compartidos con los widgets
-tools/                    Recorte de fotos (Vision) y banco de pruebas de Brav IA
+tools/                    Fotos (recorte con Vision y empaquetado en la app) y banco de pruebas de Brav IA
 docs/notas-de-version/    Notas de cada versión (release.yml publica la de la etiqueta)
 docs/                     Diseño de la app Swift e investigación previa
 .github/workflows/        Compilación con capturas, publicación y herramientas
@@ -96,4 +98,4 @@ La clave de Gemini vive solo en el secreto `GEMINI_API_KEY` del repositorio; nun
 
 ## Fotos
 
-Las 750 fotos son de estudio, generadas sin marcas y recortadas con la herramienta de Apple que separa el sujeto del fondo; se sirven como PNG transparentes desde la rama `fotos-ia`. Los datos de nutrición (Open Food Facts) usan el código de barras de la foto original del catálogo.
+Las 750 fotos son de estudio, generadas sin marcas y recortadas con la herramienta de Apple que separa el sujeto del fondo; viven como PNG transparentes en la rama `fotos-ia`. `tools/preparar_fotos.sh` (en ambos workflows, antes de XcodeGen) las baja a 512 px, las comprime con pngquant y las mete en la app, así se ven sin conexión desde el primer arranque. `ProductPhotos` busca en este orden: memoria → app → disco → internet (lo bajado queda en disco). Los datos de nutrición (Open Food Facts) usan el código de barras de la foto original del catálogo.

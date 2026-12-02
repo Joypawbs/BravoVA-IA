@@ -24,3 +24,6 @@ bench/
 local.properties
 build/
 .aistudio/
+
+# Fotos que el CI mete en la app (tools/preparar_fotos.sh)
+bravova-ios/BravoVa/Resources/Fotos/

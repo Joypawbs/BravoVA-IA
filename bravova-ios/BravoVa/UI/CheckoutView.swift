@@ -38,6 +38,19 @@ struct CheckoutView: View {
 
     private var form: some View {
         Form {
+            if !Connectivity.shared.isOnline {
+                Section {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Sin conexión").font(.subheadline.weight(.semibold))
+                            Text("Puedes confirmar igual: el pedido queda esperando y se confirma solo en cuanto vuelva internet.")
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: "wifi.slash").foregroundStyle(.orange)
+                    }
+                }
+            }
             Section("Entrega") {
                 Picker("Forma de entrega", selection: $modeRaw) {
                     ForEach(FulfillmentMode.allCases) { Label($0.title, systemImage: $0.symbol).tag($0.rawValue) }
@@ -166,7 +179,7 @@ struct CheckoutView: View {
         if !forSomeoneElse { final.recipient = ""; final.recipientPhone = "" }
         let order = app.orders.place(cart: app.cart, store: app.store, mode: mode, branch: branch,
                                      address: address, payment: PaymentOption(rawValue: paymentRaw) ?? .cash,
-                                     extras: final)
+                                     extras: final, online: Connectivity.shared.isOnline)
         Haptics.shared.play(.orderPlaced)
         Motion.run(Motion.bouncy) { placed = order }
         Task { await Notifier.schedule(for: order) }
@@ -180,13 +193,16 @@ struct OrderPlacedView: View {
     var body: some View {
         VStack(spacing: 20) {
             Spacer()
-            Image(systemName: "checkmark.circle.fill")
+            let waiting = order.isWaitingForConnection
+            Image(systemName: waiting ? "wifi.slash" : "checkmark.circle.fill")
                 .font(.system(size: 72))
-                .foregroundStyle(Brand.positive)
+                .foregroundStyle(waiting ? Color.orange : Brand.positive)
                 .symbolEffect(.bounce, options: .nonRepeating)
-            Text("Pedido \(order.id) listo")
+            Text(waiting ? "Pedido \(order.id) guardado" : "Pedido \(order.id) listo")
                 .font(.title2.bold())
-            Text("Total \(Money.rd(order.total)) · \(order.itemCount) artículos.\nLo encuentras en Cuenta › Mis pedidos.")
+            Text(waiting
+                 ? "Total \(Money.rd(order.total)) · \(order.itemCount) artículos.\nNo hay conexión: se confirma solo en cuanto vuelva internet."
+                 : "Total \(Money.rd(order.total)) · \(order.itemCount) artículos.\nLo encuentras en Cuenta › Mis pedidos.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
             Spacer()

@@ -125,7 +125,9 @@ struct ProductThumb: View {
         _image = State(initialValue: Catalog.shared.photoURL(for: product).flatMap { ProductPhotos.shared.cached($0) })
     }
 
-    private var url: URL? { dataSaver ? nil : Catalog.shared.photoURL(for: product) }
+    /// Las fotos de estudio vienen dentro de la app: se ven siempre, también sin conexión y con
+    /// ahorro de datos (que solo evita bajar las que no están incluidas)
+    private var url: URL? { Catalog.shared.photoURL(for: product) }
 
     var body: some View {
         let tint = Color(hexString: product.colorHex) ?? .gray
@@ -147,10 +149,10 @@ struct ProductThumb: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityHidden(true)
-        .task(id: url) {
+        .task(id: "\(url?.absoluteString ?? "")|\(dataSaver)") {
             guard let url else { return }
             if let hit = ProductPhotos.shared.cached(url) { image = hit; return }
-            let loaded = await ProductPhotos.shared.image(for: url)
+            let loaded = await ProductPhotos.shared.image(for: url, allowNetwork: !dataSaver)
             Motion.run(Motion.fade) {
                 image = loaded
                 failed = loaded == nil

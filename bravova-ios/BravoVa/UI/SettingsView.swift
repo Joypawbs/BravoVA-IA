@@ -25,7 +25,7 @@ struct SettingsView: View {
             Section {
                 Toggle(isOn: $dataSaver) { Label("Ahorro de datos", systemImage: "antenna.radiowaves.left.and.right.slash") }
             } footer: {
-                Text("No descarga fotos de productos; muestra un ícono del pasillo. Útil con datos móviles.")
+                Text("Las 750 fotos de estudio vienen dentro de la app y se ven sin conexión. Con el ahorro activo no se descarga ninguna otra imagen.")
             }
             Section {
                 Toggle(isOn: $haptics) { Label("Vibraciones", systemImage: "iphone.radiowaves.left.and.right") }

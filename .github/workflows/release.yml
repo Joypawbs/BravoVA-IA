@@ -46,6 +46,7 @@ jobs:
       - name: Compilar IPA sin firmar
         run: |
           set -o pipefail
+          bash ../tools/preparar_fotos.sh
           brew install xcodegen >/dev/null
           xcodegen generate
           # XcodeGen aún no marca el ícono por capas (Icon Composer) con su tipo de archivo
