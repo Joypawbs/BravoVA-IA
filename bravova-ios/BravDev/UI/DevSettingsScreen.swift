@@ -3,6 +3,7 @@ import SwiftUI
 /// Token de GitHub (solo en el llavero de este iPhone), a dónde se publica y cómo llega a BravoVa
 struct DevSettingsScreen: View {
     @Environment(DevStore.self) private var store
+    @Environment(AppLock.self) private var lock
     @Environment(\.openURL) private var openURL
     @State private var newToken = ""
     @State private var checking = false
@@ -45,6 +46,15 @@ struct DevSettingsScreen: View {
                     Text("Token de GitHub")
                 } footer: {
                     Text("Se guarda solo en el llavero de este iPhone. Sin token, BravDev muestra lo publicado pero no puede publicar.")
+                }
+
+                Section {
+                    Label("Pide Face ID o el código del iPhone al abrir y al volver a la app", systemImage: "lock.shield")
+                    Button("Bloquear ahora", systemImage: "lock") { lock.lock() }
+                } header: {
+                    Text("Seguridad")
+                } footer: {
+                    Text("Aunque alguien tenga tu iPhone desbloqueado, no puede abrir BravDev ni publicar sin tu cara o tu código.")
                 }
 
                 Section("Cómo crear el token") {

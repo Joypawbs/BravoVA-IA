@@ -19,9 +19,10 @@ BravDev cambia precios, nombres, etiquetas, productos ocultos y el aviso de Inic
 | `Adapters/RemoteContentReader.swift` | `RemoteContentPort` de BravoVa: lee `raw.githubusercontent.com` sin claves y guarda la última copia buena en disco |
 | `App/RemoteUpdates.swift` | Al arrancar espera hasta 1 s: si llega, la tienda abre con los cambios; si no, se aplica en el próximo arranque |
 | `BravDev/App/DevStore.swift` | Borrador y última revisión conocida guardados en el iPhone; publica con el `sha` del archivo (409 = otro publicó: recarga sin perder lo editado) |
-| `BravDev/Nube/TokenVault.swift` | El token de GitHub solo en el llavero (`WhenUnlockedThisDeviceOnly`), nunca en registros |
+| `BravDev/Nube/TokenVault.swift` | El token de GitHub solo en el llavero (`WhenPasscodeSetThisDeviceOnly`: se borra si el iPhone se queda sin código), nunca en registros |
+| `BravDev/Seguridad/AppLock.swift` | Candado de la app: Face ID o Touch ID con el código del iPhone de respaldo, al abrir y al volver del fondo. Sin código en el iPhone, BravDev no abre |
 
-El token es *fine-grained*, limitado a `BravoVa-datos` con **Contents: lectura y escritura**: aunque se pierda el iPhone, no puede tocar el código de la app. Lo que cambia la app (pantallas, funciones) sigue necesitando una IPA nueva, y los pedidos siguen siendo locales.
+El token es *fine-grained*, limitado a `BravoVa-datos` con **Contents: lectura y escritura**: aunque se pierda el iPhone, no puede tocar el código de la app. Desde la **4.2.1**, BravDev además se bloquea: con el iPhone desbloqueado en otras manos no se puede abrir ni publicar, y en el selector de apps solo se ve una tapa lisa. Lo que cambia la app (pantallas, funciones) sigue necesitando una IPA nueva, y los pedidos siguen siendo locales.
 
 ## Brav IA
 
@@ -86,7 +87,7 @@ bravova-ios/
 ├── BravoWidgets/         Widgets y Live Activity del pedido
 ├── Shared/               Tipos compartidos con los widgets
 ├── Nube/                 Contenido publicado desde BravDev (compartido por las dos apps)
-└── BravDev/              App de administración: App/, Nube/ (GitHub y llavero), UI/ y su icono
+└── BravDev/              App de administración: App/, Nube/ (GitHub y llavero), Seguridad/ (Face ID), UI/ y su icono
 tools/                    Fotos (recorte con Vision y empaquetado en la app) y banco de pruebas de Brav IA
 docs/notas-de-version/    Notas de cada versión (release.yml publica la de la etiqueta)
 docs/                     Diseño de la app Swift e investigación previa

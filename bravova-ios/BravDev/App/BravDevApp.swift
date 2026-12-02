@@ -5,14 +5,38 @@ import SwiftUI
 @main
 struct BravDevApp: App {
     @State private var store = DevStore()
+    @State private var lock = AppLock()
+    @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
         WindowGroup {
             DevRoot()
+                // Debajo del candado la app sigue viva (no se pierde lo que se estaba escribiendo),
+                // pero no se ve ni se puede tocar
+                .accessibilityHidden(!lock.isUnlocked)
+                .overlay { cover }
                 .environment(store)
+                .environment(lock)
                 .tint(Brand.bravoRed)
                 .fontDesign(.rounded)
                 .task { await store.reload() }
+                .onChange(of: phase, initial: true) { _, now in
+                    switch now {
+                    case .active: Task { await lock.unlockIfPending() }
+                    case .background: lock.lock()
+                    default: break
+                    }
+                }
+        }
+    }
+
+    /// Bloqueada: pantalla del candado. Abierta pero fuera de primer plano (selector de apps,
+    /// Centro de control): una tapa lisa para que no se vean precios ni el token.
+    @ViewBuilder private var cover: some View {
+        if !lock.isUnlocked {
+            LockScreen()
+        } else if phase != .active {
+            Color(.systemBackground).ignoresSafeArea()
         }
     }
 }
