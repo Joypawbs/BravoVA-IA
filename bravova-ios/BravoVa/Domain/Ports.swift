@@ -29,8 +29,15 @@ protocol AssistantPort {
                 prompt: String, imageJpeg: Data?) -> AsyncThrowingStream<String, Error>
 }
 
+/// Contenido publicado desde BravDev (precios, nombres, avisos). nil = no hay o no se pudo leer:
+/// la app sigue con lo que trae dentro y con la última copia buena.
+protocol RemoteContentPort {
+    func fetch() async -> RemoteContent?
+}
+
 /// Punto de inyección: la app usa el adaptador real; las vistas previas o pruebas pueden cambiarlo.
 enum Ports {
     static var persistence: PersistencePort = UserDefaultsStore()
     static var assistant: AssistantPort = GeminiAssistant()
+    static var remoteContent: RemoteContentPort = GitHubContentReader()
 }

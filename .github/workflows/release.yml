@@ -1,7 +1,7 @@
 name: Publicar versión
 
 # Al subir una etiqueta vX.Y.Z se compila la app Swift (bravova-ios/) y se crea el release con
-# BravoVa-vX.Y.Z-ios-sin-firmar.ipa (para instalar con AltStore o Sideloadly).
+# BravoVa-vX.Y.Z-ios-sin-firmar.ipa y BravDev-vX.Y.Z-ios-sin-firmar.ipa (AltStore o Sideloadly).
 # Las notas salen de docs/notas-de-version/vX.Y.Z.md
 
 on:
@@ -61,7 +61,7 @@ jobs:
             MARKETING_VERSION="$BASE" CURRENT_PROJECT_VERSION="$CODE" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build.log 2>&1 \
             || { grep -E "error:" build.log | sed 's|.*/bravova-ios/||' | sort -u | head -60; exit 1; }
-          APP=$(find build/device/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -1)
+          APP=build/device/Build/Products/Release-iphoneos/BravoVa.app
           LEN=$(/usr/libexec/PlistBuddy -c "Print :BravIAGeminiKey" "$APP/Info.plist" 2>/dev/null | tr -d '\n' | wc -c | tr -d ' ')
           [ "$LEN" -gt 20 ] || { echo "::error::La app no lleva la clave de Gemini"; exit 1; }
           # El catálogo empaquetado debe estar completo y ser JSON válido
@@ -76,6 +76,16 @@ jobs:
           PY
           mkdir -p Payload && cp -R "$APP" Payload/
           mkdir -p ../dist && zip -qry "../dist/BravoVa-$TAG-ios-sin-firmar.ipa" Payload
+          # BravDev (administración): misma versión, su propia IPA
+          xcodebuild -project BravoVa.xcodeproj -scheme BravDev -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/device \
+            MARKETING_VERSION="$BASE" CURRENT_PROJECT_VERSION="$CODE" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build-dev.log 2>&1 \
+            || { grep -E "error:" build-dev.log | sed 's|.*/bravova-ios/||' | sort -u | head -60; exit 1; }
+          DEV=build/device/Build/Products/Release-iphoneos/BravDev.app
+          [ -f "$DEV/catalogo.json" ] || { echo "::error::BravDev no lleva el catálogo"; exit 1; }
+          rm -rf PayloadDev && mkdir -p PayloadDev/Payload && cp -R "$DEV" PayloadDev/Payload/
+          (cd PayloadDev && zip -qry "../../dist/BravDev-$TAG-ios-sin-firmar.ipa" Payload)
       - uses: actions/upload-artifact@v4
         with:
           name: ios

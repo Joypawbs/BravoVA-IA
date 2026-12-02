@@ -1,38 +1,64 @@
 import Foundation
 
-/// Catálogo de solo lectura cargado una vez desde los JSON exportados de Kotlin.
-/// Si un archivo falta o está dañado, el catálogo queda vacío y la pantalla lo dice
-/// (nunca se inventan productos de relleno).
+/// Catálogo cargado desde los JSON que trae la app, con lo publicado desde BravDev encima
+/// (precios, nombres, etiquetas y productos ocultos). Si un archivo falta o está dañado, el
+/// catálogo queda vacío y la pantalla lo dice (nunca se inventan productos de relleno).
 final class Catalog {
     static let shared = Catalog()
 
-    let bravoProducts: [Product]
-    let arcaProducts: [Product]
+    private(set) var bravoProducts: [Product]
+    private(set) var arcaProducts: [Product]
     let bravoSections: [CatalogSection]
     let arcaSections: [CatalogSection]
     let homeBravoSections: [String]
     let bravoBranches: [String]
     let recipes: [Recipe]
     private let descriptions: [String: ProductDescription]
-    private let bySku: [String: Product]
+    private var bySku: [String: Product]
+    /// El catálogo tal como viene en la app, sin cambios de la nube
+    private let baseBravo: [Product]
+    private let baseArca: [Product]
+    /// Lo publicado que está aplicado ahora mismo
+    private(set) var content = RemoteContent.empty
+    /// Todos los SKUs de la app, ocultos incluidos (para validar lo que llega de la nube)
+    var knownSkus: Set<String> { Set((baseBravo + baseArca).map(\.sku)) }
 
     private init() {
         let file: CatalogFile? = Catalog.load("catalogo")
-        bravoProducts = file?.bravoProducts ?? []
-        arcaProducts = file?.arcaProducts ?? []
+        baseBravo = file?.bravoProducts ?? []
+        baseArca = file?.arcaProducts ?? []
+        bravoProducts = baseBravo
+        arcaProducts = baseArca
         bravoSections = file?.bravoSections ?? []
         arcaSections = file?.arcaSections ?? []
         homeBravoSections = file?.homeBravoSections ?? []
         bravoBranches = file?.bravoBranches ?? []
         recipes = Catalog.load("recetas") ?? []
         descriptions = Catalog.load("descripciones") ?? [:]
-        bySku = Dictionary((bravoProducts + arcaProducts).map { ($0.sku, $0) }, uniquingKeysWith: { a, _ in a })
+        bySku = Dictionary((baseBravo + baseArca).map { ($0.sku, $0) }, uniquingKeysWith: { a, _ in a })
         // Fotos corregidas (fotos.json: sku → url o null). Si falla, se queda el catálogo tal cual.
         let overrides: [String: String?] = Catalog.load("fotos") ?? [:]
         photoOverrides = overrides
-        let withPhoto = (bravoProducts + arcaProducts).filter { Catalog.photoURL(for: $0, overrides: overrides) != nil }.count
+        let withPhoto = (baseBravo + baseArca).filter { Catalog.photoURL(for: $0, overrides: overrides) != nil }.count
         // Control del CI: el catálogo completo debe cargar (ver ios-swift.yml y release.yml)
-        print("CATALOGO bravo=\(bravoProducts.count) arca=\(arcaProducts.count) conFoto=\(withPhoto)")
+        print("CATALOGO bravo=\(baseBravo.count) arca=\(baseArca.count) conFoto=\(withPhoto)")
+        // Lo último publicado que ya se había descargado (funciona sin conexión)
+        if let cached = RemoteContentCache.load() { apply(cached) }
+    }
+
+    /// Aplica lo publicado desde BravDev sobre el catálogo de la app. Se llama antes de que se
+    /// pinte la tienda (al arrancar), así las listas y la búsqueda nacen ya con los cambios.
+    @discardableResult
+    func apply(_ published: RemoteContent) -> Bool {
+        guard let valid = published.validated(knownSkus: knownSkus) else { return false }
+        content = valid
+        let patch = { (p: Product) in p.patched(valid.products[p.sku]) }
+        let visible = { (p: Product) in valid.products[p.sku]?.hidden != true }
+        bravoProducts = baseBravo.map(patch).filter(visible)
+        arcaProducts = baseArca.map(patch).filter(visible)
+        // Los ocultos siguen aquí: los pedidos y listas viejas los encuentran
+        bySku = Dictionary((baseBravo + baseArca).map { ($0.sku, patch($0)) }, uniquingKeysWith: { a, _ in a })
+        return true
     }
 
     private let photoOverrides: [String: String?]

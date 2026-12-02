@@ -94,6 +94,8 @@ final class AppState {
     var braviaPrompt: String?
     /// Pedido cuyo seguimiento se muestra en hoja (desde un enlace o la Live Activity)
     var trackingOrder: Order?
+    /// Aviso publicado desde BravDev para Inicio (ver RemoteUpdates)
+    var notice: RemoteContent.Notice?
 
     /// Pedido más reciente que sigue en curso (para "Tu pedido va en camino")
     var activeOrder: Order? { orders.orders.first { OrderProgress(order: $0).isActive } }

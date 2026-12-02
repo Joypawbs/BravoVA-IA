@@ -17,6 +17,8 @@ struct BravoVaApp: App {
                     // Primero se pinta el esqueleto; luego se lee el catálogo (750 productos)
                     await Task.yield()
                     _ = Catalog.shared
+                    // Lo publicado desde BravDev: hasta 1 s de espera; si tarda, entra en el próximo arranque
+                    await RemoteUpdates.refresh(app, waitingAtMost: 1)
                     Motion.run(Motion.smooth) { ready = true }
                 }
                 .environment(app)

@@ -127,6 +127,44 @@ struct ActiveOrderCard: View {
 }
 
 /// Aviso de "bajó de precio" para los productos con alerta (precio real del catálogo).
+/// Aviso de la tienda publicado desde BravDev (horarios, ofertas, cierres). Se puede cerrar;
+/// vuelve a salir solo si el aviso cambia.
+struct NoticeCard: View {
+    @Environment(AppState.self) private var app
+    @AppStorage("aviso.cerrado") private var dismissed = ""
+
+    var body: some View {
+        if let notice = app.notice, notice.active, key(notice) != dismissed {
+            HStack(alignment: .top, spacing: Space.m) {
+                Image(systemName: "megaphone.fill")
+                    .font(.title3)
+                    .foregroundStyle(app.store.accent)
+                    .symbolEffect(.bounce, options: .nonRepeating)
+                VStack(alignment: .leading, spacing: 4) {
+                    if !notice.title.isEmpty { Text(notice.title).font(.headline) }
+                    if !notice.message.isEmpty {
+                        Text(notice.message).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
+                Spacer(minLength: 0)
+                Button {
+                    Motion.run(Motion.snappy) { dismissed = key(notice) }
+                } label: {
+                    Image(systemName: "xmark").font(.footnote.weight(.bold)).foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Cerrar aviso")
+            }
+            .padding(Space.m + 2)
+            .surface(Radius.card, tint: app.store.accent)
+            .padding(.horizontal)
+            .transition(.move(edge: .top).combined(with: .opacity))
+        }
+    }
+
+    private func key(_ n: RemoteContent.Notice) -> String { n.title + "|" + n.message }
+}
+
 struct PriceDropCard: View {
     @Environment(AppState.self) private var app
 
