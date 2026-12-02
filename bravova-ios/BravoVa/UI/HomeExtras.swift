@@ -4,25 +4,31 @@ import SwiftUI
 /// cinco productos del catálogo que rotan. Se muestran con su precio real: no se inventan
 /// descuentos ni precios tachados.
 enum DailyPicks {
-    private static let bravoThemes = [
-        "Domingo familiar y de embutidos", "Lunes de frutas y vegetales", "Martes de carnes y mariscos",
-        "Miércoles de despensa y bebidas", "Jueves de lácteos y panadería", "Viernes de limpieza y hogar",
-        "Sábado de hogar y cuidado personal"
-    ]
-    private static let arcaThemes = [
-        "Domingo de snacks y premios", "Lunes de aves y exóticos", "Martes de alimentos secos",
-        "Miércoles de húmedos y snacks", "Jueves de salud veterinaria", "Viernes de arena e higiene",
-        "Sábado de mascotas y hogar"
-    ]
-    private static let bravoCategories: [Set<String>] = [
-        ["Embutidos", "Panes y galletas", "Snacks y dulces"], ["Frutas y vegetales"],
-        ["Carne res y cerdo", "Pescadería y mariscos"], ["Alimentación general", "Aceite y vinagres", "Agua y refrescos"],
-        ["Lácteos y huevos", "Panes y galletas"], ["Hogar y limpieza"], ["Hogar y limpieza", "Cuidado personal", "Bebés"]
-    ]
-    private static let arcaCategories: [Set<String>] = [
-        ["Alimentos Húmedos y Snacks", "Juguetes y Confort"], ["Aves, Peces y Exóticos"], ["Alimentos Secos"],
-        ["Alimentos Húmedos y Snacks"], ["Salud y Cuidado Veterinario", "Farmacia y Suplementos"],
-        ["Hogar y Arena Sanitaria"], ["Hogar y Arena Sanitaria", "Accesorios y Paseo", "Juguetes y Confort"]
+    /// Tema del día y sus pasillos (de domingo a sábado)
+    private struct Day {
+        let theme: String
+        let categories: Set<String>
+    }
+
+    private static let week: [StoreMode: [Day]] = [
+        .bravo: [
+            Day(theme: "Domingo familiar y de embutidos", categories: ["Embutidos", "Panes y galletas", "Snacks y dulces"]),
+            Day(theme: "Lunes de frutas y vegetales", categories: ["Frutas y vegetales"]),
+            Day(theme: "Martes de carnes y mariscos", categories: ["Carne res y cerdo", "Pescadería y mariscos"]),
+            Day(theme: "Miércoles de despensa y bebidas", categories: ["Alimentación general", "Aceite y vinagres", "Agua y refrescos"]),
+            Day(theme: "Jueves de lácteos y panadería", categories: ["Lácteos y huevos", "Panes y galletas"]),
+            Day(theme: "Viernes de limpieza y hogar", categories: ["Hogar y limpieza"]),
+            Day(theme: "Sábado de hogar y cuidado personal", categories: ["Hogar y limpieza", "Cuidado personal", "Bebés"]),
+        ],
+        .arca: [
+            Day(theme: "Domingo de snacks y premios", categories: ["Alimentos Húmedos y Snacks", "Juguetes y Confort"]),
+            Day(theme: "Lunes de aves y exóticos", categories: ["Aves, Peces y Exóticos"]),
+            Day(theme: "Martes de alimentos secos", categories: ["Alimentos Secos"]),
+            Day(theme: "Miércoles de húmedos y snacks", categories: ["Alimentos Húmedos y Snacks"]),
+            Day(theme: "Jueves de salud veterinaria", categories: ["Salud y Cuidado Veterinario", "Farmacia y Suplementos"]),
+            Day(theme: "Viernes de arena e higiene", categories: ["Hogar y Arena Sanitaria"]),
+            Day(theme: "Sábado de mascotas y hogar", categories: ["Hogar y Arena Sanitaria", "Accesorios y Paseo", "Juguetes y Confort"]),
+        ],
     ]
     static let dayNames = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"]
 
@@ -30,16 +36,15 @@ enum DailyPicks {
         let cal = Calendar(identifier: .gregorian)
         let dayOfYear = (cal.ordinality(of: .day, in: .year, for: now) ?? 1) + offset
         let weekday = ((cal.component(.weekday, from: now) - 1 + offset) % 7 + 7) % 7
-        let arca = store == .arca
+        guard let day = week[store]?[weekday] else { return ("", "", []) }
         let pool = Catalog.shared.products(for: store)
-        let allowed = (arca ? arcaCategories : bravoCategories)[weekday]
-        var dayPool = pool.filter { allowed.contains($0.category) }
+        var dayPool = pool.filter { day.categories.contains($0.category) }
         if dayPool.isEmpty { dayPool = pool }
         guard !dayPool.isEmpty else { return ("", "", []) }
         let base = (dayOfYear * 3) % dayPool.count
         let items = (0..<min(5, dayPool.count)).map { dayPool[(base + $0) % dayPool.count] }
         let title = offset == 0 ? "Hoy \(dayNames[weekday].lowercased())" : dayNames[weekday]
-        return (title, (arca ? arcaThemes : bravoThemes)[weekday], items)
+        return (title, day.theme, items)
     }
 }
 
@@ -50,17 +55,8 @@ struct DailyPicksSection: View {
     var body: some View {
         let day = DailyPicks.picks(store: app.store, offset: offset)
         if !day.items.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .firstTextBaseline) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Lo del día · \(day.title)")
-                            .font(.title3.bold())
-                            .contentTransition(.opacity)
-                        Text(day.theme)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
+            VStack(alignment: .leading, spacing: Space.m) {
+                SectionHeader(title: "Lo del día · \(day.title)", subtitle: day.theme) {
                     HStack(spacing: 4) {
                         Button { change(-1) } label: { Image(systemName: "chevron.left") }
                             .disabled(offset == 0)
@@ -73,25 +69,21 @@ struct DailyPicksSection: View {
                     .buttonBorderShape(.circle)
                     .controlSize(.small)
                 }
-                .padding(.horizontal)
-                ScrollView(.horizontal) {
-                    LazyHStack(spacing: 12) {
-                        ForEach(day.items) { ProductCard(product: $0) }
-                    }
-                    .scrollTargetLayout()
-                    .padding(.horizontal)
-                }
-                .scrollIndicators(.hidden)
-                .scrollTargetBehavior(.viewAligned)
-                // El vidrio del botón "+" sobresale de su marco: sin esto se ve cortado abajo
-                .scrollClipDisabled()
+                Carousel(items: day.items) { ProductCard(product: $0) }
+                    // Cada día entra deslizándose desde el lado hacia el que se avanza
+                    .id(offset)
+                    .transition(.asymmetric(insertion: .move(edge: forward ? .trailing : .leading).combined(with: .opacity),
+                                            removal: .opacity))
             }
             .haptic(.selection, trigger: offset)
         }
     }
 
+    @State private var forward = true
+
     private func change(_ d: Int) {
-        withAnimation(.smooth) { offset = min(max(offset + d, 0), 6) }
+        forward = d > 0
+        Motion.run(Motion.smooth) { offset = min(max(offset + d, 0), 6) }
     }
 }
 
@@ -115,22 +107,64 @@ struct ActiveOrderCard: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(stage == .onTheWay ? "Tu pedido va en camino" : track.title(stage)).font(.headline)
                             ProgressView(value: track.progress(at: ctx.date)).tint(app.store.accent)
-                            Text("\(order.id) · cerca de las \(track.arrival.formatted(date: .omitted, time: .shortened))")
+                            Text(stage == .waiting
+                                 ? "\(order.id) · se confirma al volver internet"
+                                 : "\(order.id) · cerca de las \(track.arrival.formatted(date: .omitted, time: .shortened))")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Image(systemName: "chevron.right").foregroundStyle(.tertiary)
                     }
-                    .padding(14)
-                    .background(.background.secondary, in: .rect(cornerRadius: 18, style: .continuous))
+                    .padding(Space.m + 2)
+                    .surface(Radius.card, tint: app.store.accent)
                 }
-                .buttonStyle(.plain)
+                .pressable()
                 .padding(.horizontal)
+                // Cada vez que el pedido avanza de etapa se siente un doble toque
+                .onChange(of: stage) { Haptics.shared.play(.stageChange) }
             }
         }
     }
 }
 
 /// Aviso de "bajó de precio" para los productos con alerta (precio real del catálogo).
+/// Aviso de la tienda publicado desde BravDev (horarios, ofertas, cierres). Se puede cerrar;
+/// vuelve a salir solo si el aviso cambia.
+struct NoticeCard: View {
+    @Environment(AppState.self) private var app
+    @AppStorage("aviso.cerrado") private var dismissed = ""
+
+    var body: some View {
+        if let notice = app.notice, notice.active, key(notice) != dismissed {
+            HStack(alignment: .top, spacing: Space.m) {
+                Image(systemName: "megaphone.fill")
+                    .font(.title3)
+                    .foregroundStyle(app.store.accent)
+                    .symbolEffect(.bounce, options: .nonRepeating)
+                VStack(alignment: .leading, spacing: 4) {
+                    if !notice.title.isEmpty { Text(notice.title).font(.headline) }
+                    if !notice.message.isEmpty {
+                        Text(notice.message).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
+                Spacer(minLength: 0)
+                Button {
+                    Motion.run(Motion.snappy) { dismissed = key(notice) }
+                } label: {
+                    Image(systemName: "xmark").font(.footnote.weight(.bold)).foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Cerrar aviso")
+            }
+            .padding(Space.m + 2)
+            .surface(Radius.card, tint: app.store.accent)
+            .padding(.horizontal)
+            .transition(.move(edge: .top).combined(with: .opacity))
+        }
+    }
+
+    private func key(_ n: RemoteContent.Notice) -> String { n.title + "|" + n.message }
+}
+
 struct PriceDropCard: View {
     @Environment(AppState.self) private var app
 
@@ -158,8 +192,8 @@ struct PriceDropCard: View {
                 Button("Entendido") { drops.forEach { app.priceAlerts.acknowledge($0.0) } }
                     .font(.subheadline.weight(.semibold))
             }
-            .padding(14)
-            .background(.green.opacity(0.08), in: .rect(cornerRadius: 18, style: .continuous))
+            .padding(Space.m + 2)
+            .surface(Radius.card, tint: .green)
             .padding(.horizontal)
         }
     }
@@ -186,16 +220,18 @@ struct RepeatOrderCard: View {
                 Spacer(minLength: 0)
                 Button(done ? "Listo" : "Repetir") {
                     app.reorder(order)
-                    withAnimation { done = true }
+                    Haptics.shared.play(.bulkAdd)
+                    Motion.run(Motion.bouncy) { done = true }
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.small)
                 .disabled(done)
             }
-            .padding(14)
-            .background(.background.secondary, in: .rect(cornerRadius: 18, style: .continuous))
+            .padding(Space.m + 2)
+            .surface(Radius.card)
             .padding(.horizontal)
-            .haptic(.success, trigger: done)
+            // Otra tienda, otro "último pedido"
+            .onChange(of: app.store) { done = false }
         }
     }
 }
@@ -208,84 +244,49 @@ struct ProductRail: View {
 
     var body: some View {
         if !items.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.title3.bold())
-                    Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
-                }
-                .padding(.horizontal)
-                ScrollView(.horizontal) {
-                    LazyHStack(spacing: 12) {
-                        ForEach(items) { ProductCard(product: $0) }
-                    }
-                    .scrollTargetLayout()
-                    .padding(.horizontal)
-                }
-                .scrollIndicators(.hidden)
-                .scrollTargetBehavior(.viewAligned)
-                // El vidrio del botón "+" sobresale de su marco: sin esto se ve cortado abajo
-                .scrollClipDisabled()
+            VStack(alignment: .leading, spacing: Space.m) {
+                SectionHeader(title, subtitle: subtitle)
+                Carousel(items: items) { ProductCard(product: $0) }
             }
         }
     }
 }
 
-/// Combos de temporada de la 3.1: se arman buscando palabras en el catálogo real.
+/// Combos de temporada de la 3.1 con productos elegidos uno a uno del catálogo real.
+/// (Antes se buscaban por palabras y salían cosas como chips en vez de plátano verde,
+/// o un jabón "de leche de coco" en las habichuelas con dulce.)
 struct SeasonalCombo: Identifiable {
     let id: String
     let title: String
     let subtitle: String
-    let keywords: [String]
+    let skus: [String]
 
     static let all = [
         SeasonalCombo(id: "sancocho", title: "Todo para el sancocho", subtitle: "Carnes, víveres y sazón",
-                      keywords: ["pollo", "cerdo", "yuca", "platano", "auyama", "mazorca", "sazon", "cilantr"]),
+                      skus: ["BRV-075", "BRV-324", "BRV-085", "BRV-381", "BRV-083", "BRV-087", "BRV-062", "BRV-175"]),
         SeasonalCombo(id: "habichuelas_dulce", title: "Habichuelas con dulce", subtitle: "Para Semana Santa",
-                      keywords: ["habichuela", "leche evaporada", "leche de coco", "batata", "azucar", "canela", "galleta"]),
-        SeasonalCombo(id: "nochebuena", title: "La cena de Nochebuena", subtitle: "Pernil, telera y ensalada rusa",
-                      keywords: ["cerdo", "pernil", "pan", "papa", "zanahoria", "mayonesa", "uva", "manzana"]),
+                      skus: ["BRV-055", "BRV-099", "BRV-361", "BRV-165", "BRV-060", "BRV-246", "BRV-013"]),
+        SeasonalCombo(id: "nochebuena", title: "La cena de Nochebuena", subtitle: "Cerdo, telera y ensalada rusa",
+                      skus: ["BRV-319", "BRV-433", "BRV-192", "BRV-191", "BRV-119", "BRV-185", "BRV-184", "BRV-073"]),
         SeasonalCombo(id: "desayuno", title: "Mangú completo", subtitle: "Los tres golpes",
-                      keywords: ["platano", "salami", "queso", "huevo", "cebolla"])
+                      skus: ["BRV-083", "BRV-001", "BRV-093", "BRV-096", "BRV-089"]),
     ]
 
-    /// Un producto distinto por palabra clave (como resolveCombo en la 3.1).
-    func resolve(in catalog: [Product]) -> [Product] {
-        var used = Set<String>()
-        return keywords.compactMap { k in
-            guard let p = catalog.first(where: { !used.contains($0.sku) && $0.name.folded.contains(k) }) else { return nil }
-            used.insert(p.sku)
-            return p
-        }
-    }
+    /// Los productos que siguen en el catálogo (si alguno sale del catálogo, el combo se achica)
+    var products: [Product] { skus.compactMap { Catalog.shared.product(sku: $0) } }
 }
 
 struct SeasonalCombosSection: View {
     @Environment(AppState.self) private var app
-    @State private var added: String?
+    @State private var added: Set<String> = []
 
     var body: some View {
-        let catalog = Catalog.shared.products(for: app.store)
-        let combos = SeasonalCombo.all.map { ($0, $0.resolve(in: catalog)) }.filter { $0.1.count >= 3 }
+        let combos = SeasonalCombo.all.map { ($0, $0.products) }.filter { $0.1.count >= 3 }
         if !combos.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Combos de temporada").font(.title3.bold())
-                    Text("Todo lo que necesitas con un toque").font(.subheadline).foregroundStyle(.secondary)
-                }
-                .padding(.horizontal)
-                ScrollView(.horizontal) {
-                    LazyHStack(spacing: 12) {
-                        ForEach(combos, id: \.0.id) { combo, items in card(combo, items) }
-                    }
-                    .scrollTargetLayout()
-                    .padding(.horizontal)
-                }
-                .scrollIndicators(.hidden)
-                .scrollTargetBehavior(.viewAligned)
-                // El vidrio del botón "+" sobresale de su marco: sin esto se ve cortado abajo
-                .scrollClipDisabled()
+            VStack(alignment: .leading, spacing: Space.m) {
+                SectionHeader("Combos de temporada", subtitle: "Todo lo que necesitas con un toque")
+                Carousel(items: combos.map(ResolvedCombo.init)) { card($0.combo, $0.items) }
             }
-            .haptic(.success, trigger: added)
         }
     }
 
@@ -309,17 +310,28 @@ struct SeasonalCombosSection: View {
                     .font(.subheadline.bold())
                     .monospacedDigit()
                 Spacer()
-                Button(added == combo.id ? "Agregado" : "Agregar todo") {
+                Button(added.contains(combo.id) ? "Agregado" : "Agregar todo") {
                     items.forEach { app.cart.change($0.sku, by: 1) }
-                    withAnimation { added = combo.id }
+                    Haptics.shared.play(.bulkAdd)
+                    Motion.run(Motion.bouncy) { _ = added.insert(combo.id) }
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.small)
+                // Una vez por combo: tocar de nuevo no duplica el carrito
+                .disabled(added.contains(combo.id))
             }
         }
-        .padding(14)
+        .padding(Space.l)
         .frame(width: 250, alignment: .leading)
-        .background(.background.secondary, in: .rect(cornerRadius: 18, style: .continuous))
+        .surface(Radius.panel)
         .accessibilityElement(children: .contain)
     }
+}
+
+/// Combo con sus productos ya resueltos (para el carrusel)
+private struct ResolvedCombo: Identifiable {
+    let combo: SeasonalCombo
+    let items: [Product]
+    var id: String { combo.id }
+    init(_ pair: (SeasonalCombo, [Product])) { (combo, items) = pair }
 }

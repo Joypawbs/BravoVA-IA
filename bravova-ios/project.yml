@@ -8,8 +8,8 @@ options:
   createIntermediateGroups: true
 settings:
   base:
-    MARKETING_VERSION: "4.0.0"
-    CURRENT_PROJECT_VERSION: "40000"
+    MARKETING_VERSION: "4.2.0"
+    CURRENT_PROJECT_VERSION: "40200"
     # Modo Swift 5: la concurrencia estricta de Swift 6 no aporta nada visible aquí
     SWIFT_VERSION: "5.0"
     # La clave de Gemini NO se define aquí: Xcode toma la variable de entorno GEMINI_API_KEY
@@ -32,6 +32,8 @@ targets:
         type: file
         buildPhase: resources
       - path: Shared
+      # Contenido publicado desde BravDev (compartido con BravDev)
+      - path: Nube
     info:
       path: BravoVa/Info.plist
       properties:
@@ -112,3 +114,43 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_STYLE: Automatic
         SKIP_INSTALL: YES
+  # App para administrar BravoVa: cambia precios, nombres, etiquetas y el aviso de Inicio y los
+  # publica en el repositorio de datos (Joypawbs/BravoVa-datos). No usa Firebase.
+  BravDev:
+    type: application
+    platform: iOS
+    sources:
+      - path: BravDev
+        excludes:
+          - "AppIcon.icon/**"
+      - path: BravDev/AppIcon.icon
+        type: file
+        buildPhase: resources
+      - path: Nube
+      # Del dominio de BravoVa solo lo que no depende de nada más
+      - path: BravoVa/Domain/Models.swift
+      - path: BravoVa/Domain/Text.swift
+      - path: BravoVa/UI/Kit/Brand.swift
+      - path: BravoVa/UI/Kit/Formatting.swift
+      - path: BravoVa/Resources/Datos/catalogo.json
+        buildPhase: resources
+    info:
+      path: BravDev/Info.plist
+      properties:
+        CFBundleDisplayName: BravDev
+        CFBundleDevelopmentRegion: es
+        CFBundleLocalizations: [es]
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.aistudio.bravova.dev
+        PRODUCT_NAME: BravDev
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic

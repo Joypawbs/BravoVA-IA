@@ -5,7 +5,6 @@ enum Settings {
     static let appearance = "ajustes.apariencia"   // "system" | "light" | "dark"
     static let dataSaver = "ajustes.ahorroDatos"   // no descarga fotos
     static let haptics = "ajustes.vibraciones"     // vibraciones suaves
-    static let photoCredits = "creditos_fotos"
 }
 
 struct SettingsView: View {
@@ -26,12 +25,12 @@ struct SettingsView: View {
             Section {
                 Toggle(isOn: $dataSaver) { Label("Ahorro de datos", systemImage: "antenna.radiowaves.left.and.right.slash") }
             } footer: {
-                Text("No descarga fotos de productos; muestra un ícono del pasillo. Útil con datos móviles.")
+                Text("Las 750 fotos de estudio vienen dentro de la app y se ven sin conexión. Con el ahorro activo no se descarga ninguna otra imagen.")
             }
             Section {
                 Toggle(isOn: $haptics) { Label("Vibraciones", systemImage: "iphone.radiowaves.left.and.right") }
             } footer: {
-                Text("Vibración suave al agregar productos, cambiar de tienda o confirmar.")
+                Text("Usa el motor háptico del iPhone: cada momento se siente distinto (agregar al carrito, cambiar de tienda, confirmar el pedido, cuando Brav IA termina de responder).")
             }
         }
         .navigationTitle("Ajustes")
@@ -86,20 +85,8 @@ private struct ElevatedWindow: UIViewRepresentable {
     func updateUIView(_ uiView: Probe, context: Context) {}
 }
 
-/// Ayuda de la 3.1: horario, comprobantes fiscales, contacto y créditos de las fotos.
+/// Ayuda de la 3.1: horario, comprobantes fiscales, pedidos, fotos y contacto.
 struct HelpView: View {
-    private struct Credit: Decodable, Identifiable {
-        let sku: String
-        let url: String
-        let fuente: String
-        var id: String { sku }
-    }
-    private let credits: [Credit] = {
-        guard let u = Bundle.main.url(forResource: "creditos_fotos", withExtension: "json"),
-              let d = try? Data(contentsOf: u) else { return [] }
-        return (try? JSONDecoder().decode([Credit].self, from: d)) ?? []
-    }()
-
     var body: some View {
         List {
             Section("Horario") {
@@ -112,25 +99,11 @@ struct HelpView: View {
                 Text("BravoVa guarda tu pedido en el teléfono con los precios del catálogo; se paga al recibir o al recoger. Los precios pueden variar en tienda.")
             }
             Section("Fotos de productos") {
-                Text("Imágenes ilustrativas; el empaque puede variar. La mayoría se generaron con IA (Gemini) como producto genérico sin marca.")
+                Text("Imágenes ilustrativas; el empaque puede variar. Todas se generaron con IA (Gemini) como producto genérico sin marca.")
             }
             Section("Contacto") {
                 Link(destination: URL(string: "https://superbravo.com.do")!) {
                     Label("Supermercados Bravo", systemImage: "safari")
-                }
-            }
-            if !credits.isEmpty {
-                Section {
-                    ForEach(credits) { c in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(Catalog.shared.product(sku: c.sku)?.name ?? c.sku).font(.subheadline)
-                            Text(c.fuente).font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                } header: {
-                    Text("Créditos de fotos")
-                } footer: {
-                    Text("Algunas fotos son de otra marca o de referencia y se usan bajo licencias Creative Commons.")
                 }
             }
         }

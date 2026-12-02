@@ -4,8 +4,8 @@ name: iOS Swift (compilar y capturas)
 # archivo:línea y saca una captura de cada pestaña (artefacto "capturas-swift").
 
 on:
-  push:
-    branches: [swift-nativo]
+  # Cada PR que toque la app se compila y prueba antes de unirse a main
+  pull_request:
     paths: ["bravova-ios/**", ".github/workflows/ios-swift.yml"]
   workflow_dispatch:
     inputs:
@@ -45,6 +45,7 @@ jobs:
           python3 -c 'import json;d=json.load(open("/tmp/r.json"));e=d.get("error",{});print("motivo:",e.get("status"),"|",(e.get("message") or "ok")[:200]);[print("detalle:",x.get("reason"),x.get("metadata",{}).get("service","")) for x in e.get("details",[]) if x.get("reason")]' || true
       - name: Generar el proyecto
         run: |
+          bash ../tools/preparar_fotos.sh
           brew install xcodegen >/dev/null
           xcodegen generate
           # XcodeGen aún no marca el ícono por capas (Icon Composer) con su tipo de archivo
@@ -60,8 +61,18 @@ jobs:
           echo "== Errores =="; grep -E "error:" build.log | sed 's|.*/bravova-ios/||' | sort -u | head -120
           echo "== Avisos (código propio) =="; grep -E "warning:" build.log | grep -v SourcePackages | sed 's|.*/bravova-ios/||' | sort -u | head -40
           [ $CODE -eq 0 ] || { tail -n 30 build.log; exit 1; }
-          APP=$(find build/dd/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "*.app" | head -1)
+          APP=build/dd/Build/Products/Debug-iphonesimulator/BravoVa.app
           echo "APP=$PWD/$APP" >> "$GITHUB_ENV"
+          # BravDev (app de administración), mismo proyecto
+          xcodebuild -project BravoVa.xcodeproj -scheme BravDev -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO build > build-dev.log 2>&1
+          DEV=$?
+          echo "== Errores BravDev =="; grep -E "error:" build-dev.log | sed 's|.*/bravova-ios/||' | sort -u | head -80
+          echo "== Avisos BravDev =="; grep -E "warning:" build-dev.log | grep -v SourcePackages | sed 's|.*/bravova-ios/||' | sort -u | head -30
+          [ $DEV -eq 0 ] || { tail -n 30 build-dev.log; exit 1; }
+          echo "DEVAPP=$PWD/build/dd/Build/Products/Debug-iphonesimulator/BravDev.app" >> "$GITHUB_ENV"
           # Solo el largo de la clave, nunca la clave
           LEN=$(/usr/libexec/PlistBuddy -c "Print :BravIAGeminiKey" "$APP/Info.plist" 2>/dev/null | tr -d '\n' | wc -c | tr -d ' ')
           echo "Brav IA: clave de Gemini en la app: $LEN caracteres"
@@ -119,8 +130,22 @@ jobs:
           CAT=$(grep -o "CATALOGO .*" ../ia.log | head -1); echo "$CAT"
           B=$(echo "$CAT" | sed -n 's/.*bravo=\([0-9]*\).*/\1/p'); A=$(echo "$CAT" | sed -n 's/.*arca=\([0-9]*\).*/\1/p')
           [ "${B:-0}" -ge 500 ] && [ "${A:-0}" -ge 250 ] || { echo "::error::El catálogo no cargó completo ($CAT)"; exit 1; }
+          grep -o "NUBE .*" ../ia.log | head -1 || echo "NUBE sin_linea"
+          # BravDev: cada pestaña y la ficha de un producto, sin token (solo lectura)
+          xcrun simctl install "$UDID" "$DEVAPP"
+          xcrun simctl launch "$UDID" com.aistudio.bravova.dev -tab productos >/dev/null; sleep 10
+          for TAB in productos aviso publicar ajustes; do
+            xcrun simctl terminate "$UDID" com.aistudio.bravova.dev 2>/dev/null || true
+            xcrun simctl launch "$UDID" com.aistudio.bravova.dev -tab "$TAB" >/dev/null
+            sleep 8
+            xcrun simctl io "$UDID" screenshot "../capturas/bravdev_$TAB.png"
+          done
+          xcrun simctl terminate "$UDID" com.aistudio.bravova.dev 2>/dev/null || true
+          xcrun simctl launch "$UDID" com.aistudio.bravova.dev -tab productos -sku BRV-001 >/dev/null
+          sleep 8
+          xcrun simctl io "$UDID" screenshot "../capturas/bravdev_ficha.png"
           # Cierres inesperados durante las capturas
-          ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i bravova && echo "::warning::La app se cerró (ver .ips)" || echo "Sin cierres"
+          ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -iE "bravova|bravdev" && echo "::warning::Una app se cerró (ver .ips)" || echo "Sin cierres"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

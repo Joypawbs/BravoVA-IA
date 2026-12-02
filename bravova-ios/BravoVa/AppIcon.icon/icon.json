@@ -14,6 +14,25 @@
   ],
   "groups": [
     {
+      "name": "Destellos",
+      "layers": [
+        {
+          "image-name": "4_destellos.svg",
+          "name": "destellos",
+          "glass": true
+        }
+      ],
+      "specular": true,
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.45
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.05
+      }
+    },
+    {
       "name": "Logotipo b",
       "layers": [
         {
@@ -25,11 +44,11 @@
       "specular": true,
       "shadow": {
         "kind": "neutral",
-        "opacity": 0.5
+        "opacity": 0.65
       },
       "translucency": {
         "enabled": true,
-        "value": 0.3
+        "value": 0.1
       }
     },
     {
@@ -44,22 +63,16 @@
           "image-name": "3_hoja.svg",
           "name": "hoja",
           "glass": true
-        },
-        {
-          "image-name": "4_destellos.svg",
-          "name": "destellos",
-          "glass": true,
-          "opacity": 0.9
         }
       ],
       "specular": true,
       "shadow": {
         "kind": "layer-color",
-        "opacity": 0.5
+        "opacity": 0.6
       },
       "translucency": {
         "enabled": true,
-        "value": 0.2
+        "value": 0.08
       }
     }
   ],

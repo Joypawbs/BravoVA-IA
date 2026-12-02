@@ -11,18 +11,31 @@ enum StoreMode: String, CaseIterable, Identifiable {
     /// Todo lo que distingue a una tienda, en un solo lugar (sin ternarios repartidos)
     struct Profile {
         let title: String
+        let shortName: String
         let subtitle: String
         let logo: String
+        /// Tamaño del logo en la barra (el de 3.1)
+        let logoSize: CGSize
         let accent: Color
         let skuPrefix: String
+        let searchPrompt: String
+        let braviaTitle: String
+        let braviaPitch: String
     }
 
     private static let profiles: [StoreMode: Profile] = [
-        .bravo: Profile(title: "Supermercados Bravo", subtitle: "Los expertos en vender barato",
-                        logo: "logo_bravo", accent: Brand.bravoRed, skuPrefix: "BRV"),
-        .arca: Profile(title: "El Arca Petshop", subtitle: "Nutrición y cuidado de mascotas",
-                       logo: "logo_arca", accent: Brand.arcaTeal, skuPrefix: "ARC"),
+        .bravo: Profile(title: "Supermercados Bravo", shortName: "Bravo", subtitle: "Los expertos en vender barato",
+                        logo: "logo_bravo", logoSize: CGSize(width: 118, height: 31), accent: Brand.bravoRed,
+                        skuPrefix: "BRV", searchPrompt: "Buscar productos o marcas",
+                        braviaTitle: "Compra con Brav IA", braviaPitch: "Pídele recetas o una compra con tu presupuesto."),
+        .arca: Profile(title: "El Arca Petshop", shortName: "El Arca", subtitle: "Nutrición y cuidado de mascotas",
+                       logo: "logo_arca", logoSize: CGSize(width: 80, height: 34), accent: Brand.arcaTeal,
+                       skuPrefix: "ARC", searchPrompt: "Buscar productos o mascotas",
+                       braviaTitle: "Asesoría con Brav IA", braviaPitch: "Pregunta por alimento y cuidado de tu mascota."),
     ]
+
+    /// Tienda guardada como texto en pedidos y conversaciones ("bravo"/"arca")
+    static func named(_ raw: String) -> StoreMode { StoreMode(rawValue: raw) ?? .bravo }
 
     var profile: Profile { Self.profiles[self]! }
     var id: String { rawValue }
@@ -60,7 +73,17 @@ final class AppState {
     let priceAlerts = PriceAlerts()
     /// Ficha de producto abierta (hoja), desde cualquier pestaña
     var selectedProduct: Product? {
-        didSet { if let p = selectedProduct { rememberViewed(p.sku) } }
+        didSet {
+            if let p = selectedProduct { rememberViewed(p.sku) } else { zoomSource = nil }
+        }
+    }
+    /// Tarjeta desde la que se abrió la ficha (para el zoom de ida y vuelta)
+    var zoomSource: String?
+
+    /// Abre la ficha creciendo desde la tarjeta tocada
+    func open(_ product: Product, from source: String) {
+        zoomSource = source
+        selectedProduct = product
     }
     /// Productos vistos hace poco (más reciente primero), guardados en el teléfono
     private(set) var recentSkus: [String] = UserDefaults.standard.stringArray(forKey: "recientes") ?? []
@@ -71,6 +94,8 @@ final class AppState {
     var braviaPrompt: String?
     /// Pedido cuyo seguimiento se muestra en hoja (desde un enlace o la Live Activity)
     var trackingOrder: Order?
+    /// Aviso publicado desde BravDev para Inicio (ver RemoteUpdates)
+    var notice: RemoteContent.Notice?
 
     /// Pedido más reciente que sigue en curso (para "Tu pedido va en camino")
     var activeOrder: Order? { orders.orders.first { OrderProgress(order: $0).isActive } }
@@ -112,9 +137,11 @@ final class AppState {
     /// Último pedido de la tienda activa, para "¿Repetimos tu última compra?"
     var lastOrder: Order? { orders.orders.first { $0.store == store.rawValue } }
 
-    /// Pone en el carrito las líneas del pedido que sigan en el catálogo. Devuelve cuántas.
+    /// Pone en el carrito las líneas del pedido que sigan en el catálogo y cambia a la tienda del
+    /// pedido (su carrito es el que se ve). Devuelve cuántas líneas se pusieron.
     @discardableResult
     func reorder(_ order: Order) -> Int {
+        store = StoreMode.named(order.store)
         var added = 0
         for line in order.lines where Catalog.shared.product(sku: line.sku) != nil {
             cart.change(line.sku, by: line.qty)

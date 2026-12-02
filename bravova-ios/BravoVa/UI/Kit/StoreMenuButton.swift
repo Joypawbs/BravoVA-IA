@@ -17,7 +17,7 @@ struct StoreMenuButton: View {
     var body: some View {
         @Bindable var app = app
         Menu {
-            Picker("Cambiar de tienda", selection: $app.store.animation(.smooth)) {
+            Picker("Cambiar de tienda", selection: $app.store.animation(Motion.smooth)) {
                 ForEach(StoreMode.allCases) { mode in
                     Label {
                         Text(mode.title)
@@ -34,12 +34,11 @@ struct StoreMenuButton: View {
                 .resizable()
                 .scaledToFit()
                 // Mismo tamaño que en la 3.1 (Bravo 118×31, El Arca 80×34)
-                .frame(width: app.store == .bravo ? 118 : 80, height: app.store == .bravo ? 31 : 34)
+                .frame(width: app.store.profile.logoSize.width, height: app.store.profile.logoSize.height)
                 .contentTransition(.opacity)
         }
         // 5 toques seguidos al logo: huevo de pascua de las huellitas
         .simultaneousGesture(TapGesture().onEnded { Easter.shared.logoTapped() })
-        .haptic(.selection, trigger: app.store)
         .accessibilityLabel("Tienda actual: \(app.store.title). Cambiar de tienda")
     }
 }

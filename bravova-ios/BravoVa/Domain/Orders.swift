@@ -54,6 +54,14 @@ struct Order: Codable, Identifiable, Hashable {
     var extras: OrderExtras?
     /// Calificación de la entrega (1–5), si el cliente la dio
     var rating: Int?
+    /// Hecho sin conexión: espera a que vuelva internet para confirmarse (opcionales para leer
+    /// los pedidos guardados antes de la 4.1)
+    var waiting: Bool?
+    var confirmedAt: Date?
+
+    var isWaitingForConnection: Bool { waiting == true }
+    /// Desde cuándo corre el seguimiento: al confirmarse, no al guardarse sin conexión
+    var startedAt: Date { confirmedAt ?? date }
 
     var subtotal: Int { lines.reduce(0) { $0 + $1.unitPrice * $1.qty } }
     var total: Int { subtotal + (extras?.tip ?? 0) }
@@ -77,16 +85,31 @@ final class OrderHistory {
 
     @discardableResult
     func place(cart: Cart, store: StoreMode, mode: FulfillmentMode, branch: String,
-               address: String, payment: PaymentOption, extras: OrderExtras? = nil) -> Order {
-        let lines = cart.lines.map {
+               address: String, payment: PaymentOption, extras: OrderExtras? = nil, online: Bool = true) -> Order {
+        let lines = cart.lines(store).map {
             OrderLine(sku: $0.product.sku, name: $0.product.name, qty: $0.qty, unitPrice: $0.product.price)
         }
-        let number = String(Int(Date().timeIntervalSince1970) % 1_000_000)
-        let order = Order(id: "BV-\(number)", date: .now, store: store.rawValue, mode: mode,
+        // Número corto y único entre los pedidos guardados (se usa para borrar, calificar y seguir)
+        var number = Int(Date().timeIntervalSince1970) % 1_000_000
+        while orders.contains(where: { $0.id == "BV-\(number)" }) { number = (number + 1) % 1_000_000 }
+        var order = Order(id: "BV-\(number)", date: .now, store: store.rawValue, mode: mode,
                           branch: branch, address: address, payment: payment, lines: lines, extras: extras)
+        order.waiting = !online
+        order.confirmedAt = online ? .now : nil
         orders.insert(order, at: 0)
-        cart.clear()
+        cart.clear(store)
         return order
+    }
+
+    /// Volvió la conexión: confirma los pedidos que esperaban y los devuelve (para avisos y vibración)
+    @discardableResult
+    func confirmWaiting(now: Date = .now) -> [Order] {
+        let ids = orders.indices.filter { orders[$0].isWaitingForConnection }
+        for i in ids {
+            orders[i].waiting = false
+            orders[i].confirmedAt = now
+        }
+        return ids.map { orders[$0] }
     }
 
     func remove(_ order: Order) { orders.removeAll { $0.id == order.id } }

@@ -7,7 +7,21 @@
 
 App de compras para **Supermercados Bravo** y **El Arca Petshop** (República Dominicana): catálogo de 750 productos con fotos de estudio, carrito, listas, pedidos con seguimiento en vivo, tarjeta **Bravísima** y el asistente **Brav IA**.
 
-Desde la **4.0** la app es **100 % Swift / SwiftUI** (iOS 26, Liquid Glass) y cada versión publica solo la **IPA**.
+Desde la **4.0** la app es **100 % Swift / SwiftUI** (iOS 26, Liquid Glass). Desde la **4.2** cada versión publica dos IPA: **BravoVa** y **BravDev**, la app para administrarla.
+
+## BravDev y la nube
+
+BravDev cambia precios, nombres, etiquetas, productos ocultos y el aviso de Inicio, y los publica como un único `contenido.json` en el repositorio de datos **`Joypawbs/BravoVa-datos`** (separado del código, a propósito). BravoVa lo lee de la CDN pública de GitHub y lo aplica sin reinstalar.
+
+| Pieza | Qué hace |
+|---|---|
+| `Nube/RemoteContent.swift` | El formato publicado (con `revision`) y su validación: SKUs del catálogo, precio > 0, textos con tope. Lo comparten las dos apps |
+| `Adapters/RemoteContentReader.swift` | `RemoteContentPort` de BravoVa: lee `raw.githubusercontent.com` sin claves y guarda la última copia buena en disco |
+| `App/RemoteUpdates.swift` | Al arrancar espera hasta 1 s: si llega, la tienda abre con los cambios; si no, se aplica en el próximo arranque |
+| `BravDev/App/DevStore.swift` | Borrador y última revisión conocida guardados en el iPhone; publica con el `sha` del archivo (409 = otro publicó: recarga sin perder lo editado) |
+| `BravDev/Nube/TokenVault.swift` | El token de GitHub solo en el llavero (`WhenUnlockedThisDeviceOnly`), nunca en registros |
+
+El token es *fine-grained*, limitado a `BravoVa-datos` con **Contents: lectura y escritura**: aunque se pierda el iPhone, no puede tocar el código de la app. Lo que cambia la app (pantallas, funciones) sigue necesitando una IPA nueva, y los pedidos siguen siendo locales.
 
 ## Brav IA
 
@@ -20,7 +34,34 @@ El asistente responde con Gemini y nunca inventa datos: el modelo solo elige pro
 | Responde en ~1 s y se ve mientras escribe | Prefijo estable (caché implícita de Gemini), esquema con `respuesta` primero |
 | No se queda colgada | 10 s sin datos = siguiente modelo; reintento tras 503; tope de salida |
 
+| Recetas para otra cantidad de personas ("sancocho para 6") | La app escala solo el número inicial de cada cantidad: ¼ ½ ¾, unidades enteras cuando la original lo era y plural/singular correcto |
+
 `tools/bravia_bench.py` (workflow *Brav IA (banco de pruebas)*) mide velocidad y relevancia con preguntas reales antes de cada cambio.
+
+## Identidad y diseño
+
+Los colores de marca no cambian (`UI/Kit/Brand.swift`); todo lo demás sale de `UI/Kit/Theme.swift`, así cada pantalla se ve y se mueve igual.
+
+| Pieza | Qué es |
+|---|---|
+| `Motion` | Tres muelles: `snappy` (carrito y botones), `smooth` (navegar, cambiar de tienda), `bouncy` (logros). Con *Reducir movimiento* todo pasa a fundidos |
+| `Radius` / `Space` | 3 radios de esquina (14 · 20 · 26) y espacios en múltiplos de 4 |
+| `surface()` · `pressable()` | Tarjeta con relieve y botón que se hunde al tocarlo |
+| `Carousel` · `SectionHeader` | El carrusel y el encabezado de sección de toda la app |
+| Zoom (`ProductZoom.swift`) | La ficha del producto crece desde la tarjeta tocada (iOS 26) |
+| `Adapters/Haptics.swift` | Core Haptics: un patrón propio por momento (carrito, pedido, tienda, Brav IA…), respetando *Ajustes › Vibraciones* |
+
+El icono (`AppIcon.icon`, Icon Composer) tiene 3 grupos de vidrio poco translúcidos para que los bordes salgan nítidos: la "b" del carrito, las ruedas y la hoja, y tres destellos blancos. El de BravDev (`BravDev/AppIcon.icon`, vista previa en `docs/iconos/bravdev.png`) es un plano técnico en rojo con la "b" en dos piezas planas (asta y bucle): el vidrio lo pone iOS.
+
+## Carrito y pedidos
+
+**Sin conexión:** un pedido hecho sin internet queda *Esperando conexión* (`Order.waiting`) y `Adapters/Connectivity.swift` (NWPathMonitor) lo confirma solo al volver la red: el seguimiento y los avisos cuentan desde ese momento (`Order.startedAt`). BravoVa no tiene servidor de pedidos, así que no se presenta como "enviado a la tienda".
+
+Mientras compras, la barra "Ver carrito" (artículos y total) queda sobre las pestañas de Inicio y Catálogo. Cada tienda tiene su propio carrito: lo de Bravo y lo de El Arca no se mezclan en un mismo pedido, y si la otra tienda tiene productos pendientes el carrito avisa y deja cambiar con un toque. Cada pedido se guarda con su tienda y su sucursal; "Volver a pedir" cambia a esa tienda primero. Los avisos y el pedido en vivo de la pantalla de bloqueo se quitan al borrar el pedido.
+
+## Búsqueda
+
+Sin tildes ni mayúsculas y por todas las palabras ("arroz 5 lb", "leche evaporada"): el catálogo guarda un índice normalizado que se calcula una sola vez, así escribir no recalcula 750 nombres en cada tecla. Primero lo que empieza con lo buscado; se puede filtrar por pasillo y ordenar por precio.
 
 ## Arquitectura
 
@@ -43,24 +84,34 @@ bravova-ios/
 │   ├── UI/               Pantallas (UI/Kit: componentes y marca)
 │   └── Resources/Datos/  catálogo, recetas, descripciones y fotos (JSON)
 ├── BravoWidgets/         Widgets y Live Activity del pedido
-└── Shared/               Tipos compartidos con los widgets
-tools/                    Recorte de fotos (Vision) y banco de pruebas de Brav IA
+├── Shared/               Tipos compartidos con los widgets
+├── Nube/                 Contenido publicado desde BravDev (compartido por las dos apps)
+└── BravDev/              App de administración: App/, Nube/ (GitHub y llavero), UI/ y su icono
+tools/                    Fotos (recorte con Vision y empaquetado en la app) y banco de pruebas de Brav IA
+docs/notas-de-version/    Notas de cada versión (release.yml publica la de la etiqueta)
+docs/                     Diseño de la app Swift e investigación previa
 .github/workflows/        Compilación con capturas, publicación y herramientas
+legacy/                   Código anterior solo como referencia (no se compila)
 ```
+
+| En `legacy/` | Qué era |
+|---|---|
+| `android-kmp/` | App Kotlin Multiplatform (Android) hasta la 3.x |
+| `web/` | Réplica web |
+| `scripts/`, `github-scripts/`, `fotos-busqueda/` | Herramientas de fotos y catálogo de la 3.x |
+| `workflows/` | Workflows de Android y web que ya no corren |
 
 ## Compilar y publicar
 
 | Workflow | Para qué |
 |---|---|
-| `ios-swift.yml` | Compila en el simulador, saca capturas de cada pantalla y comprueba que Brav IA responde con Gemini y que el catálogo carga completo |
-| `release.yml` | Al subir una etiqueta `vX.Y.Z`: compila y publica `BravoVa-vX.Y.Z-ios-sin-firmar.ipa` (instalar con AltStore o Sideloadly). Android solo si se lanza a mano con `android: true` |
-| `recortar-fotos.yml` | Quita el fondo de las fotos de estudio con Vision (rama `fotos-ia`) |
-| `bravia-bench.yml` | Banco de pruebas de Brav IA |
+| `ios-swift.yml` | En cada PR o a mano: compila BravoVa y BravDev en el simulador, saca capturas de cada pantalla de las dos y comprueba que Brav IA responde con Gemini y que el catálogo carga completo |
+| `release.yml` | Al subir una etiqueta `vX.Y.Z`: compila y publica `BravoVa-vX.Y.Z-ios-sin-firmar.ipa` y `BravDev-vX.Y.Z-ios-sin-firmar.ipa` (instalar con AltStore o Sideloadly), con las notas de `docs/notas-de-version/vX.Y.Z.md` |
+| `recortar-fotos.yml` | A mano: quita el fondo de las fotos de estudio con Vision (rama `fotos-ia`) |
+| `bravia-bench.yml` | Banco de pruebas de Brav IA: a mano y en PRs que tocan el motor o el banco |
 
 La clave de Gemini vive solo en el secreto `GEMINI_API_KEY` del repositorio; nunca en el código.
 
 ## Fotos
 
-Las 750 fotos son de estudio, generadas sin marcas y recortadas con la herramienta de Apple que separa el sujeto del fondo; se sirven como PNG transparentes desde la rama `fotos-ia`.
-
-> El proyecto Kotlin Multiplatform anterior (`bravova/`) queda solo como referencia de Android.
+Las 750 fotos son de estudio, generadas sin marcas y recortadas con la herramienta de Apple que separa el sujeto del fondo; viven como PNG transparentes en la rama `fotos-ia`. `tools/preparar_fotos.sh` (en ambos workflows, antes de XcodeGen) las baja a 512 px, las comprime con pngquant y las mete en la app, así se ven sin conexión desde el primer arranque. `ProductPhotos` busca en este orden: memoria → app → disco → internet (lo bajado queda en disco). Los datos de nutrición (Open Food Facts) usan el código de barras de la foto original del catálogo.

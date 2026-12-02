@@ -1,23 +1,29 @@
-*.iml
+# macOS / Xcode
+.DS_Store
+xcuserdata/
+*.xcuserstate
+DerivedData/
+bravova-ios/BravoVa.xcodeproj/
+bravova-ios/build/
+bravova-ios/Payload/
+dist/
+capturas/
+
+# Python (herramientas)
+__pycache__/
+bench/
+
+# Secretos: nunca en el repo
+.env
+*.jks
+*.keystore
+
+# legacy/android-kmp (Gradle), por si se vuelve a compilar
 .gradle
 .kotlin
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
 local.properties
-.env
-debug.keystore
-*-debug.log
-__pycache__/
-
-# Archivos que AI Studio crea al sincronizar (bocetos, capturas)
+build/
 .aistudio/
+
+# Fotos que el CI mete en la app (tools/preparar_fotos.sh)
+bravova-ios/BravoVa/Resources/Fotos/

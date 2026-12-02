@@ -15,7 +15,6 @@ struct Product: Codable, Identifiable, Hashable {
     let imageUrl: String?
 
     var id: String { sku }
-    var isArca: Bool { sku.hasPrefix("ARC") }
 }
 
 struct CatalogSection: Codable, Identifiable, Hashable {
@@ -59,6 +58,8 @@ struct Recipe: Codable, Identifiable, Hashable {
     let ingredients: [RecipeIngredient]
     let steps: [String]
     let serveWith: String?
+    /// Porciones de la receta original cuando se ajustó a otro número de personas (ver RecipeScaling)
+    var originalServings: Int? = nil
 
     var totalMinutes: Int { prepMinutes + cookMinutes }
 }

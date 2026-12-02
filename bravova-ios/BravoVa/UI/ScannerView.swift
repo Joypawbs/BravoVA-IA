@@ -78,7 +78,7 @@ struct ScannerView: View {
     static func lookUp(_ code: String) async -> Lookup {
         guard let url = URL(string: "https://world.openfoodfacts.org/api/v2/product/\(code).json?fields=product_name,product_name_es,brands") else { return .failed }
         var request = URLRequest(url: url, timeoutInterval: 12)
-        request.setValue("BravoVa-iOS/3.2", forHTTPHeaderField: "User-Agent")
+        request.setValue("BravoVa-iOS/4.0", forHTTPHeaderField: "User-Agent")
         do {
             let (data, _) = try await URLSession.shared.data(for: request)
             guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { return .failed }

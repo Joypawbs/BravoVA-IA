@@ -56,7 +56,7 @@ struct BravisimaView: View {
             .controlSize(.large)
         }
         .padding(20)
-        .background(.background.secondary, in: .rect(cornerRadius: 24))
+        .surface(Radius.panel)
     }
 
     private var membershipCard: some View {
@@ -78,9 +78,18 @@ struct BravisimaView: View {
                 .accessibilityLabel("Número de membresía \(cardNumber)")
         }
         .foregroundStyle(.white)
-        .padding(20)
+        .padding(Space.xl)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Brand.bravoRedDark, in: .rect(cornerRadius: 24))
+        // Tarjeta de membresía con relieve: degradado de la marca, brillo diagonal y sombra
+        .background {
+            RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
+                .fill(LinearGradient(colors: [Brand.bravoRed, Brand.bravoRedDark], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .overlay {
+                    RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
+                        .fill(LinearGradient(colors: [.white.opacity(0.25), .clear], startPoint: .topLeading, endPoint: .center))
+                }
+                .shadow(color: Brand.bravoRedDark.opacity(0.4), radius: 18, y: 8)
+        }
     }
 
     private var barcodePanel: some View {
@@ -112,7 +121,7 @@ struct BravisimaView: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.background.secondary, in: .rect(cornerRadius: 24))
+        .surface(Radius.panel)
     }
 
     private var rulesPanel: some View {
@@ -128,7 +137,7 @@ struct BravisimaView: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.background.secondary, in: .rect(cornerRadius: 24))
+        .surface(Radius.panel)
     }
 
     private func rule(_ symbol: String, _ text: String) -> some View {

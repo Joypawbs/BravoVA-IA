@@ -178,7 +178,7 @@ struct DeliveryLiveActivity: Widget {
             DeliveryLockScreenView(context: context)
                 .activityBackgroundTint(liveBackground)
                 .activitySystemActionForegroundColor(.white)
-                .widgetURL(URL(string: "bravova://pedido"))
+                .widgetURL(URL(string: "bravova://pedido/\(context.attributes.orderId)"))
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -219,7 +219,7 @@ struct DeliveryLiveActivity: Widget {
                 Image(systemName: "scooter").foregroundStyle(bravoRed)
             }
             .keylineTint(bravoRed)
-            .widgetURL(URL(string: "bravova://pedido"))
+            .widgetURL(URL(string: "bravova://pedido/\(context.attributes.orderId)"))
         }
     }
 }

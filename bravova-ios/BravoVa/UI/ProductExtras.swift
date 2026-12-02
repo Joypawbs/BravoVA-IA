@@ -16,7 +16,7 @@ struct PhotoZoomView: View {
                     .onChanged { scale = min(max(base * $0.magnification, 1), 4) }
                     .onEnded { _ in base = scale })
                 .onTapGesture(count: 2) {
-                    withAnimation(.smooth) { scale = scale > 1 ? 1 : 2.5; base = scale }
+                    Motion.run(Motion.smooth) { scale = scale > 1 ? 1 : 2.5; base = scale }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding()
@@ -49,7 +49,7 @@ struct CheaperOption: View {
                     Image(systemName: "chevron.right").foregroundStyle(.tertiary)
                 }
                 .padding(12)
-                .background(.green.opacity(0.08), in: .rect(cornerRadius: 14, style: .continuous))
+                .surface(Radius.small, tint: .green)
             }
             .buttonStyle(.plain)
         }
@@ -103,15 +103,16 @@ struct NutritionCard: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 .padding(14)
-                .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
+                .surface(Radius.small)
             }
         }
         .task(id: product.sku) { await load() }
     }
 
+    /// Código de barras de la foto ORIGINAL del catálogo (Open Food Facts): la foto que se ve
+    /// ahora es de estudio y no lleva código.
     private var barcode: String? {
-        guard let url = Catalog.shared.photoURL(for: product)?.absoluteString,
-              url.contains("openfoodfacts.org"),
+        guard let url = product.imageUrl, url.contains("openfoodfacts.org"),
               let r = url.range(of: "/products/[0-9/]+/", options: .regularExpression) else { return nil }
         let code = url[r].dropFirst("/products/".count).filter(\.isNumber)
         return code.count >= 8 ? String(code) : nil
@@ -124,7 +125,9 @@ struct NutritionCard: View {
             struct P: Decodable { let nutriments: [String: AnyNumber]?; let nutriscore_grade: String? }
             let product: P?
         }
-        guard let (data, _) = try? await URLSession.shared.data(from: url),
+        var request = URLRequest(url: url, timeoutInterval: 12)
+        request.setValue("BravoVa-iOS/4.0", forHTTPHeaderField: "User-Agent")
+        guard let (data, _) = try? await URLSession.shared.data(for: request),
               let r = try? JSONDecoder().decode(R.self, from: data),
               let n = r.product?.nutriments else { return }
         let rows: [(String, String, String)] = [

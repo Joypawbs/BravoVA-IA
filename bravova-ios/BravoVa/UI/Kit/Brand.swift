@@ -16,4 +16,11 @@ extension Color {
                   blue: Double(hex & 0xFF) / 255,
                   opacity: opacity)
     }
+
+    /// "#E1251B" o "E1251B" (colores de producto del catálogo)
+    init?(hexString: String) {
+        let s = hexString.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
+        guard s.count == 6, let v = UInt32(s, radix: 16) else { return nil }
+        self.init(hex: v)
+    }
 }

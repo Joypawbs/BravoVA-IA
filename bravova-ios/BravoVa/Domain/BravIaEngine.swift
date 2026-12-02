@@ -364,7 +364,9 @@ enum BravIaEngine {
         if let recipe, text.isBlank { text = "Aquí tienes la receta verificada de **\(recipe.name)**." }
         if let q = reply.question { text = text.isBlank ? sanitize(q) : text + "\n\n" + sanitize(q) }
         let total = totalOf(items, lookup: lookup)
-        return GroundedReply(text: text, items: items, recipe: recipe, suggestion: reply.suggestion, total: total,
+        // La compra usa la receta base × lotes enteros; la tarjeta muestra las cantidades para esas personas
+        let shown = people.flatMap { p in recipe?.scaled(to: p) } ?? recipe
+        return GroundedReply(text: text, items: items, recipe: shown, suggestion: reply.suggestion, total: total,
                              budgetExceededBy: budget.flatMap { b in total > b ? total - b : nil },
                              recipeMultiplier: multiplier)
     }
@@ -419,10 +421,6 @@ enum BravIaEngine {
     static func recipe(id: String?) -> Recipe? {
         guard let id else { return nil }
         return recipes.first { $0.id == id }
-    }
-
-    static func recipesUsing(sku: String) -> [Recipe] {
-        recipes.filter { r in r.ingredients.contains { $0.skus.contains(sku) } }
     }
 
     static func similarRecipes(_ query: String, max: Int = 3) -> [Recipe] {
@@ -560,8 +558,4 @@ func rx(_ pattern: String) -> Rx {
     let r = Rx(re: try! NSRegularExpression(pattern: pattern, options: [.caseInsensitive, .anchorsMatchLines]))
     rxCache[pattern] = r
     return r
-}
-
-extension String {
-    var isBlank: Bool { trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 }

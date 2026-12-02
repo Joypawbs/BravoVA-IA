@@ -5,14 +5,15 @@ import ActivityKit
 /// Etapas del pedido. BravoVa no recibe la ubicación del repartidor, así que la etapa se
 /// estima con la hora del pedido y el tiempo de la ruta de Apple Maps (y se dice así).
 struct OrderProgress {
-    enum Stage: Int, CaseIterable { case received, preparing, onTheWay, done }
+    enum Stage: Int, CaseIterable { case waiting, received, preparing, onTheWay, done }
 
     let order: Order
     var travelMinutes: Int = 20
     static let prepMinutes = 25.0
 
     func stage(at now: Date = .now) -> Stage {
-        let m = now.timeIntervalSince(order.date) / 60
+        if order.isWaitingForConnection { return .waiting }
+        let m = now.timeIntervalSince(order.startedAt) / 60
         if m < 2 { return .received }
         if m < Self.prepMinutes { return .preparing }
         if order.mode == .pickup { return .done }
@@ -20,16 +21,18 @@ struct OrderProgress {
     }
 
     func progress(at now: Date = .now) -> Double {
+        guard !order.isWaitingForConnection else { return 0 }
         let total = Self.prepMinutes + (order.mode == .pickup ? 0 : Double(travelMinutes))
-        return min(max(now.timeIntervalSince(order.date) / 60 / total, 0), 1)
+        return min(max(now.timeIntervalSince(order.startedAt) / 60 / total, 0), 1)
     }
 
     var arrival: Date {
-        order.date.addingTimeInterval((Self.prepMinutes + (order.mode == .pickup ? 0 : Double(travelMinutes))) * 60)
+        order.startedAt.addingTimeInterval((Self.prepMinutes + (order.mode == .pickup ? 0 : Double(travelMinutes))) * 60)
     }
 
     func title(_ s: Stage) -> String {
         switch s {
+        case .waiting: "Esperando conexión"
         case .received: "Pedido recibido"
         case .preparing: "Preparando tu pedido"
         case .onTheWay: "En camino"
@@ -39,6 +42,7 @@ struct OrderProgress {
 
     func symbol(_ s: Stage) -> String {
         switch s {
+        case .waiting: "wifi.slash"
         case .received: "checkmark.seal"
         case .preparing: "basket"
         case .onTheWay: "scooter"
@@ -46,8 +50,14 @@ struct OrderProgress {
         }
     }
 
-    var stages: [Stage] { order.mode == .pickup ? [.received, .preparing, .done] : Stage.allCases }
-    var isActive: Bool { stage() != .done && Date.now.timeIntervalSince(order.date) < 6 * 3600 }
+    var stages: [Stage] {
+        let base: [Stage] = order.mode == .pickup ? [.received, .preparing, .done] : [.received, .preparing, .onTheWay, .done]
+        return order.isWaitingForConnection ? [.waiting] + base : base
+    }
+    /// En curso: esperando conexión (sin límite) o confirmado hace menos de 6 horas
+    var isActive: Bool {
+        order.isWaitingForConnection || (stage() != .done && Date.now.timeIntervalSince(order.startedAt) < 6 * 3600)
+    }
 }
 
 struct TrackingView: View {
@@ -60,7 +70,9 @@ struct TrackingView: View {
     @State private var travel = 20
 
     var body: some View {
-        let track = OrderProgress(order: order, travelMinutes: travel)
+        // El pedido vivo del historial: si estaba esperando conexión, aquí se ve confirmarse
+        let live = app.orders.orders.first { $0.id == order.id } ?? order
+        let track = OrderProgress(order: live, travelMinutes: travel)
         TimelineView(.periodic(from: .now, by: 30)) { ctx in
             let stage = track.stage(at: ctx.date)
             List {
@@ -84,14 +96,16 @@ struct TrackingView: View {
                                 .foregroundStyle(reached ? app.store.accent : .secondary)
                         }
                     }
-                    if stage != .done {
+                    if stage != .done && stage != .waiting {
                         LabeledContent(order.mode == .pickup ? "Listo cerca de las" : "Llega cerca de las",
                                        value: track.arrival.formatted(date: .omitted, time: .shortened))
                     }
                 } header: {
                     Text("Estado")
                 } footer: {
-                    Text("Estimado con la hora del pedido y la ruta de Apple Maps. La tienda confirma por teléfono si hay cambios.")
+                    Text(stage == .waiting
+                         ? "Lo hiciste sin conexión. Se confirma solo en cuanto vuelva internet (con BravoVa abierta) y desde ese momento empieza el seguimiento."
+                         : "Estimado con la hora del pedido y la ruta de Apple Maps. La tienda confirma por teléfono si hay cambios.")
                 }
                 Section {
                     if let origin {
@@ -112,14 +126,16 @@ struct TrackingView: View {
     }
 
     private func shareText(_ stage: String, _ arrival: Date) -> String {
-        "Mi pedido \(order.id) de \(order.store == "arca" ? "El Arca" : "Bravo"): \(stage). Llega cerca de las \(arrival.formatted(date: .omitted, time: .shortened))."
+        "Mi pedido \(order.id) de \(StoreMode.named(order.store).profile.shortName): \(stage). Llega cerca de las \(arrival.formatted(date: .omitted, time: .shortened))."
     }
 
     /// Busca la sucursal y la dirección en Apple Maps y calcula la ruta en carro.
     private func locate() async {
         let region = MKCoordinateRegion(center: .init(latitude: 18.47, longitude: -69.93),
                                         span: .init(latitudeDelta: 1.5, longitudeDelta: 1.5))
-        let branchQuery = order.store == "arca" ? "El Arca Petshop" : "Supermercados \(order.branch.isBlank ? "Bravo" : order.branch)"
+        // Sucursal elegida si la hay; si no, el nombre completo de la tienda
+        let store = StoreMode.named(order.store)
+        let branchQuery = store == .bravo && !order.branch.isBlank ? "Supermercados \(order.branch)" : store.title
         origin = await search(branchQuery, region)
         if order.mode == .delivery, !order.address.isBlank {
             destination = await search(order.address + ", República Dominicana", region)
@@ -151,7 +167,8 @@ struct TrackingView: View {
 /// Pedido en vivo en la pantalla de bloqueo y la Dynamic Island (se actualiza mientras la app corre).
 enum LiveOrder {
     static func update(order: Order, track: OrderProgress, stage: OrderProgress.Stage) {
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        // Sin confirmar todavía no hay tiempos reales que mostrar en la pantalla de bloqueo
+        guard stage != .waiting, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let eta = max(0, Int(track.arrival.timeIntervalSinceNow / 60))
         let state = BravoDeliveryAttributes.ContentState(stage: track.title(stage), etaMinutes: eta,
                                                          progress: track.progress(), arrival: track.arrival)
@@ -163,6 +180,15 @@ enum LiveOrder {
             } else if stage != .done {
                 let attrs = BravoDeliveryAttributes(orderId: order.id, branch: order.mode == .pickup ? order.branch : "Entrega a domicilio")
                 _ = try? Activity.request(attributes: attrs, content: content)
+            }
+        }
+    }
+
+    /// Quita el pedido de la pantalla de bloqueo (al borrarlo de la cuenta)
+    static func end(orderId: String) {
+        Task {
+            for activity in Activity<BravoDeliveryAttributes>.activities where activity.attributes.orderId == orderId {
+                await activity.end(nil, dismissalPolicy: .immediate)
             }
         }
     }

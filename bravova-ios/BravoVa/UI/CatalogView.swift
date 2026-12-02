@@ -17,8 +17,9 @@ struct CatalogView: View {
                     SearchContainer(query: $query) { sectionsList }
                 }
             }
+            .safeAreaInset(edge: .bottom) { CartSummaryBar() }
             .navigationTitle("Catálogo")
-            .searchable(text: $query, prompt: "Buscar productos")
+            .searchable(text: $query, prompt: app.store.profile.searchPrompt)
             .toolbar {
                 StoreLogoToolbarItem()
                 ToolbarItem(placement: .topBarTrailing) { CartToolbarButton() }
@@ -43,7 +44,7 @@ struct CatalogView: View {
     }
 
     private func count(_ section: CatalogSection) -> Int {
-        catalog.products(for: app.store).filter { $0.category == section.id }.count
+        catalog.products(in: section.id, store: app.store).count
     }
 }
 
@@ -52,7 +53,7 @@ struct SectionProductsView: View {
     @Environment(AppState.self) private var app
 
     var body: some View {
-        let items = Catalog.shared.products(for: app.store).filter { $0.category == section.id }
+        let items = Catalog.shared.products(in: section.id, store: app.store)
         Group {
             if items.isEmpty {
                 ContentUnavailableView("Sin productos", systemImage: "tray",
@@ -62,6 +63,7 @@ struct SectionProductsView: View {
                     .listStyle(.plain)
             }
         }
+        .safeAreaInset(edge: .bottom) { CartSummaryBar() }
         .navigationTitle(section.name)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -71,11 +73,13 @@ struct SectionProductsView: View {
 struct TappableProductRow: View {
     let product: Product
     @Environment(AppState.self) private var app
+    @State private var zoomID = UUID().uuidString
 
     var body: some View {
         HStack {
-            Button { app.selectedProduct = product } label: { ProductRow(product: product) }
-                .buttonStyle(.plain)
+            Button { app.open(product, from: zoomID) } label: { ProductRow(product: product) }
+                .pressable()
+                .zoomSource(zoomID)
                 .productActions(product)
             QuantityControl(sku: product.sku, compact: true)
         }
@@ -121,13 +125,15 @@ struct ProductThumb: View {
         _image = State(initialValue: Catalog.shared.photoURL(for: product).flatMap { ProductPhotos.shared.cached($0) })
     }
 
-    private var url: URL? { dataSaver ? nil : Catalog.shared.photoURL(for: product) }
+    /// Las fotos de estudio vienen dentro de la app: se ven siempre, también sin conexión y con
+    /// ahorro de datos (que solo evita bajar las que no están incluidas)
+    private var url: URL? { Catalog.shared.photoURL(for: product) }
 
     var body: some View {
         let tint = Color(hexString: product.colorHex) ?? .gray
         ZStack {
             if url == nil || failed {
-                RoundedRectangle(cornerRadius: 14, style: .continuous).fill(tint.opacity(0.10))
+                RoundedRectangle(cornerRadius: Radius.small, style: .continuous).fill(tint.opacity(0.10))
                 Image(systemName: SectionIcon.symbol(for: product.artType))
                     .font(.title2)
                     .foregroundStyle(tint)
@@ -143,11 +149,11 @@ struct ProductThumb: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityHidden(true)
-        .task(id: url) {
+        .task(id: "\(url?.absoluteString ?? "")|\(dataSaver)") {
             guard let url else { return }
             if let hit = ProductPhotos.shared.cached(url) { image = hit; return }
-            let loaded = await ProductPhotos.shared.image(for: url)
-            withAnimation(.easeOut(duration: 0.2)) {
+            let loaded = await ProductPhotos.shared.image(for: url, allowNetwork: !dataSaver)
+            Motion.run(Motion.fade) {
                 image = loaded
                 failed = loaded == nil
             }
@@ -163,64 +169,5 @@ struct SkeletonBlock: View {
         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
             .fill(.quaternary)
             .accessibilityHidden(true)
-    }
-}
-
-enum Money {
-    private static let formatter: NumberFormatter = {
-        let f = NumberFormatter()
-        f.numberStyle = .decimal
-        f.groupingSeparator = ","
-        f.maximumFractionDigits = 0
-        return f
-    }()
-
-    static func rd(_ value: Int) -> String {
-        "RD$" + (formatter.string(from: NSNumber(value: value)) ?? "\(value)")
-    }
-}
-
-enum SectionIcon {
-    static func symbol(for type: String) -> String {
-        switch type {
-        case "new_badge": return "sparkle"
-        case "oil_bottle": return "drop"
-        case "water_soda": return "waterbottle"
-        case "plate_cutlery": return "fork.knife"
-        case "baby_bottle": return "figure.and.child.holdinghands"
-        case "wine_glass": return "wineglass"
-        case "cow_meat", "salami", "salami_deli": return "flame"
-        case "fresh_produce": return "carrot"
-        case "cleaning_spray": return "bubbles.and.sparkles"
-        case "milk_cheese": return "cup.and.saucer"
-        case "bakery_bread": return "birthday.cake"
-        case "fish_seafood": return "fish"
-        case "frozen_ice": return "snowflake"
-        case "personal_care": return "hands.and.sparkles"
-        case "snacks_candy": return "popcorn"
-        case "kibble_bag", "wet_food": return "pawprint"
-        case "vet_cross", "pet_pharmacy": return "cross.case"
-        case "litter_box": return "shippingbox"
-        case "leash": return "link"
-        case "pet_toy": return "tennisball"
-        case "exotic_pets": return "bird"
-        default: return type.contains("pet") || type.contains("dog") || type.contains("cat") ? "pawprint" : "bag"
-        }
-    }
-}
-
-extension String {
-    /// Para buscar sin tildes ni mayúsculas ("lacteos" encuentra "Lácteos").
-    var folded: String {
-        folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es_DO"))
-            .trimmingCharacters(in: .whitespaces)
-    }
-}
-
-extension Color {
-    init?(hexString: String) {
-        let s = hexString.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
-        guard s.count == 6, let v = UInt32(s, radix: 16) else { return nil }
-        self.init(hex: v)
     }
 }

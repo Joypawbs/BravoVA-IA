@@ -14,12 +14,13 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             SearchContainer(query: $query) { content }
+            .safeAreaInset(edge: .bottom) { CartSummaryBar() }
             // El logo ya dice la tienda: el título solo queda para el botón "atrás" y VoiceOver
-            .navigationTitle(app.store == .bravo ? "Bravo" : "El Arca")
+            .navigationTitle(app.store.profile.shortName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(removing: .title)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
-                        prompt: app.store == .bravo ? "Buscar productos o marcas" : "Buscar productos o mascotas")
+                        prompt: app.store.profile.searchPrompt)
             .searchFocused($searchFocused)
             .onChange(of: app.focusSearch, initial: true) { _, want in
                 if want { searchFocused = true; app.focusSearch = false }
@@ -40,6 +41,7 @@ struct HomeView: View {
     private var content: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 24) {
+                NoticeCard()
                 allCategories
                 ActiveOrderCard()
                 PriceDropCard()
@@ -50,7 +52,7 @@ struct HomeView: View {
                 DailyPicksSection()
                 if app.store == .bravo { SeasonalCombosSection() }
                 ForEach(homeSections) { section in
-                    let items = catalog.products(for: app.store).filter { $0.category == section.id }
+                    let items = catalog.products(in: section.id, store: app.store)
                     if !items.isEmpty { carousel(section, items) }
                 }
                 braviaBanner
@@ -62,6 +64,7 @@ struct HomeView: View {
         // Deslizar para actualizar: vuelve a descargar las fotos y recalcula avisos y pedidos
         .refreshable {
             URLCache.shared.removeAllCachedResponses()
+            ProductPhotos.shared.clear()
             refreshID = UUID()
         }
     }
@@ -80,43 +83,34 @@ struct HomeView: View {
                     .font(.title2)
             }
             .foregroundStyle(.white)
-            .padding(.horizontal, 18)
-            .frame(height: 60)
-            .background(app.store.accent.gradient, in: .rect(cornerRadius: 18, style: .continuous))
+            .padding(.horizontal, Space.xl)
+            .frame(height: 64)
+            .background {
+                // Degradado de la tienda con un brillo diagonal suave: la pieza de marca de Inicio
+                RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                    .fill(app.store.accent.gradient)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                            .fill(LinearGradient(colors: [.white.opacity(0.22), .clear, .black.opacity(0.08)],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+                    }
+                    .shadow(color: app.store.accent.opacity(0.35), radius: 14, y: 6)
+            }
         }
-        .buttonStyle(.plain)
+        .pressable()
         .padding(.horizontal)
         .accessibilityHint("Abre la lista de pasillos")
     }
 
     private func carousel(_ section: CatalogSection, _ items: [Product]) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(section.name)
-                    .font(.title3.bold())
-                    .lineLimit(1)
-                Text("\(items.count)")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-                Spacer()
+        VStack(alignment: .leading, spacing: Space.m) {
+            SectionHeader(title: section.name, count: items.count) {
                 NavigationLink(value: section) {
                     Text("Ver todos")
                         .font(.subheadline.weight(.semibold))
                 }
             }
-            .padding(.horizontal)
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 12) {
-                    ForEach(items) { ProductCard(product: $0) }
-                }
-                .scrollTargetLayout()
-                .padding(.horizontal)
-            }
-            .scrollIndicators(.hidden)
-            .scrollTargetBehavior(.viewAligned)
-            // El vidrio del botón "+" sobresale de su marco: sin esto se ve cortado abajo
-            .scrollClipDisabled()
+            Carousel(items: items) { ProductCard(product: $0) }
         }
     }
 
@@ -131,10 +125,9 @@ struct HomeView: View {
                     .frame(width: 44, height: 44)
                     .glassEffect(.regular, in: .circle)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(app.store == .bravo ? "Compra con Brav IA" : "Asesoría con Brav IA")
+                    Text(app.store.profile.braviaTitle)
                         .font(.headline)
-                    Text(app.store == .bravo ? "Pídele recetas o una compra con tu presupuesto."
-                                             : "Pregunta por alimento y cuidado de tu mascota.")
+                    Text(app.store.profile.braviaPitch)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.leading)
@@ -143,10 +136,10 @@ struct HomeView: View {
                 Image(systemName: "chevron.right")
                     .foregroundStyle(.tertiary)
             }
-            .padding(16)
-            .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 22, style: .continuous))
+            .padding(Space.l)
+            .glassEffect(.regular.interactive(), in: .rect(cornerRadius: Radius.panel, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .pressable()
         .padding(.horizontal)
     }
 
@@ -172,10 +165,10 @@ struct CategoriesGrid: View {
                                 .lineLimit(2, reservesSpace: true)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(14)
-                        .background(.background.secondary, in: .rect(cornerRadius: 16, style: .continuous))
+                        .padding(Space.m + 2)
+                        .surface(Radius.card)
                     }
-                    .buttonStyle(.plain)
+                    .pressable()
                 }
             }
             .padding()
@@ -189,13 +182,16 @@ struct CategoriesGrid: View {
 struct ProductCard: View {
     let product: Product
     @Environment(AppState.self) private var app
+    /// Id propio de esta tarjeta para el zoom hacia la ficha
+    @State private var zoomID = UUID().uuidString
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Button { app.selectedProduct = product } label: {
+            Button { app.open(product, from: zoomID) } label: {
                 VStack(alignment: .leading, spacing: 6) {
                     ProductThumb(product: product)
                         .frame(width: 140, height: 120)
+                        .zoomSource(zoomID)
                         .overlay(alignment: .topTrailing) { FavoriteButton(sku: product.sku).padding(6) }
                     Text(product.name)
                         .font(.subheadline.weight(.semibold))
@@ -207,7 +203,7 @@ struct ProductCard: View {
                         .lineLimit(1)
                 }
             }
-            .buttonStyle(.plain)
+            .pressable()
             .productActions(product)
             HStack {
                 Text(Money.rd(product.price))
@@ -230,11 +226,17 @@ struct QuantityControl: View {
     var compact = false
     @Environment(AppState.self) private var app
 
+    /// Cambia la cantidad con su patrón háptico: firme al sumar, apagado al quitar
+    private func change(_ delta: Int) {
+        app.cart.change(sku, by: delta)
+        Haptics.shared.play(delta > 0 ? .addToCart : .removeFromCart)
+    }
+
     var body: some View {
         let qty = app.cart.quantity(sku)
         Group {
             if qty == 0 {
-                Button { app.cart.change(sku, by: 1) } label: {
+                Button { change(1) } label: {
                     Image(systemName: "plus")
                         .font(.subheadline.bold())
                         .frame(width: compact ? 30 : 40, height: compact ? 30 : 40)
@@ -244,8 +246,9 @@ struct QuantityControl: View {
                 .accessibilityLabel("Añadir al carrito")
             } else {
                 HStack(spacing: compact ? 6 : 12) {
-                    Button { app.cart.change(sku, by: -1) } label: {
+                    Button { change(-1) } label: {
                         Image(systemName: qty == 1 ? "trash" : "minus")
+                            .contentTransition(.symbolEffect(.replace))
                     }
                     .accessibilityLabel(qty == 1 ? "Quitar del carrito" : "Quitar uno")
                     Text("\(qty)")
@@ -253,7 +256,7 @@ struct QuantityControl: View {
                         .monospacedDigit()
                         .frame(minWidth: 16)
                         .contentTransition(.numericText())
-                    Button { app.cart.change(sku, by: 1) } label: { Image(systemName: "plus") }
+                    Button { change(1) } label: { Image(systemName: "plus") }
                         .accessibilityLabel("Añadir uno")
                 }
                 .font(.subheadline.weight(.semibold))
@@ -262,8 +265,7 @@ struct QuantityControl: View {
                 .glassEffect(.regular.interactive(), in: .capsule)
             }
         }
-        .animation(.smooth(duration: 0.2), value: qty)
-        .haptic(.selection, trigger: qty)
+        .motion(Motion.snappy, value: qty)
     }
 }
 
@@ -273,16 +275,21 @@ struct CartToolbarButton: View {
 
     var body: some View {
         Button { app.showCart = true } label: {
+            let count = app.cart.itemCount(app.store)
             HStack(spacing: 4) {
-                Image(systemName: "cart")
-                if app.cart.itemCount > 0 {
-                    Text("\(app.cart.itemCount)")
+                // El carrito salta cada vez que entra algo
+                Image(systemName: count > 0 ? "cart.fill" : "cart")
+                    .symbolEffect(.bounce.down, value: count)
+                    .contentTransition(.symbolEffect(.replace))
+                if count > 0 {
+                    Text("\(count)")
                         .font(.subheadline.bold())
                         .monospacedDigit()
-                        .contentTransition(.numericText())
+                        .contentTransition(.numericText(value: Double(count)))
                 }
             }
+            .motion(Motion.snappy, value: count)
         }
-        .accessibilityLabel("Carrito, \(app.cart.itemCount) artículos")
+        .accessibilityLabel("Carrito, \(app.cart.itemCount(app.store)) artículos")
     }
 }

@@ -62,16 +62,20 @@ struct FavoriteButton: View {
 
     var body: some View {
         let on = app.favorites.contains(sku)
-        Button { app.favorites.toggle(sku) } label: {
+        Button {
+            app.favorites.toggle(sku)
+            if !on { Haptics.shared.play(.favorite) }
+        } label: {
             Image(systemName: on ? "heart.fill" : "heart")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(on ? Color.red : Color.secondary)
                 .frame(width: 30, height: 30)
                 .background(.regularMaterial, in: .circle)
                 .contentTransition(.symbolEffect(.replace))
+                // Al marcarlo, el corazón late una vez
+                .symbolEffect(.bounce.up, value: on)
         }
         .buttonStyle(.plain)
-        .haptic(.impact(weight: .light), trigger: on)
         .accessibilityLabel(on ? "Quitar de favoritos" : "Agregar a favoritos")
     }
 }

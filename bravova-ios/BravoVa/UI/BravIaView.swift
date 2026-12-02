@@ -12,7 +12,6 @@ struct BravIaView: View {
     @State private var photo: Data?
     @State private var dictation = Dictation()
 
-    private let suggestions = ["¿Cómo hago un sancocho?", "Desayuno para 4 personas con 1,500 pesos", "¿Qué horario tienen?"]
 
     var body: some View {
         NavigationStack {
@@ -28,8 +27,10 @@ struct BravIaView: View {
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .onChange(of: model.messages.last?.text) {
-                    if let id = model.messages.last?.id { withAnimation { proxy.scrollTo(id, anchor: .bottom) } }
+                    if let id = model.messages.last?.id { Motion.run { proxy.scrollTo(id, anchor: .bottom) } }
                 }
+                // Brav IA terminó de escribir: un toque leve avisa sin mirar la pantalla
+                .onChange(of: model.isBusy) { _, busy in if !busy { Haptics.shared.play(.replyDone) } }
             }
             .safeAreaInset(edge: .bottom) { composer }
             .navigationTitle("Brav IA")
@@ -60,6 +61,8 @@ struct BravIaView: View {
                 }
             }
             .onChange(of: dictation.text) { _, t in if dictation.isRecording { draft = t } }
+            // Otra tienda, otro catálogo: la conversación anterior queda en el historial
+            .onChange(of: app.store) { if !model.messages.isEmpty { model.newConversation() } }
             .onChange(of: app.braviaPrompt, initial: true) { _, q in
                 // Enlace bravova://bravia?q=…
                 guard let q else { return }
@@ -77,15 +80,42 @@ struct BravIaView: View {
         }
     }
 
+    /// Ideas para empezar, por tienda (todas probadas en el banco de pruebas de Brav IA)
+    private struct Starter: Hashable {
+        let icon: String
+        let text: String
+    }
+
+    private static let starters: [StoreMode: [Starter]] = [
+        .bravo: [Starter(icon: "fork.knife", text: "¿Cómo hago un sancocho?"),
+                 Starter(icon: "cart", text: "Desayuno para 4 personas con 1,500 pesos"),
+                 Starter(icon: "leaf", text: "Algo para la gripe"),
+                 Starter(icon: "bubbles.and.sparkles", text: "Productos para limpiar el baño"),
+                 Starter(icon: "clock", text: "¿Qué horario tienen?")],
+        .arca: [Starter(icon: "pawprint", text: "Mi perrito tiene pulgas"),
+                Starter(icon: "cat", text: "¿Qué comida le doy a un gato de 2 meses?"),
+                Starter(icon: "tennisball", text: "Juguete para un perro que lo destruye todo"),
+                Starter(icon: "clock", text: "¿Qué horario tienen?")],
+    ]
+
     private var intro: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
+            Image(systemName: "sparkles")
+                .font(.system(size: 34, weight: .semibold))
+                .foregroundStyle(app.store.accent.gradient)
+                .accessibilityHidden(true)
             Text("Pregúntame por recetas, productos o tu presupuesto.")
                 .font(.title3.weight(.semibold))
-            Text("Los precios y totales salen siempre del catálogo de \(app.store.title).")
+            Text("Entiendo cómo hablas y sigo la conversación. Los precios y totales salen siempre del catálogo de \(app.store.title).")
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
-            ForEach(suggestions, id: \.self) { s in
-                Button(s) { send(s) }
-                    .buttonStyle(.glass)
+            ForEach(Self.starters[app.store] ?? [], id: \.self) { s in
+                Button { send(s.text) } label: {
+                    Label(s.text, systemImage: s.icon)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.glass)
+                .accessibilityHint("Envía esta pregunta a Brav IA")
             }
         }
     }
@@ -149,6 +179,8 @@ struct BravIaView: View {
     }
 
     private func send(_ text: String) {
+        // Mientras responde no se envía otra (y no se borra lo que el cliente está escribiendo)
+        guard !model.isBusy else { return }
         if dictation.isRecording { dictation.stop() }
         // Un huevo de pascua no se le pregunta a la IA, como en la 3.1
         if photo == nil, Easter.shared.check(text) { draft = ""; return }
@@ -166,7 +198,17 @@ private struct BudgetSheet: View {
     @Environment(AppState.self) private var app
     @State private var budget = 2000.0
     @State private var people = 4
-    @State private var kind = "la compra de la semana"
+    @State private var kind = ""
+
+    /// Tipos de compra por tienda: (texto del menú, cómo se dice en la pregunta)
+    private static let kinds: [StoreMode: [(label: String, phrase: String)]] = [
+        .bravo: [("La compra de la semana", "la compra de la semana"), ("Un desayuno", "un desayuno"),
+                 ("Una comida", "una comida"), ("Una fiesta", "una fiesta")],
+        .arca: [("El mes de mi perro", "el mes de mi perro"), ("El mes de mi gato", "el mes de mi gato")],
+    ]
+    private var options: [(label: String, phrase: String)] { Self.kinds[app.store] ?? [] }
+    /// En El Arca la compra es por mascota, no por personas
+    private var asksPeople: Bool { app.store == .bravo }
 
     var body: some View {
         NavigationStack {
@@ -174,17 +216,9 @@ private struct BudgetSheet: View {
                 Section {
                     LabeledContent("Presupuesto", value: Money.rd(Int(budget)))
                     Slider(value: $budget, in: 500...15000, step: 250)
-                    Stepper("Personas: \(people)", value: $people, in: 1...12)
+                    if asksPeople { Stepper("Personas: \(people)", value: $people, in: 1...12) }
                     Picker("Para", selection: $kind) {
-                        if app.store == .bravo {
-                            Text("La compra de la semana").tag("la compra de la semana")
-                            Text("Un desayuno").tag("un desayuno")
-                            Text("Una comida").tag("una comida")
-                            Text("Una fiesta").tag("una fiesta")
-                        } else {
-                            Text("El mes de mi perro").tag("el mes de mi perro")
-                            Text("El mes de mi gato").tag("el mes de mi gato")
-                        }
+                        ForEach(options, id: \.phrase) { Text($0.label).tag($0.phrase) }
                     }
                 }
             }
@@ -194,13 +228,14 @@ private struct BudgetSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Armar") {
-                        let who = app.store == .bravo ? " para \(people) personas" : ""
+                        let who = asksPeople ? " para \(people) personas" : ""
                         send("Arma \(kind)\(who) con \(Int(budget)) pesos")
                         dismiss()
                     }
+                    .disabled(kind.isEmpty)
                 }
             }
-            .onAppear { if app.store == .arca { kind = "el mes de mi perro" } }
+            .onAppear { if kind.isEmpty { kind = options.first?.phrase ?? "" } }
         }
     }
 }
@@ -225,7 +260,7 @@ private struct HistorySheet: View {
                             } label: {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(c.title).lineLimit(2).foregroundStyle(.primary)
-                                    Text("\(c.store == "arca" ? "El Arca" : "Bravo") · \(c.date.formatted(.relative(presentation: .named)))")
+                                    Text("\(StoreMode.named(c.store).profile.shortName) · \(c.date.formatted(.relative(presentation: .named)))")
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
                             }
@@ -292,7 +327,7 @@ private struct MessageView: View {
                     }
                     Text(message.text)
                         .padding(.horizontal, 14).padding(.vertical, 10)
-                        .background(Color.accentColor, in: .rect(cornerRadius: 20))
+                        .background(app.store.accent, in: .rect(cornerRadius: 20))
                         .foregroundStyle(.white)
                 }
             }
@@ -301,7 +336,11 @@ private struct MessageView: View {
                 if message.text.isEmpty && message.isStreaming {
                     TypingStars()
                 } else {
-                    Text(LocalizedStringKey(message.text))
+                    // Markdown de la respuesta (negritas), sin tratar el texto como clave de traducción
+                    Text((try? AttributedString(markdown: message.text,
+                                                options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
+                         ?? AttributedString(message.text))
+                        .textSelection(.enabled)
                 }
                 if let notice = message.notice {
                     Label(notice, systemImage: "exclamationmark.triangle")
@@ -355,6 +394,11 @@ private struct RecipeCard: View {
             Text(recipe.name).font(.headline)
             Text("\(recipe.servings) porciones · \(recipe.totalMinutes) min")
                 .font(.subheadline).foregroundStyle(.secondary)
+            if let original = recipe.originalServings {
+                Label("Cantidades ajustadas de \(original) a \(recipe.servings) porciones. En los pasos, ajusta el agua en la misma proporción.",
+                      systemImage: "slider.horizontal.3")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
             ForEach(Array(recipe.ingredients.enumerated()), id: \.offset) { _, ing in
                 Text("• \(ing.amount) \(ing.name)").font(.subheadline)
             }
@@ -364,7 +408,7 @@ private struct RecipeCard: View {
             }
         }
         .padding(14)
-        .background(.background.secondary, in: .rect(cornerRadius: 18))
+        .surface(Radius.card)
     }
 }
 
@@ -394,26 +438,27 @@ private struct ItemsCard: View {
             }
             // "Agregar todo", "Guardar como lista" y "Pedir por mí" (3.1)
             HStack(spacing: 8) {
-                Button(added ? "Agregado" : "Agregar todo") { addAll(); added = true }
+                Button(added ? "Agregado" : "Agregar todo") { addAll() }
                     .buttonStyle(.borderedProminent)
+                    .disabled(added)
                 Button("Pedir por mí") { addAll(); app.showCart = true }
                     .buttonStyle(.bordered)
                 Menu {
                     Button("Guardar como lista") {
                         let l = app.lists.create(listName)
-                        for item in message.items where item.qty > 0 {
-                            for _ in 0..<item.qty { app.lists.add(item.sku, to: l.id) }
-                        }
+                        for item in message.items { app.lists.add(item.sku, qty: item.qty, to: l.id) }
                         saved = true
                     }
+                    .disabled(saved)
                 } label: { Image(systemName: saved ? "checkmark" : "ellipsis.circle") }
                 .accessibilityLabel("Más acciones")
             }
             .controlSize(.small)
-            .haptic(.success, trigger: added || saved)
+            .haptic(.success, trigger: saved)
+            .onChange(of: added) { if added { Haptics.shared.play(.bulkAdd) } }
         }
         .padding(14)
-        .background(.background.secondary, in: .rect(cornerRadius: 18))
+        .surface(Radius.card)
     }
 
     @Environment(AppState.self) private var app
@@ -424,9 +469,12 @@ private struct ItemsCard: View {
         message.recipe?.name ?? "Brav IA · \(Date.now.formatted(.dateTime.day().month()))"
     }
 
+    /// Una sola vez por respuesta: "Agregar todo" y luego "Pedir por mí" no duplican el carrito
     private func addAll() {
+        guard !added else { return }
         for item in message.items where Catalog.shared.product(sku: item.sku) != nil {
             app.cart.change(item.sku, by: item.qty)
         }
+        added = true
     }
 }

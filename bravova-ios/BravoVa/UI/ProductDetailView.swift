@@ -17,6 +17,12 @@ struct ProductDetailView: View {
                         ProductThumb(product: product)
                             .frame(maxWidth: .infinity)
                             .frame(height: 240)
+                            // Escenario suave con el color del producto detrás de la foto de estudio
+                            // (se apaga antes del borde: sin rectángulo visible)
+                            .background {
+                                RadialGradient(colors: [(Color(hexString: product.colorHex) ?? app.store.accent).opacity(0.16), .clear],
+                                               center: .center, startRadius: 8, endRadius: 118)
+                            }
                             .overlay(alignment: .bottomTrailing) {
                                 Image(systemName: "arrow.up.left.and.arrow.down.right")
                                     .font(.footnote.weight(.semibold))
@@ -75,7 +81,7 @@ struct ProductDetailView: View {
                                     .foregroundStyle(.secondary)
                                     .padding(12)
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                    .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
+                                    .surface(Radius.small)
                             }
                         }
                     }
@@ -128,7 +134,10 @@ struct ProductDetailView: View {
                     .monospacedDigit()
                     .contentTransition(.numericText())
             } else {
-                Button { app.cart.change(product.sku, by: 1) } label: {
+                Button {
+                    app.cart.change(product.sku, by: 1)
+                    Haptics.shared.play(.addToCart)
+                } label: {
                     Label("Añadir al carrito", systemImage: "cart.badge.plus")
                         .frame(maxWidth: .infinity)
                 }
@@ -139,6 +148,6 @@ struct ProductDetailView: View {
         .padding(.horizontal)
         .padding(.vertical, 10)
         .background(.bar)
-        .animation(.smooth(duration: 0.2), value: qty)
+        .motion(Motion.snappy, value: qty)
     }
 }

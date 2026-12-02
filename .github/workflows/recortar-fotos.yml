@@ -2,12 +2,10 @@ name: Recortar fotos de estudio (Vision)
 
 # Quita el fondo y la sombra de las fotos de la rama fotos-ia con Vision de Apple
 # y las guarda como PNG transparentes (ia-png/<SKU>.png) en la misma rama.
+# Se lanza a mano después de subir fotos nuevas a fotos-ia/ia/<SKU>.jpg.
 
 on:
   workflow_dispatch:
-  push:
-    branches: [recorte-vision]
-    paths: ["tools/recortar_fotos.swift", ".github/workflows/recortar-fotos.yml"]
 
 permissions:
   contents: write
