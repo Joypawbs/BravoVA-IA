@@ -4,15 +4,21 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    // Firebase Auth (mismo proyecto que iOS): lee app/google-services.json
+    alias(libs.plugins.google.services)
 }
 
 // Clave de Gemini: solo de la variable de entorno GEMINI_API_KEY (secreto del CI) o de
 // local.properties, que no se sube. Nunca en el repo ni en la línea de comandos. Si el secreto
 // trae algo alrededor (comillas, "GEMINI_API_KEY=", espacios) se toma solo la parte con forma de clave.
+val local = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+
+/** Valor de la variable de entorno (CI) o de local.properties (esta PC); nunca del repo. */
+fun secret(name: String): String? = System.getenv(name)?.takeIf { it.isNotBlank() } ?: local.getProperty(name)
+
 val geminiKey: String = run {
-    val local = Properties().apply {
-        rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
-    }
     val raw = (System.getenv("GEMINI_API_KEY") ?: local.getProperty("GEMINI_API_KEY") ?: "").trim()
     Regex("AIza[0-9A-Za-z_-]{35}").find(raw)?.value ?: raw.trim('"', '\'', ' ')
 }
@@ -38,16 +44,20 @@ android {
         buildConfigField("String", "GEMINI_API_KEY", "\"$geminiKey\"")
     }
 
-    // Firma: el keystore de lanzamiento llega por variables de entorno (secretos del CI). Sin él,
-    // la versión optimizada se firma con la clave de depuración para poder instalarla.
-    val releaseKeystore = System.getenv("BRAVOVA_KEYSTORE_FILE")
+    // Firma de lanzamiento. El keystore y su contraseña llegan de los secretos del CI
+    // (BRAVOVA_KEYSTORE_FILE + BRAVOVA_KEYSTORE_PASSWORD) o de local.properties en esta PC
+    // (BRAVOVA_KEYSTORE_FILE + BRAVOVA_KEYSTORE_PASSWORD_FILE, un archivo fuera del repo).
+    // Sin keystore, la versión optimizada se firma con la clave de depuración para poder probarla.
+    val releaseKeystore = secret("BRAVOVA_KEYSTORE_FILE")?.let(::file)?.takeIf { it.exists() }
+    val releasePassword = secret("BRAVOVA_KEYSTORE_PASSWORD")
+        ?: secret("BRAVOVA_KEYSTORE_PASSWORD_FILE")?.let { file(it).takeIf { f -> f.exists() }?.readText()?.trim() }
     signingConfigs {
-        if (releaseKeystore != null) {
+        if (releaseKeystore != null && releasePassword != null) {
             create("release") {
-                storeFile = file(releaseKeystore)
-                storePassword = System.getenv("BRAVOVA_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("BRAVOVA_KEY_ALIAS") ?: "bravova"
-                keyPassword = System.getenv("BRAVOVA_KEYSTORE_PASSWORD")
+                storeFile = releaseKeystore
+                storePassword = releasePassword
+                keyAlias = secret("BRAVOVA_KEY_ALIAS") ?: "bravova"
+                keyPassword = releasePassword
             }
         }
     }
@@ -108,6 +118,12 @@ dependencies {
     implementation(libs.mlkit.barcode)
     implementation(libs.biometric)
     implementation(libs.osmdroid)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.credentials)
+    implementation(libs.credentials.play.services)
+    implementation(libs.googleid)
+    implementation(libs.kotlinx.coroutines.play.services)
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
 }

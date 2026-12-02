@@ -48,8 +48,9 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.ShoppingCart
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.aistudio.bravova.ui.kit.GlassMenu
+import com.aistudio.bravova.ui.kit.GlassMenuItem
+import com.aistudio.bravova.ui.kit.GlassMenuDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -454,22 +455,11 @@ fun StoreMenuButton() {
                     .semantics { contentDescription = "Tienda actual: ${store.title}. Cambiar de tienda" },
             )
         }
-        DropdownMenu(open, onDismissRequest = { open = false }, shape = RoundedCornerShape(Radius.small)) {
+        GlassMenu(open, { open = false }, checks = true) {
             StoreMode.entries.forEach { mode ->
-                DropdownMenuItem(
-                    text = {
-                        Column {
-                            Text(mode.title, style = Type.body, color = LocalPalette.current.label)
-                            Text(mode.subtitle, style = Type.footnote, color = LocalPalette.current.secondaryLabel)
-                        }
-                    },
-                    leadingIcon = {
-                        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-                            if (mode == app.store) Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.primary)
-                        }
-                    },
-                    trailingIcon = { Image(painterResource(mode.logo), null, modifier = Modifier.size(mode.logoSize.width * 0.5f, mode.logoSize.height * 0.5f)) },
-                    onClick = { open = false; app.switchStore(mode) },
+                GlassMenuItem(
+                    mode.title, { app.switchStore(mode) }, subtitle = mode.subtitle, checked = mode == app.store,
+                    trailing = { Image(painterResource(mode.logo), null, modifier = Modifier.size(mode.logoSize.width * 0.5f, mode.logoSize.height * 0.5f)) },
                 )
             }
         }

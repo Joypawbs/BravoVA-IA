@@ -29,11 +29,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.draw.alpha
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
+import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -160,7 +161,8 @@ fun Screen(
     val haze = rememberHazeState()
     val density = LocalDensity.current
     val inSheet = LocalInSheet.current
-    val top = if (inSheet) 0.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    // La barra de estado de Android es más baja que la de iPhone: la barra no sube de donde la pone iOS
+    val top = if (inSheet) 0.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding().coerceAtLeast(IOS_STATUS_BAR)
     val chrome = LocalBottomChrome.current
     val navBottom = if (chrome > 0.dp) chrome else WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     var barHeight by remember { mutableStateOf(0.dp) }
@@ -173,16 +175,17 @@ fun Screen(
             Box(Modifier.fillMaxSize().hazeSource(haze)) {
                 content(PaddingValues(top = top + BAR_HEIGHT + accessoryHeight, bottom = navBottom + barHeight))
             }
-            Column(Modifier.fillMaxWidth().zIndex(1f).glass(RectangleShape, haze).padding(top = top)) {
+            // Como iOS 26: sin franja; el contenido se desvanece arriba y los botones flotan en vidrio
+            Column(Modifier.fillMaxWidth().zIndex(1f).scrollEdge(haze).padding(top = top, bottom = EDGE_FADE)) {
             Row(
-                Modifier.fillMaxWidth().height(BAR_HEIGHT).padding(horizontal = 4.dp),
+                Modifier.fillMaxWidth().height(BAR_HEIGHT).padding(horizontal = Space.l),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.widthIn(min = 48.dp)) {
+                Box(Modifier.widthIn(min = 44.dp)) {
                     when {
                         leading != null -> leading()
-                        navigator?.canPop == true -> ToolbarIcon(Icons.AutoMirrored.Rounded.ArrowBackIos, "Atrás") { navigator.pop() }
-                        dismiss != null -> ToolbarIcon(Icons.Rounded.Close, "Cerrar", onClick = dismiss)
+                        navigator?.canPop == true -> GlassCircleButton(Icons.Rounded.ChevronLeft, "Atrás") { navigator.pop() }
+                        dismiss != null -> GlassCircleButton(Icons.Rounded.Close, "Cerrar", onClick = dismiss)
                     }
                 }
                 val titleAlpha by animateFloatAsState(if (showTitle) 1f else 0f, Motion.fade(), label = "title")
@@ -193,7 +196,7 @@ fun Screen(
                         modifier = Modifier.semantics { heading() },
                     )
                 }
-                Row(Modifier.widthIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
+                Box(Modifier.widthIn(min = 44.dp), contentAlignment = Alignment.CenterEnd) { ToolbarGroup(actions) }
             }
             if (accessory != null) {
                 Box(Modifier.fillMaxWidth().onSizeChanged { accessoryHeight = with(density) { it.height.toDp() } }) { accessory() }
@@ -210,6 +213,33 @@ fun Screen(
 }
 
 private val BAR_HEIGHT = 52.dp
+/** Alto de la barra de estado de un iPhone sin isla: la barra de navegación empieza ahí o más abajo */
+private val IOS_STATUS_BAR = 44.dp
+/** Lo que el desvanecido sigue por debajo de los botones */
+private val EDGE_FADE = 14.dp
+
+/**
+ * Botones de la derecha de la barra en una sola cápsula de vidrio, como un ToolbarItemGroup de
+ * iOS 26. Si la pantalla no tiene botones, no se dibuja nada.
+ */
+@Composable
+private fun ToolbarGroup(actions: @Composable RowScope.() -> Unit) {
+    var filled by remember { mutableStateOf(false) }
+    Row(
+        (if (filled) Modifier.height(44.dp).glassCapsule() else Modifier)
+            .onSizeChanged { filled = it.width > 0 },
+        verticalAlignment = Alignment.CenterVertically,
+        content = actions,
+    )
+}
+
+/** Botón redondo de vidrio (atrás, cerrar), como los de la barra de iOS 26 */
+@Composable
+fun GlassCircleButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    Box(Modifier.size(44.dp).glass(androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+        ToolbarIcon(icon, label, onClick = onClick)
+    }
+}
 
 /** Título grande al principio de una lista (Catálogo, Cuenta, Brav IA...) */
 @Composable

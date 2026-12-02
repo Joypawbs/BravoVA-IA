@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -38,7 +39,7 @@ import com.aistudio.bravova.domain.StoreMode
 import com.aistudio.bravova.ui.kit.LocalPalette
 import com.aistudio.bravova.ui.kit.Motion
 import com.aistudio.bravova.ui.kit.PickerRow
-import com.aistudio.bravova.ui.kit.ProminentButton
+import com.aistudio.bravova.ui.kit.TextAction
 import com.aistudio.bravova.ui.kit.Space
 import com.aistudio.bravova.ui.kit.Type
 import com.aistudio.bravova.ui.kit.logo
@@ -74,9 +75,15 @@ fun WelcomeScreen(onDone: () -> Unit) {
                 }
             }
         }
-        ProminentButton("Empezar", Modifier.fillMaxWidth(), onClick = onDone)
+        // Como en iOS: entrar con Google cierra la bienvenida sola; "invitado" entra sin cuenta
+        LaunchedEffect(app.auth.user?.uid) { if (app.auth.user != null) onDone() }
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            GoogleSignInButton(Modifier.fillMaxWidth())
+            TextAction("Entrar como invitado", Modifier.padding(top = 4.dp), bold = true, onClick = onDone)
+            SignInError(app.auth)
+        }
         Text(
-            "Tus pedidos, listas y conversaciones se guardan en este teléfono. Iniciar sesión con Google todavía no está disponible en Android.",
+            "Tus pedidos, listas y conversaciones se guardan en este teléfono, con o sin cuenta.",
             style = Type.footnote, color = palette.secondaryLabel,
         )
     }

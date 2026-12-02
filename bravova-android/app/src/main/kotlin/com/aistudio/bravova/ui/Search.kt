@@ -36,8 +36,8 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.SwapVert
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.aistudio.bravova.ui.kit.GlassMenu
+import com.aistudio.bravova.ui.kit.GlassMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -218,14 +218,8 @@ private fun SearchResults(query: String, padding: PaddingValues) {
                     var open by remember { mutableStateOf(false) }
                     Box {
                         TintedButton(sort.title, icon = Icons.Rounded.SwapVert, selected = false) { open = true }
-                        DropdownMenu(open, { open = false }) {
-                            SearchSort.entries.forEach { s ->
-                                DropdownMenuItem(
-                                    text = { Text(s.title) },
-                                    leadingIcon = { Box(Modifier.size(20.dp)) { if (s == sort) Icon(Icons.Rounded.Check, null, tint = accent) } },
-                                    onClick = { sort = s; open = false },
-                                )
-                            }
+                        GlassMenu(open, { open = false }, checks = true) {
+                            SearchSort.entries.forEach { s -> GlassMenuItem(s.title, { sort = s }, checked = s == sort) }
                         }
                     }
                 }

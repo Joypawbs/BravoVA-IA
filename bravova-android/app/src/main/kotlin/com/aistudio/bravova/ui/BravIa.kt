@@ -38,6 +38,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ListAlt
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -63,8 +64,9 @@ import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.ThumbDown
 import androidx.compose.material.icons.rounded.ThumbUp
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.aistudio.bravova.ui.kit.GlassMenu
+import com.aistudio.bravova.ui.kit.GlassMenuItem
+import com.aistudio.bravova.ui.kit.GlassMenuDivider
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
@@ -230,12 +232,9 @@ fun BravIaScreen() {
             ToolbarIcon(Icons.Outlined.Savings, "Compra con presupuesto") { showBudget = true }
             Box {
                 ToolbarIcon(Icons.Rounded.MoreHoriz, "Más opciones") { menu = true }
-                DropdownMenu(menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(
-                        text = { Text("Nueva conversación") }, leadingIcon = { Icon(Icons.AutoMirrored.Outlined.Chat, null) },
-                        enabled = model.messages.isNotEmpty(), onClick = { menu = false; model.newConversation() },
-                    )
-                    DropdownMenuItem(text = { Text("Historial") }, leadingIcon = { Icon(Icons.Outlined.History, null) }, onClick = { menu = false; showHistory = true })
+                GlassMenu(menu, { menu = false }, alignEnd = true) {
+                    GlassMenuItem("Nueva conversación", { model.newConversation() }, icon = Icons.AutoMirrored.Outlined.Chat, enabled = model.messages.isNotEmpty())
+                    GlassMenuItem("Historial", { showHistory = true }, icon = Icons.Outlined.History)
                 }
             }
         },
@@ -462,9 +461,8 @@ private fun ItemsCard(message: ChatMessage) {
                     if (saved) Icons.Rounded.Check else Icons.Rounded.MoreHoriz, "Más acciones", tint = accent,
                     modifier = Modifier.size(30.dp).pressable(label = "Más acciones") { menu = true },
                 )
-                DropdownMenu(menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text("Guardar como lista") }, enabled = !saved, onClick = {
-                        menu = false
+                GlassMenu(menu, { menu = false }) {
+                    GlassMenuItem("Guardar como lista", icon = Icons.AutoMirrored.Outlined.ListAlt, enabled = !saved, onClick = {
                         val name = message.recipe?.name ?: "Brav IA · ${Dates.dayMonth(System.currentTimeMillis())}"
                         val list = app.lists.create(name)
                         lines.forEach { app.lists.add(it.product.sku, it.amount, list.id) }

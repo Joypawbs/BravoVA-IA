@@ -49,8 +49,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.UnfoldMore
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -293,13 +291,10 @@ fun <T> PickerRow(
         GroupRow(title, icon = icon, value = options.firstOrNull { it.first == selected }?.second ?: placeholder, onClick = { open = true }) {
             Icon(Icons.Rounded.UnfoldMore, null, tint = LocalPalette.current.tertiaryLabel, modifier = Modifier.padding(start = 4.dp).size(18.dp))
         }
-        DropdownMenu(open, { open = false }, offset = DpOffset(Space.l, 0.dp), shape = RoundedCornerShape(Radius.small)) {
+        // Como el Picker .menu de iOS: sale a la derecha, donde está el valor, con la marca en el elegido
+        GlassMenu(open, { open = false }, alignEnd = true, checks = true) {
             options.forEach { (value, label) ->
-                DropdownMenuItem(
-                    text = { Text(label) },
-                    leadingIcon = { Box(Modifier.size(20.dp)) { if (value == selected) Icon(Icons.Rounded.Check, null, tint = accent) } },
-                    onClick = { open = false; onSelect(value) },
-                )
+                GlassMenuItem(label, { onSelect(value) }, checked = value == selected)
             }
         }
     }

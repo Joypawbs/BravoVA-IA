@@ -38,8 +38,9 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.aistudio.bravova.ui.kit.GlassMenu
+import com.aistudio.bravova.ui.kit.GlassMenuItem
+import com.aistudio.bravova.ui.kit.GlassMenuDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -108,10 +109,7 @@ fun AccountScreen() {
         LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = padding.plus(bottom = Space.l), verticalArrangement = Arrangement.spacedBy(Space.xl)) {
             item("titulo") { LargeTitle("Cuenta") }
             item("sesion") {
-                // Android todavía no trae el inicio de sesión de Firebase: se dice, sin botones que no hacen nada
-                GroupSection(header = "Sesión", footer = "Iniciar sesión con Google todavía no está disponible en Android. Tus pedidos, listas y tarjeta Bravísima se guardan en este teléfono.") {
-                    ValueRow("Cuenta", "En este teléfono")
-                }
+                AccountSessionSection()
             }
             item("compras") {
                 GroupSection(header = "Compras") {
@@ -323,12 +321,9 @@ fun ListsScreen() {
         actions = {
             androidx.compose.foundation.layout.Box {
                 ToolbarIcon(Icons.Rounded.Add, "Nueva lista") { menu = true }
-                DropdownMenu(menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text("Lista vacía") }, leadingIcon = { Icon(Icons.Rounded.Add, null) }, onClick = { menu = false; naming = false })
-                    DropdownMenuItem(
-                        text = { Text("Desde el carrito") }, leadingIcon = { Icon(Icons.Outlined.ShoppingCart, null) },
-                        enabled = app.cart.itemCount(app.store) > 0, onClick = { menu = false; naming = true },
-                    )
+                GlassMenu(menu, { menu = false }, alignEnd = true) {
+                    GlassMenuItem("Lista vacía", { naming = false }, icon = Icons.Rounded.Add)
+                    GlassMenuItem("Desde el carrito", { naming = true }, icon = Icons.Outlined.ShoppingCart, enabled = app.cart.itemCount(app.store) > 0)
                 }
             }
         },

@@ -28,11 +28,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.material3.Typography
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.aistudio.bravova.R
 import kotlin.math.PI
+import kotlin.math.exp
 import kotlin.math.pow
 
 /*
@@ -102,18 +109,56 @@ private val DarkPalette = Palette(
 
 val LocalPalette = staticCompositionLocalOf { LightPalette }
 
+/**
+ * Inter, la fuente libre más cercana a SF Pro (que Apple no permite fuera de sus equipos). Es una
+ * fuente variable: un solo archivo con todos los grosores y el eje óptico "opsz", que, igual que
+ * SF Text / SF Display, afina las letras chicas y cierra las grandes según el tamaño.
+ */
+object Inter {
+    private val weights = listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold, FontWeight.ExtraBold)
+    private val families = HashMap<Int, FontFamily>()
+
+    /** Familia con el tamaño óptico de [size] (Inter lo admite de 14 a 32). */
+    fun family(size: Float): FontFamily = families.getOrPut(size.coerceIn(14f, 32f).toInt()) {
+        val opsz = size.coerceIn(14f, 32f)
+        FontFamily(weights.map { w ->
+            Font(R.font.inter, w, variationSettings = FontVariation.Settings(FontVariation.weight(w.weight), FontVariation.Setting("opsz", opsz)))
+        })
+    }
+
+    /** Espaciado dinámico que recomienda Inter para parecerse al de SF: más abierto chico, más cerrado grande. */
+    fun tracking(size: Float) = (-0.0223f + 0.185f * exp(-0.1745f * size)).em
+
+    fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(
+        fontFamily = family(size.toFloat()), fontSize = size.sp, lineHeight = line.sp,
+        fontWeight = weight, letterSpacing = tracking(size.toFloat()),
+    )
+}
+
 /** Tipografía con la escala de iOS (Dynamic Type "Grande") */
 object Type {
-    val largeTitle = TextStyle(fontSize = 34.sp, lineHeight = 41.sp, fontWeight = FontWeight.Bold)
-    val title = TextStyle(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold)
-    val title2 = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
-    val title3 = TextStyle(fontSize = 20.sp, lineHeight = 25.sp)
-    val headline = TextStyle(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
-    val body = TextStyle(fontSize = 17.sp, lineHeight = 22.sp)
-    val callout = TextStyle(fontSize = 16.sp, lineHeight = 21.sp)
-    val subheadline = TextStyle(fontSize = 15.sp, lineHeight = 20.sp)
-    val footnote = TextStyle(fontSize = 13.sp, lineHeight = 18.sp)
-    val caption = TextStyle(fontSize = 12.sp, lineHeight = 16.sp)
+    val largeTitle = Inter.style(34, 41, FontWeight.Bold)
+    val title = Inter.style(28, 34, FontWeight.Bold)
+    val title2 = Inter.style(22, 28, FontWeight.Bold)
+    val title3 = Inter.style(20, 25)
+    val headline = Inter.style(17, 22, FontWeight.SemiBold)
+    val body = Inter.style(17, 22)
+    val callout = Inter.style(16, 21)
+    val subheadline = Inter.style(15, 20)
+    val footnote = Inter.style(13, 18)
+    val caption = Inter.style(12, 16)
+}
+
+/** Los textos sin estilo propio (Material) también van en Inter, con el tamaño óptico de cada uno. */
+private val InterTypography = Typography().run {
+    fun TextStyle.inter() = copy(fontFamily = Inter.family(fontSize.value), letterSpacing = Inter.tracking(fontSize.value))
+    copy(
+        displayLarge = displayLarge.inter(), displayMedium = displayMedium.inter(), displaySmall = displaySmall.inter(),
+        headlineLarge = headlineLarge.inter(), headlineMedium = headlineMedium.inter(), headlineSmall = headlineSmall.inter(),
+        titleLarge = titleLarge.inter(), titleMedium = titleMedium.inter(), titleSmall = titleSmall.inter(),
+        bodyLarge = Type.body, bodyMedium = bodyMedium.inter(), bodySmall = bodySmall.inter(),
+        labelLarge = labelLarge.inter(), labelMedium = labelMedium.inter(), labelSmall = labelSmall.inter(),
+    )
 }
 
 /** Tema de la app: el color de la tienda manda en los controles; los neutros, en lo demás. */
@@ -141,7 +186,7 @@ fun BravoTheme(accent: Color, appearance: String, content: @Composable () -> Uni
         )
     }
     CompositionLocalProvider(LocalPalette provides palette) {
-        MaterialTheme(colorScheme = scheme, content = content)
+        MaterialTheme(colorScheme = scheme, typography = InterTypography, content = content)
     }
 }
 

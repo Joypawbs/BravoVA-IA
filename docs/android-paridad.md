@@ -17,7 +17,7 @@ App nativa en Kotlin y Jetpack Compose (`bravova-android/`). Es el mismo diseño
 | Adapters/CurrentLocation, búsqueda de Apple Maps | adapters/Places.kt (ubicación y Geocoder) | Hecho |
 | Face ID al confirmar | adapters/DeviceAuth.kt (huella, rostro o PIN del teléfono) | Hecho |
 | Adapters/Dictation | Reconocedor de voz del sistema (no pide permiso de micrófono) | Hecho |
-| Adapters/AuthService (Google, Apple) | — | **No disponible**: la app lo dice en Cuenta y en la Bienvenida |
+| Adapters/AuthService (Google, Apple) | adapters/AuthService.kt (Google con Credential Manager + Firebase Auth), ui/SignIn.kt | Hecho (Google; Apple no) |
 | App/AppState, Router, RemoteUpdates | app/ | Hecho |
 | UI/Kit (Theme, Brand, Formatting, botones, listas agrupadas) | ui/kit/ (Theme, Glass, Controls, Navigation, Map) | Hecho |
 | UI/HomeView, HomeExtras | ui/Home.kt | Hecho |
@@ -41,7 +41,8 @@ App nativa en Kotlin y Jetpack Compose (`bravova-android/`). Es el mismo diseño
 |---|---|---|
 | Apple Maps (mapa, ruta y búsqueda) | Mapa de OpenStreetMap; búsqueda con el Geocoder del teléfono | Sin Google Maps no hace falta clave de API |
 | Ruta en carro de Apple Maps para el tiempo de llegada | Distancia en línea recta × 1.3 a 25 km/h (mínimo 5 min) | No hay servicio de rutas sin clave; la pantalla dice que es un estimado |
-| Iniciar sesión con Google o Apple | Sin inicio de sesión | Falta el archivo de Firebase de Android y la huella SHA de la firma |
+| Iniciar sesión con Google o Apple | Solo Google, con la hoja de cuentas del teléfono | «Iniciar sesión con Apple» en Android necesita configurar Apple en Firebase (Services ID y clave), que iOS no usa |
+| SF Pro (fuente del sistema) | Inter, con su eje óptico y el espaciado dinámico que imita al de SF | La licencia de SF Pro no permite usarla fuera de equipos Apple |
 | Live Activity y Dynamic Island | Notificación en curso con la barra de progreso | Es lo equivalente en Android |
 | Brillo al máximo con el código grande | Igual, con el brillo de la ventana | — |
 
@@ -50,6 +51,9 @@ App nativa en Kotlin y Jetpack Compose (`bravova-android/`). Es el mismo diseño
 | Donde iOS usa vidrio | En Android |
 |---|---|
 | Barra de pestañas | Barra inferior desenfocada sobre el contenido |
+| Barra de arriba (sin franja, el contenido se desvanece al pasar) | Desenfoque progresivo: fuerte arriba y nada abajo |
+| Botones de la barra: grupo de la derecha en una cápsula, atrás y cerrar en círculo | Cápsula y círculo desenfocados |
+| Menús (tienda, orden, listas, Brav IA, selectores) | Menú desenfocado de esquinas grandes, ícono a la derecha y marca a la izquierda, crece desde el botón |
 | Barras de abajo con la acción principal (Continuar, Confirmar, Añadir al carrito) | Barra desenfocada de borde a borde |
 | Composer y botones de Brav IA, burbujas flotantes (carrito, sumar al pedido, escáner) | Cápsula desenfocada |
 | `.glassProminent` (botón principal) | Rojo de la marca, sólido |
@@ -66,6 +70,9 @@ cd bravova-android
 ./gradlew :app:testDebugUnitTest      # pruebas del dominio (Code 128, texto y motor de Brav IA)
 ./gradlew :app:assembleDebug          # APK de prueba
 ```
+
+La firma de lanzamiento sale de los secretos `BRAVOVA_KEYSTORE_BASE64` y `BRAVOVA_KEYSTORE_PASSWORD` (CI) o de
+`local.properties` (`BRAVOVA_KEYSTORE_FILE` y `BRAVOVA_KEYSTORE_PASSWORD_FILE`, fuera del repo).
 
 La clave de Gemini se lee del secreto `GEMINI_API_KEY` o de `bravova-android/local.properties`
 (que no se sube). Sin clave, Brav IA responde con el motor local y lo dice en cada respuesta.

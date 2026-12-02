@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
@@ -48,6 +49,25 @@ fun Modifier.glass(shape: Shape = CircleShape, state: HazeState? = null, tint: C
         .clip(shape)
         .then(if (haze != null) Modifier.hazeBlur(HazeInput.Backdrop(haze), style) else Modifier)
         .border(0.75.dp, edge, shape)
+}
+
+/**
+ * Borde de desplazamiento de iOS 26 (scroll edge effect): arriba de la pantalla, lo que pasa por
+ * debajo de la barra se desenfoca de a poco, fuerte arriba y nada abajo, sin franja ni línea.
+ * Los botones flotan encima en sus propias cápsulas.
+ */
+fun Modifier.scrollEdge(state: HazeState? = null): Modifier = composed {
+    val palette = LocalPalette.current
+    val haze = state ?: LocalHaze.current
+    val base = palette.background
+    val style = HazeBlurStyle {
+        blurRadius(18.dp)
+        backgroundColor(base)
+        colorEffects(listOf(HazeColorEffect.tint(base.copy(alpha = if (palette.dark) 0.55f else 0.5f))))
+        fallbackColorEffect(HazeColorEffect.tint(base.copy(alpha = 0.9f)))
+        progressive(HazeProgressive.verticalGradient(startIntensity = 1f, endIntensity = 0f))
+    }
+    if (haze != null) hazeBlur(HazeInput.Backdrop(haze), style) else this
 }
 
 /** Cápsula desenfocada (controles flotantes) */

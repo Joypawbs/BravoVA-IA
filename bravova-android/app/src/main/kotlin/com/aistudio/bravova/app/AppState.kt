@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.aistudio.bravova.adapters.AuthService
 import com.aistudio.bravova.adapters.Catalog
 import com.aistudio.bravova.adapters.Connectivity
 import com.aistudio.bravova.adapters.HapticEvent
@@ -42,7 +43,7 @@ object Settings {
 }
 
 /** Estado global de la app: el catálogo, el carrito, la cuenta y lo que se ve en pantalla. */
-class AppState(val prefs: PreferencesStore, val connectivity: Connectivity, val haptics: Haptics) {
+class AppState(val prefs: PreferencesStore, val connectivity: Connectivity, val haptics: Haptics, val auth: AuthService) {
     var tab by mutableStateOf(AppTab.HOME)
     var store by mutableStateOf(StoreMode.named(prefs.string(STORE_KEY) ?: ""))
         private set

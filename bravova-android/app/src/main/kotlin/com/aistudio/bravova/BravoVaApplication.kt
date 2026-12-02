@@ -4,6 +4,7 @@ import android.app.Application
 import android.provider.Settings
 import com.aistudio.bravova.ui.easter.Easter
 import com.aistudio.bravova.ui.easter.EasterEffects
+import com.aistudio.bravova.adapters.AuthService
 import com.aistudio.bravova.adapters.Catalog
 import com.aistudio.bravova.adapters.Connectivity
 import com.aistudio.bravova.adapters.GeminiAssistant
@@ -39,7 +40,7 @@ class BravoVaApplication : Application() {
         GeminiClient.warmUp(BuildConfig.GEMINI_API_KEY)
         lateinit var state: AppState
         val haptics = Haptics(this) { state.hapticsOn }
-        state = AppState(prefs, Connectivity(this), haptics)
+        state = AppState(prefs, Connectivity(this), haptics, AuthService(this))
         app = state
         Easter.celebrate = haptics::play
         // "Quitar animaciones" del sistema: los huevos solo muestran la frase y suenan

@@ -126,7 +126,7 @@ legacy/                   Código anterior solo como referencia (no se compila)
 | Workflow | Para qué |
 |---|---|
 | `ios-swift.yml` | En cada PR o a mano: compila BravoVa y BravDev en el simulador, saca capturas de cada pantalla de las dos y comprueba que Brav IA responde con Gemini y que el catálogo carga completo |
-| `release.yml` | Al subir una etiqueta `vX.Y.Z`: compila y publica `BravoVa-vX.Y.Z-ios-sin-firmar.ipa` y `BravDev-vX.Y.Z-ios-sin-firmar.ipa` (instalar con AltStore o Sideloadly), con las notas de `docs/notas-de-version/vX.Y.Z.md` |
+| `release.yml` | Al subir una etiqueta `vX.Y.Z`: compila y publica `BravoVa-vX.Y.Z-ios-sin-firmar.ipa` y `BravDev-vX.Y.Z-ios-sin-firmar.ipa` (instalar con AltStore o Sideloadly) y `BravoVa-vX.Y.Z-android.apk`, firmado con la clave de los secretos `BRAVOVA_KEYSTORE_BASE64` y `BRAVOVA_KEYSTORE_PASSWORD`, con las notas de `docs/notas-de-version/vX.Y.Z.md` |
 | `android.yml` | En cada PR que toque Android o el catálogo, o a mano: pruebas del dominio, APK de prueba y capturas de cada pestaña en un emulador (dice si Brav IA respondió con Gemini o sin IA) |
 | `recortar-fotos.yml` | A mano: quita el fondo de las fotos de estudio con Vision (rama `fotos-ia`) |
 | `bravia-bench.yml` | Banco de pruebas de Brav IA: a mano y en PRs que tocan el motor o el banco |

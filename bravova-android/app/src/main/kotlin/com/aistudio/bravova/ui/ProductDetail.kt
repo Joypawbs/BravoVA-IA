@@ -39,8 +39,9 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.OpenInFull
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.aistudio.bravova.ui.kit.GlassMenu
+import com.aistudio.bravova.ui.kit.GlassMenuItem
+import com.aistudio.bravova.ui.kit.GlassMenuDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -328,15 +329,12 @@ fun SaveToListMenu(sku: String) {
             saved?.let { "Guardado en $it" } ?: "Guardar en lista", Modifier.fillMaxWidth(),
             icon = if (saved == null) Icons.AutoMirrored.Rounded.List else Icons.Rounded.Check,
         ) { open = true }
-        DropdownMenu(open, { open = false }, shape = androidx.compose.foundation.shape.RoundedCornerShape(Radius.small)) {
+        GlassMenu(open, { open = false }) {
             app.lists.lists.forEach { list ->
-                DropdownMenuItem(text = { Text(list.name) }, onClick = { save(list.id, list.name) })
+                GlassMenuItem(list.name, { save(list.id, list.name) }, icon = Icons.AutoMirrored.Rounded.List)
             }
-            DropdownMenuItem(
-                text = { Text("Nueva lista") },
-                leadingIcon = { Icon(Icons.Rounded.Add, null) },
-                onClick = { val list = app.lists.create("Mi lista"); save(list.id, list.name) },
-            )
+            if (app.lists.lists.isNotEmpty()) GlassMenuDivider()
+            GlassMenuItem("Nueva lista", { val list = app.lists.create("Mi lista"); save(list.id, list.name) }, icon = Icons.Rounded.Add)
         }
     }
 }
