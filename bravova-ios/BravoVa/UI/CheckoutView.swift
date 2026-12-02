@@ -38,7 +38,7 @@ struct CheckoutView: View {
 
     private var form: some View {
         Form {
-            if !Connectivity.shared.isOnline {
+            if Connectivity.shared.isOffline {
                 Section {
                     Label {
                         VStack(alignment: .leading, spacing: 2) {
@@ -179,7 +179,7 @@ struct CheckoutView: View {
         if !forSomeoneElse { final.recipient = ""; final.recipientPhone = "" }
         let order = app.orders.place(cart: app.cart, store: app.store, mode: mode, branch: branch,
                                      address: address, payment: PaymentOption(rawValue: paymentRaw) ?? .cash,
-                                     extras: final, online: Connectivity.shared.isOnline)
+                                     extras: final, online: !Connectivity.shared.isOffline)
         Haptics.shared.play(.orderPlaced)
         Motion.run(Motion.bouncy) { placed = order }
         Task { await Notifier.schedule(for: order) }

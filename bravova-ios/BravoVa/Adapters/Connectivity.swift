@@ -9,7 +9,11 @@ import Observation
 final class Connectivity {
     static let shared = Connectivity()
 
-    private(set) var isOnline = true
+    /// nil hasta que el sistema responde por primera vez (unos milisegundos tras arrancar):
+    /// así nunca se confirma un pedido con un "hay internet" supuesto
+    private(set) var isOnline: Bool?
+    /// Solo cuando el sistema dijo que no hay red
+    var isOffline: Bool { isOnline == false }
     private let monitor = NWPathMonitor()
 
     private init() {

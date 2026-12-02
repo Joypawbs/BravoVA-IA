@@ -66,7 +66,7 @@ struct RootView: View {
         // Volvió internet (o se abre la app con conexión): se confirman solos los pedidos
         // hechos sin conexión, con sus avisos y la vibración de pedido confirmado
         .onChange(of: Connectivity.shared.isOnline, initial: true) { _, online in
-            guard online else { return }
+            guard online == true else { return }
             let confirmed = app.orders.confirmWaiting()
             guard !confirmed.isEmpty else { return }
             Haptics.shared.play(.orderPlaced)
