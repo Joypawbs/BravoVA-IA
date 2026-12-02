@@ -1,10 +1,18 @@
 import SwiftUI
 
-/// Tapa toda la app mientras BravDev está bloqueada (también en el selector de apps)
+/// Pantalla del candado, en su propia ventana encima de toda la app (ver LockWindow)
 struct LockScreen: View {
     @Environment(AppLock.self) private var lock
 
     var body: some View {
+        ZStack {
+            // De borde a borde: tapa también la barra de pestañas y el buscador de abajo
+            Color(.systemBackground).ignoresSafeArea()
+            content
+        }
+    }
+
+    private var content: some View {
         VStack(spacing: 18) {
             Spacer()
             Image(systemName: lock.state == .unavailable ? "lock.trianglebadge.exclamationmark.fill" : "lock.fill")
@@ -37,8 +45,6 @@ struct LockScreen: View {
         }
         .padding(.horizontal, 32)
         .padding(.bottom, 12)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(.systemBackground))
     }
 
     private var message: String {

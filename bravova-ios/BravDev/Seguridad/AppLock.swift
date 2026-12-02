@@ -21,12 +21,13 @@ final class AppLock {
     private var promptPending = true
 
     init() {
-        state = Self.startsUnlocked ? .unlocked : .locked
+        state = Self.enforced ? .locked : .unlocked
     }
 
     var isUnlocked: Bool { state == .unlocked }
 
     func lock() {
+        guard Self.enforced else { return }
         state = .locked
         promptPending = true
     }
@@ -54,15 +55,15 @@ final class AppLock {
         state = passed ? .unlocked : .locked
     }
 
-    /// Simulador (capturas del CI): abierto, salvo `-bloqueo` para ver la pantalla del candado.
-    /// En un iPhone siempre empieza cerrado: este atajo no existe fuera del simulador.
-    private static var startsUnlocked: Bool {
+    /// Simulador (capturas del CI): sin candado, salvo `-bloqueo` para ver la pantalla del candado.
+    /// En un iPhone siempre hay candado: este atajo no existe fuera del simulador.
+    private static let enforced: Bool = {
         #if targetEnvironment(simulator)
-        !ProcessInfo.processInfo.arguments.contains("-bloqueo")
+        return ProcessInfo.processInfo.arguments.contains("-bloqueo")
         #else
-        false
+        return true
         #endif
-    }
+    }()
 }
 
 extension LABiometryType {
