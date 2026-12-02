@@ -5,15 +5,39 @@ import SwiftUI
 @main
 struct BravDevApp: App {
     @State private var store = DevStore()
+    @State private var lock = AppLock()
+    @State private var lockWindow = LockWindow()
+    @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
         WindowGroup {
             DevRoot()
+                // Debajo del candado la app sigue viva (no se pierde lo que se estaba escribiendo),
+                // pero no se ve ni se puede tocar. Esta tapa cubre los primeros instantes,
+                // antes de que exista la ventana del candado.
+                .accessibilityHidden(!lock.isUnlocked)
+                .overlay {
+                    if !lock.isUnlocked { Color(.systemBackground).ignoresSafeArea() }
+                }
                 .environment(store)
+                .environment(lock)
                 .tint(Brand.bravoRed)
                 .fontDesign(.rounded)
                 .task { await store.reload() }
+                .onChange(of: phase, initial: true) { _, now in
+                    switch now {
+                    case .active: Task { await lock.unlockIfPending() }
+                    case .background: lock.lock()
+                    default: break
+                    }
+                    syncLockWindow(phase: now)
+                }
+                .onChange(of: lock.state) { syncLockWindow(phase: phase) }
         }
+    }
+
+    private func syncLockWindow(phase: ScenePhase) {
+        lockWindow.update(locked: !lock.isUnlocked, covered: phase != .active, lock: lock)
     }
 }
 

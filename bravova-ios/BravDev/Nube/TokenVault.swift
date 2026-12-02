@@ -26,8 +26,9 @@ enum TokenVault {
         guard !clean.isEmpty else { return }
         var q = query
         q[kSecValueData as String] = Data(clean.utf8)
-        // Solo con el iPhone desbloqueado y sin pasar a otros dispositivos
-        q[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        // Solo con el iPhone desbloqueado, sin pasar a otros dispositivos, y se borra solo
+        // si alguien le quita el código al iPhone
+        q[kSecAttrAccessible as String] = kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly
         SecItemAdd(q as CFDictionary, nil)
     }
 
