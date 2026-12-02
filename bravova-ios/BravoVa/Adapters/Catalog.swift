@@ -48,6 +48,35 @@ final class Catalog {
     }
 
     func products(for store: StoreMode) -> [Product] { store == .bravo ? bravoProducts : arcaProducts }
+
+    // MARK: Búsqueda (índice precalculado: sin tildes ni mayúsculas, se calcula una sola vez)
+
+    private lazy var searchIndex: [String: (name: String, all: String)] = Dictionary(
+        uniqueKeysWithValues: (bravoProducts + arcaProducts).map { p in
+            (p.sku, (p.name.folded, "\(p.name) \(p.category) \(p.badge)".folded))
+        })
+
+    /// Productos que contienen TODAS las palabras buscadas ("arroz 5 lb"), los que empiezan
+    /// con lo buscado primero. Ignora tildes y mayúsculas.
+    func search(_ query: String, in store: StoreMode) -> [Product] {
+        let q = query.folded
+        let words = q.split(separator: " ").map(String.init)
+        guard !words.isEmpty else { return [] }
+        return products(for: store)
+            .compactMap { p -> (Product, Int)? in
+                guard let key = searchIndex[p.sku], words.allSatisfy({ key.all.contains($0) }) else { return nil }
+                return (p, Self.rank(name: key.name, query: q))
+            }
+            .enumerated()
+            .sorted { $0.element.1 != $1.element.1 ? $0.element.1 < $1.element.1 : $0.offset < $1.offset }
+            .map(\.element.0)
+    }
+
+    private static func rank(name: String, query: String) -> Int {
+        if name.hasPrefix(query) { return 0 }
+        if name.contains(" " + query) { return 1 }
+        return name.contains(query) ? 2 : 3
+    }
     func sections(for store: StoreMode) -> [CatalogSection] { store == .bravo ? bravoSections : arcaSections }
     func product(sku: String) -> Product? { bySku[sku] }
     func description(for sku: String) -> ProductDescription? { descriptions[sku] }

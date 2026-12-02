@@ -112,7 +112,7 @@ struct TrackingView: View {
     }
 
     private func shareText(_ stage: String, _ arrival: Date) -> String {
-        "Mi pedido \(order.id) de \(order.store == "arca" ? "El Arca" : "Bravo"): \(stage). Llega cerca de las \(arrival.formatted(date: .omitted, time: .shortened))."
+        "Mi pedido \(order.id) de \(StoreMode.named(order.store).profile.shortName): \(stage). Llega cerca de las \(arrival.formatted(date: .omitted, time: .shortened))."
     }
 
     /// Busca la sucursal y la dirección en Apple Maps y calcula la ruta en carro.

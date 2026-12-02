@@ -21,17 +21,26 @@ struct SearchContainer<Content: View>: View {
 enum SearchSort: String, CaseIterable, Identifiable {
     case relevance = "Relevancia", priceUp = "Menor precio", priceDown = "Mayor precio"
     var id: String { rawValue }
+
+    /// La relevancia ya viene ordenada del catálogo; el precio se ordena aquí
+    func apply(_ products: [Product]) -> [Product] {
+        switch self {
+        case .relevance: return products
+        case .priceUp: return products.sorted { $0.price < $1.price }
+        case .priceDown: return products.sorted { $0.price > $1.price }
+        }
+    }
 }
 
 private struct SearchStart: View {
     @Binding var query: String
     @Environment(AppState.self) private var app
 
-    private var suggestions: [String] {
-        app.store == .bravo
-            ? ["Arroz", "Pollo", "Leche", "Plátano", "Café", "Detergente", "Pan", "Huevos"]
-            : ["Alimento para perro", "Arena", "Snacks", "Collar", "Gato", "Juguete"]
-    }
+    private static let suggestions: [StoreMode: [String]] = [
+        .bravo: ["Arroz", "Pollo", "Leche", "Plátano", "Café", "Detergente", "Pan", "Huevos"],
+        .arca: ["Alimento para perro", "Arena", "Snacks", "Collar", "Gato", "Juguete"],
+    ]
+    private var suggestions: [String] { Self.suggestions[app.store] ?? [] }
 
     var body: some View {
         List {
@@ -70,17 +79,9 @@ private struct SearchResults: View {
     @State private var section: String?
 
     var body: some View {
-        let q = query.folded
-        let all = Catalog.shared.products(for: app.store).filter {
-            $0.name.folded.contains(q) || $0.category.folded.contains(q) || $0.badge.folded.contains(q)
-        }
+        let all = Catalog.shared.search(query, in: app.store)
         let sections = Array(Set(all.map(\.category))).sorted()
-        let filtered = all.filter { section == nil || $0.category == section }
-        let sorted: [Product] = switch sort {
-        case .relevance: filtered.sorted { rank($0, q) < rank($1, q) }
-        case .priceUp: filtered.sorted { $0.price < $1.price }
-        case .priceDown: filtered.sorted { $0.price > $1.price }
-        }
+        let sorted = sort.apply(all.filter { section == nil || $0.category == section })
         Group {
             if all.isEmpty {
                 ContentUnavailableView.search(text: query)
@@ -98,15 +99,6 @@ private struct SearchResults: View {
         .onDisappear { app.searches.add(query) }
         .onSubmit(of: .search) { app.searches.add(query) }
         .onChange(of: query) { section = nil }
-    }
-
-    /// Primero lo que empieza con lo buscado, luego lo que lo contiene en el nombre.
-    private func rank(_ p: Product, _ q: String) -> Int {
-        let n = p.name.folded
-        if n.hasPrefix(q) { return 0 }
-        if n.contains(" " + q) { return 1 }
-        if n.contains(q) { return 2 }
-        return 3
     }
 
     private func filters(_ sections: [String], count: Int) -> some View {

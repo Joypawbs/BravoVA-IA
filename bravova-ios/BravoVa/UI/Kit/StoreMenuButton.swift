@@ -34,7 +34,7 @@ struct StoreMenuButton: View {
                 .resizable()
                 .scaledToFit()
                 // Mismo tamaño que en la 3.1 (Bravo 118×31, El Arca 80×34)
-                .frame(width: app.store == .bravo ? 118 : 80, height: app.store == .bravo ? 31 : 34)
+                .frame(width: app.store.profile.logoSize.width, height: app.store.profile.logoSize.height)
                 .contentTransition(.opacity)
         }
         // 5 toques seguidos al logo: huevo de pascua de las huellitas

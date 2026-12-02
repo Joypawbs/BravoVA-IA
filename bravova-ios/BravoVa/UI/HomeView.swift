@@ -15,11 +15,11 @@ struct HomeView: View {
         NavigationStack {
             SearchContainer(query: $query) { content }
             // El logo ya dice la tienda: el título solo queda para el botón "atrás" y VoiceOver
-            .navigationTitle(app.store == .bravo ? "Bravo" : "El Arca")
+            .navigationTitle(app.store.profile.shortName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(removing: .title)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
-                        prompt: app.store == .bravo ? "Buscar productos o marcas" : "Buscar productos o mascotas")
+                        prompt: app.store.profile.searchPrompt)
             .searchFocused($searchFocused)
             .onChange(of: app.focusSearch, initial: true) { _, want in
                 if want { searchFocused = true; app.focusSearch = false }
@@ -131,10 +131,9 @@ struct HomeView: View {
                     .frame(width: 44, height: 44)
                     .glassEffect(.regular, in: .circle)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(app.store == .bravo ? "Compra con Brav IA" : "Asesoría con Brav IA")
+                    Text(app.store.profile.braviaTitle)
                         .font(.headline)
-                    Text(app.store == .bravo ? "Pídele recetas o una compra con tu presupuesto."
-                                             : "Pregunta por alimento y cuidado de tu mascota.")
+                    Text(app.store.profile.braviaPitch)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.leading)

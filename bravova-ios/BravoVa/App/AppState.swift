@@ -11,18 +11,31 @@ enum StoreMode: String, CaseIterable, Identifiable {
     /// Todo lo que distingue a una tienda, en un solo lugar (sin ternarios repartidos)
     struct Profile {
         let title: String
+        let shortName: String
         let subtitle: String
         let logo: String
+        /// Tamaño del logo en la barra (el de 3.1)
+        let logoSize: CGSize
         let accent: Color
         let skuPrefix: String
+        let searchPrompt: String
+        let braviaTitle: String
+        let braviaPitch: String
     }
 
     private static let profiles: [StoreMode: Profile] = [
-        .bravo: Profile(title: "Supermercados Bravo", subtitle: "Los expertos en vender barato",
-                        logo: "logo_bravo", accent: Brand.bravoRed, skuPrefix: "BRV"),
-        .arca: Profile(title: "El Arca Petshop", subtitle: "Nutrición y cuidado de mascotas",
-                       logo: "logo_arca", accent: Brand.arcaTeal, skuPrefix: "ARC"),
+        .bravo: Profile(title: "Supermercados Bravo", shortName: "Bravo", subtitle: "Los expertos en vender barato",
+                        logo: "logo_bravo", logoSize: CGSize(width: 118, height: 31), accent: Brand.bravoRed,
+                        skuPrefix: "BRV", searchPrompt: "Buscar productos o marcas",
+                        braviaTitle: "Compra con Brav IA", braviaPitch: "Pídele recetas o una compra con tu presupuesto."),
+        .arca: Profile(title: "El Arca Petshop", shortName: "El Arca", subtitle: "Nutrición y cuidado de mascotas",
+                       logo: "logo_arca", logoSize: CGSize(width: 80, height: 34), accent: Brand.arcaTeal,
+                       skuPrefix: "ARC", searchPrompt: "Buscar productos o mascotas",
+                       braviaTitle: "Asesoría con Brav IA", braviaPitch: "Pregunta por alimento y cuidado de tu mascota."),
     ]
+
+    /// Tienda guardada como texto en pedidos y conversaciones ("bravo"/"arca")
+    static func named(_ raw: String) -> StoreMode { StoreMode(rawValue: raw) ?? .bravo }
 
     var profile: Profile { Self.profiles[self]! }
     var id: String { rawValue }

@@ -225,7 +225,7 @@ private struct HistorySheet: View {
                             } label: {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(c.title).lineLimit(2).foregroundStyle(.primary)
-                                    Text("\(c.store == "arca" ? "El Arca" : "Bravo") · \(c.date.formatted(.relative(presentation: .named)))")
+                                    Text("\(StoreMode.named(c.store).profile.shortName) · \(c.date.formatted(.relative(presentation: .named)))")
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
                             }
