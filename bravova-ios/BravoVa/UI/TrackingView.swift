@@ -119,7 +119,9 @@ struct TrackingView: View {
     private func locate() async {
         let region = MKCoordinateRegion(center: .init(latitude: 18.47, longitude: -69.93),
                                         span: .init(latitudeDelta: 1.5, longitudeDelta: 1.5))
-        let branchQuery = order.store == "arca" ? "El Arca Petshop" : "Supermercados \(order.branch.isBlank ? "Bravo" : order.branch)"
+        // Sucursal elegida si la hay; si no, el nombre completo de la tienda
+        let store = StoreMode.named(order.store)
+        let branchQuery = store == .bravo && !order.branch.isBlank ? "Supermercados \(order.branch)" : store.title
         origin = await search(branchQuery, region)
         if order.mode == .delivery, !order.address.isBlank {
             destination = await search(order.address + ", República Dominicana", region)

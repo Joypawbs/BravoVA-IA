@@ -181,31 +181,22 @@ enum Money {
 }
 
 enum SectionIcon {
+    /// Tipo de sección del catálogo → símbolo SF (cada pasillo con el suyo)
+    private static let symbols: [String: String] = [
+        "new_badge": "sparkle", "oil_bottle": "drop", "water_soda": "waterbottle",
+        "plate_cutlery": "fork.knife", "baby_bottle": "stroller", "wine_glass": "wineglass",
+        "cow_meat": "flame", "salami": "frying.pan", "salami_deli": "frying.pan",
+        "fresh_produce": "carrot", "cleaning_spray": "bubbles.and.sparkles", "milk_cheese": "cup.and.saucer",
+        "bakery_bread": "birthday.cake", "fish_seafood": "fish", "frozen_ice": "snowflake",
+        "personal_care": "hands.and.sparkles", "snacks_candy": "popcorn",
+        "kibble_bag": "pawprint", "wet_food": "pawprint", "vet_cross": "cross.case", "pet_pharmacy": "cross.case",
+        "litter_box": "shippingbox", "leash": "link", "pet_toy": "tennisball", "exotic_pets": "bird",
+    ]
+
     static func symbol(for type: String) -> String {
-        switch type {
-        case "new_badge": return "sparkle"
-        case "oil_bottle": return "drop"
-        case "water_soda": return "waterbottle"
-        case "plate_cutlery": return "fork.knife"
-        case "baby_bottle": return "figure.and.child.holdinghands"
-        case "wine_glass": return "wineglass"
-        case "cow_meat", "salami", "salami_deli": return "flame"
-        case "fresh_produce": return "carrot"
-        case "cleaning_spray": return "bubbles.and.sparkles"
-        case "milk_cheese": return "cup.and.saucer"
-        case "bakery_bread": return "birthday.cake"
-        case "fish_seafood": return "fish"
-        case "frozen_ice": return "snowflake"
-        case "personal_care": return "hands.and.sparkles"
-        case "snacks_candy": return "popcorn"
-        case "kibble_bag", "wet_food": return "pawprint"
-        case "vet_cross", "pet_pharmacy": return "cross.case"
-        case "litter_box": return "shippingbox"
-        case "leash": return "link"
-        case "pet_toy": return "tennisball"
-        case "exotic_pets": return "bird"
-        default: return type.contains("pet") || type.contains("dog") || type.contains("cat") ? "pawprint" : "bag"
-        }
+        if let s = symbols[type] { return s }
+        let isPet = ["pet", "dog", "cat"].contains { type.contains($0) }
+        return isPet ? "pawprint" : "bag"
     }
 }
 

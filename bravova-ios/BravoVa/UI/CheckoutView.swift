@@ -15,9 +15,7 @@ struct CheckoutView: View {
     @State private var working = false
 
     private var mode: FulfillmentMode { FulfillmentMode(rawValue: modeRaw) ?? .pickup }
-    private var branches: [String] {
-        app.store == .bravo ? Catalog.shared.bravoBranches : ["El Arca Petshop"]
-    }
+    private var branches: [String] { Catalog.shared.branches(for: app.store) }
     @State private var extras = OrderExtras()
     @State private var forSomeoneElse = false
     @AppStorage("sustitucion") private var substitution = "similar"

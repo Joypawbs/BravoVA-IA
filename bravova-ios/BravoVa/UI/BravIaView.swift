@@ -12,7 +12,6 @@ struct BravIaView: View {
     @State private var photo: Data?
     @State private var dictation = Dictation()
 
-    private let suggestions = ["¿Cómo hago un sancocho?", "Desayuno para 4 personas con 1,500 pesos", "¿Qué horario tienen?"]
 
     var body: some View {
         NavigationStack {
@@ -77,15 +76,42 @@ struct BravIaView: View {
         }
     }
 
+    /// Ideas para empezar, por tienda (todas probadas en el banco de pruebas de Brav IA)
+    private struct Starter: Hashable {
+        let icon: String
+        let text: String
+    }
+
+    private static let starters: [StoreMode: [Starter]] = [
+        .bravo: [Starter(icon: "fork.knife", text: "¿Cómo hago un sancocho?"),
+                 Starter(icon: "cart", text: "Desayuno para 4 personas con 1,500 pesos"),
+                 Starter(icon: "leaf", text: "Algo para la gripe"),
+                 Starter(icon: "bubbles.and.sparkles", text: "Productos para limpiar el baño"),
+                 Starter(icon: "clock", text: "¿Qué horario tienen?")],
+        .arca: [Starter(icon: "pawprint", text: "Mi perrito tiene pulgas"),
+                Starter(icon: "cat", text: "¿Qué comida le doy a un gato de 2 meses?"),
+                Starter(icon: "tennisball", text: "Juguete para un perro que lo destruye todo"),
+                Starter(icon: "clock", text: "¿Qué horario tienen?")],
+    ]
+
     private var intro: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
+            Image(systemName: "sparkles")
+                .font(.system(size: 34, weight: .semibold))
+                .foregroundStyle(app.store.accent.gradient)
+                .accessibilityHidden(true)
             Text("Pregúntame por recetas, productos o tu presupuesto.")
                 .font(.title3.weight(.semibold))
-            Text("Los precios y totales salen siempre del catálogo de \(app.store.title).")
+            Text("Entiendo cómo hablas y sigo la conversación. Los precios y totales salen siempre del catálogo de \(app.store.title).")
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
-            ForEach(suggestions, id: \.self) { s in
-                Button(s) { send(s) }
-                    .buttonStyle(.glass)
+            ForEach(Self.starters[app.store] ?? [], id: \.self) { s in
+                Button { send(s.text) } label: {
+                    Label(s.text, systemImage: s.icon)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.glass)
+                .accessibilityHint("Envía esta pregunta a Brav IA")
             }
         }
     }

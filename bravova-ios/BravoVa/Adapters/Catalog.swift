@@ -78,6 +78,8 @@ final class Catalog {
         return name.contains(query) ? 2 : 3
     }
     func sections(for store: StoreMode) -> [CatalogSection] { store == .bravo ? bravoSections : arcaSections }
+    /// Sucursales para recoger: las de Bravo vienen del catálogo; El Arca tiene una sola tienda
+    func branches(for store: StoreMode) -> [String] { store == .bravo ? bravoBranches : [store.title] }
     func product(sku: String) -> Product? { bySku[sku] }
     func description(for sku: String) -> ProductDescription? { descriptions[sku] }
 
