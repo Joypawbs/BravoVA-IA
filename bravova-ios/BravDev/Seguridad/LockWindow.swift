@@ -15,7 +15,7 @@ final class LockWindow {
         self.window = window
         if locked {
             // El teclado vive en una ventana aún más alta: se cierra para que no flote encima
-            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            Keyboard.dismiss()
         }
         guard locked || covered else {
             window.isHidden = true
