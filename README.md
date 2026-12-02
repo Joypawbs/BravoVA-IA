@@ -37,7 +37,7 @@ Los colores de marca no cambian (`UI/Kit/Brand.swift`); todo lo demás sale de `
 | Zoom (`ProductZoom.swift`) | La ficha del producto crece desde la tarjeta tocada (iOS 26) |
 | `Adapters/Haptics.swift` | Core Haptics: un patrón propio por momento (carrito, pedido, tienda, Brav IA…), respetando *Ajustes › Vibraciones* |
 
-El icono (`AppIcon.icon`, Icon Composer) tiene 4 grupos de vidrio: la "b" con asa de carrito, la fruta en la canasta, ruedas y hoja, y los destellos.
+El icono (`AppIcon.icon`, Icon Composer) tiene 3 grupos de vidrio poco translúcidos para que los bordes salgan nítidos: la "b" del carrito, las ruedas y la hoja, y tres destellos blancos.
 
 ## Carrito y pedidos
 

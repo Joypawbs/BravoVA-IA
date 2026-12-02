@@ -2,7 +2,7 @@
   "fill-specializations": [
     {
       "value": {
-        "automatic-gradient": "srgb:0.89020,0.02353,0.07451,1.00000"
+        "solid": "srgb:0.89020,0.02353,0.07451,1.00000"
       }
     },
     {
@@ -17,43 +17,23 @@
       "name": "Destellos",
       "layers": [
         {
-          "image-name": "5_destellos.svg",
+          "image-name": "4_destellos.svg",
           "name": "destellos",
-          "glass": true,
-          "opacity": 0.95
-        }
-      ],
-      "specular": true,
-      "shadow": {
-        "kind": "layer-color",
-        "opacity": 0.4
-      },
-      "translucency": {
-        "enabled": true,
-        "value": 0.15
-      }
-    },
-    {
-      "name": "Fruta",
-      "layers": [
-        {
-          "image-name": "2_fruta.svg",
-          "name": "fruta",
           "glass": true
         }
       ],
       "specular": true,
       "shadow": {
-        "kind": "layer-color",
-        "opacity": 0.5
+        "kind": "neutral",
+        "opacity": 0.45
       },
       "translucency": {
         "enabled": true,
-        "value": 0.1
+        "value": 0.05
       }
     },
     {
-      "name": "Carrito b",
+      "name": "Logotipo b",
       "layers": [
         {
           "image-name": "1_b.svg",
@@ -64,23 +44,23 @@
       "specular": true,
       "shadow": {
         "kind": "neutral",
-        "opacity": 0.55
+        "opacity": 0.65
       },
       "translucency": {
         "enabled": true,
-        "value": 0.3
+        "value": 0.1
       }
     },
     {
       "name": "Acentos",
       "layers": [
         {
-          "image-name": "3_ruedas.svg",
+          "image-name": "2_ruedas.svg",
           "name": "ruedas",
           "glass": true
         },
         {
-          "image-name": "4_hoja.svg",
+          "image-name": "3_hoja.svg",
           "name": "hoja",
           "glass": true
         }
@@ -88,11 +68,11 @@
       "specular": true,
       "shadow": {
         "kind": "layer-color",
-        "opacity": 0.5
+        "opacity": 0.6
       },
       "translucency": {
         "enabled": true,
-        "value": 0.2
+        "value": 0.08
       }
     }
   ],
