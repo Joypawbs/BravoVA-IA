@@ -17,6 +17,13 @@ struct ProductDetailView: View {
                         ProductThumb(product: product)
                             .frame(maxWidth: .infinity)
                             .frame(height: 240)
+                            // Escenario suave con el color del producto detrás de la foto de estudio
+                            .background {
+                                RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
+                                    .fill(RadialGradient(colors: [(Color(hexString: product.colorHex) ?? app.store.accent).opacity(0.16), .clear],
+                                                         center: .center, startRadius: 10, endRadius: 220))
+                                    .padding(.horizontal, -Space.l)
+                            }
                             .overlay(alignment: .bottomTrailing) {
                                 Image(systemName: "arrow.up.left.and.arrow.down.right")
                                     .font(.footnote.weight(.semibold))

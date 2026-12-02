@@ -17,6 +17,7 @@ struct CatalogView: View {
                     SearchContainer(query: $query) { sectionsList }
                 }
             }
+            .safeAreaInset(edge: .bottom) { CartSummaryBar() }
             .navigationTitle("Catálogo")
             .searchable(text: $query, prompt: app.store.profile.searchPrompt)
             .toolbar {
@@ -62,6 +63,7 @@ struct SectionProductsView: View {
                     .listStyle(.plain)
             }
         }
+        .safeAreaInset(edge: .bottom) { CartSummaryBar() }
         .navigationTitle(section.name)
         .navigationBarTitleDisplayMode(.inline)
     }

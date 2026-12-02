@@ -14,6 +14,7 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             SearchContainer(query: $query) { content }
+            .safeAreaInset(edge: .bottom) { CartSummaryBar() }
             // El logo ya dice la tienda: el título solo queda para el botón "atrás" y VoiceOver
             .navigationTitle(app.store.profile.shortName)
             .navigationBarTitleDisplayMode(.inline)

@@ -24,9 +24,24 @@ El asistente responde con Gemini y nunca inventa datos: el modelo solo elige pro
 
 `tools/bravia_bench.py` (workflow *Brav IA (banco de pruebas)*) mide velocidad y relevancia con preguntas reales antes de cada cambio.
 
+## Identidad y diseño
+
+Los colores de marca no cambian (`UI/Kit/Brand.swift`); todo lo demás sale de `UI/Kit/Theme.swift`, así cada pantalla se ve y se mueve igual.
+
+| Pieza | Qué es |
+|---|---|
+| `Motion` | Tres muelles: `snappy` (carrito y botones), `smooth` (navegar, cambiar de tienda), `bouncy` (logros). Con *Reducir movimiento* todo pasa a fundidos |
+| `Radius` / `Space` | 3 radios de esquina (14 · 20 · 26) y espacios en múltiplos de 4 |
+| `surface()` · `pressable()` | Tarjeta con relieve y botón que se hunde al tocarlo |
+| `Carousel` · `SectionHeader` | El carrusel y el encabezado de sección de toda la app |
+| Zoom (`ProductZoom.swift`) | La ficha del producto crece desde la tarjeta tocada (iOS 26) |
+| `Adapters/Haptics.swift` | Core Haptics: un patrón propio por momento (carrito, pedido, tienda, Brav IA…), respetando *Ajustes › Vibraciones* |
+
+El icono (`AppIcon.icon`, Icon Composer) tiene 4 grupos de vidrio: la "b" con asa de carrito, la fruta en la canasta, ruedas y hoja, y los destellos.
+
 ## Carrito y pedidos
 
-Cada tienda tiene su propio carrito: lo de Bravo y lo de El Arca no se mezclan en un mismo pedido, y si la otra tienda tiene productos pendientes el carrito avisa y deja cambiar con un toque. Cada pedido se guarda con su tienda y su sucursal; "Volver a pedir" cambia a esa tienda primero. Los avisos y el pedido en vivo de la pantalla de bloqueo se quitan al borrar el pedido.
+Mientras compras, la barra "Ver carrito" (artículos y total) queda sobre las pestañas de Inicio y Catálogo. Cada tienda tiene su propio carrito: lo de Bravo y lo de El Arca no se mezclan en un mismo pedido, y si la otra tienda tiene productos pendientes el carrito avisa y deja cambiar con un toque. Cada pedido se guarda con su tienda y su sucursal; "Volver a pedir" cambia a esa tienda primero. Los avisos y el pedido en vivo de la pantalla de bloqueo se quitan al borrar el pedido.
 
 ## Búsqueda
 
