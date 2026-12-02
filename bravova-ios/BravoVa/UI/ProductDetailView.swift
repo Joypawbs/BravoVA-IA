@@ -18,11 +18,10 @@ struct ProductDetailView: View {
                             .frame(maxWidth: .infinity)
                             .frame(height: 240)
                             // Escenario suave con el color del producto detrás de la foto de estudio
+                            // (se apaga antes del borde: sin rectángulo visible)
                             .background {
-                                RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
-                                    .fill(RadialGradient(colors: [(Color(hexString: product.colorHex) ?? app.store.accent).opacity(0.16), .clear],
-                                                         center: .center, startRadius: 10, endRadius: 220))
-                                    .padding(.horizontal, -Space.l)
+                                RadialGradient(colors: [(Color(hexString: product.colorHex) ?? app.store.accent).opacity(0.16), .clear],
+                                               center: .center, startRadius: 8, endRadius: 118)
                             }
                             .overlay(alignment: .bottomTrailing) {
                                 Image(systemName: "arrow.up.left.and.arrow.down.right")
