@@ -29,16 +29,32 @@ final class Cart {
         quantities[sku] = qty <= 0 ? nil : min(99, qty)
     }
 
-    func clear() { quantities = [:] }
+    /// Cada tienda tiene su parte del carrito: un pedido de Bravo nunca lleva productos de El Arca
+    func clear(_ store: StoreMode) {
+        quantities = quantities.filter { StoreMode.owning(sku: $0.key) != store }
+    }
 
-    /// Líneas del carrito con su producto, en orden estable (por nombre).
-    var lines: [(product: Product, qty: Int)] {
-        quantities.compactMap { sku, qty in Catalog.shared.product(sku: sku).map { ($0, qty) } }
+    /// Líneas de una tienda con su producto, en orden estable (por nombre).
+    func lines(_ store: StoreMode) -> [(product: Product, qty: Int)] {
+        quantities.filter { StoreMode.owning(sku: $0.key) == store }
+            .compactMap { sku, qty in Catalog.shared.product(sku: sku).map { ($0, qty) } }
             .sorted { $0.product.name < $1.product.name }
     }
 
-    var itemCount: Int { quantities.values.reduce(0, +) }
-    var subtotal: Int { lines.reduce(0) { $0 + $1.product.price * $1.qty } }
+    func quantities(_ store: StoreMode) -> [String: Int] {
+        quantities.filter { StoreMode.owning(sku: $0.key) == store }
+    }
+
+    func itemCount(_ store: StoreMode) -> Int {
+        quantities.filter { StoreMode.owning(sku: $0.key) == store }.values.reduce(0, +)
+    }
+
+    func subtotal(_ store: StoreMode) -> Int { lines(store).reduce(0) { $0 + $1.product.price * $1.qty } }
+
+    /// La otra tienda, si tiene productos esperando en el carrito
+    func otherStoreWithItems(than store: StoreMode) -> (store: StoreMode, count: Int)? {
+        StoreMode.allCases.filter { $0 != store }.map { ($0, itemCount($0)) }.first { $0.1 > 0 }
+    }
 
     private func save() { store.save(quantities, key: Self.key) }
 }

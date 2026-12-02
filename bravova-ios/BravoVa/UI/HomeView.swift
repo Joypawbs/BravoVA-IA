@@ -274,14 +274,14 @@ struct CartToolbarButton: View {
         Button { app.showCart = true } label: {
             HStack(spacing: 4) {
                 Image(systemName: "cart")
-                if app.cart.itemCount > 0 {
-                    Text("\(app.cart.itemCount)")
+                if app.cart.itemCount(app.store) > 0 {
+                    Text("\(app.cart.itemCount(app.store))")
                         .font(.subheadline.bold())
                         .monospacedDigit()
                         .contentTransition(.numericText())
                 }
             }
         }
-        .accessibilityLabel("Carrito, \(app.cart.itemCount) artículos")
+        .accessibilityLabel("Carrito, \(app.cart.itemCount(app.store)) artículos")
     }
 }

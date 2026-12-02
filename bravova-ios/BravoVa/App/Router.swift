@@ -4,27 +4,29 @@ import UserNotifications
 
 /// Acciones que llegan de fuera de la app: enlaces bravova:// y atajos del ícono (3D Touch).
 enum RouteAction: Equatable {
-    case search, bravisima, reorder, cart, order, home
+    case search, bravisima, reorder, cart, home
     case bravia(String?)
     case product(String)
+    /// Un pedido concreto (desde su aviso) o, sin número, el que va en curso
+    case order(String?)
 
     /// bravova://bravia?q=…, bravova://carrito, bravova://buscar, bravova://bravisima,
-    /// bravova://repetir, bravova://producto/BRV-001
+    /// bravova://repetir, bravova://producto/BRV-001, bravova://pedido/BV-123456
     init?(url: URL) {
         guard url.scheme == "bravova" else { return nil }
         let host = url.host() ?? ""
         let q = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "q" }?.value
+        let path = url.pathComponents.dropFirst().first.flatMap { $0.isEmpty ? nil : $0 }
         switch host {
         case "bravia": self = .bravia(q)
         case "carrito": self = .cart
         case "buscar": self = .search
         case "bravisima": self = .bravisima
         case "repetir": self = .reorder
-        case "pedido": self = .order
+        case "pedido": self = .order(path)
         case "ofertas", "inicio": self = .home
         case "producto":
-            let sku = url.pathComponents.dropFirst().first ?? ""
-            guard !sku.isEmpty else { return nil }
+            guard let sku = path else { return nil }
             self = .product(sku)
         default: return nil
         }
@@ -84,8 +86,9 @@ extension AppState {
             showCart = true
         case .home:
             tab = .home
-        case .order:
-            if let o = activeOrder ?? orders.orders.first { trackingOrder = o } else { tab = .account }
+        case .order(let id):
+            let exact = id.flatMap { id in orders.orders.first { $0.id == id } }
+            if let o = exact ?? activeOrder ?? orders.orders.first { trackingOrder = o } else { tab = .account }
         case .reorder:
             if let order = lastOrder ?? orders.orders.first {
                 reorder(order)

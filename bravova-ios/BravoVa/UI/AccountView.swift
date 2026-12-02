@@ -43,7 +43,7 @@ struct AccountView: View {
                         app.showCart = true
                     } label: {
                         LabeledContent {
-                            Text("\(app.cart.itemCount)")
+                            Text("\(app.cart.itemCount(app.store))")
                         } label: {
                             Label("Carrito", systemImage: "cart")
                         }
@@ -178,13 +178,18 @@ struct OrdersView: View {
                                     Spacer()
                                     Text(Money.rd(order.total)).font(.headline).monospacedDigit()
                                 }
-                                Text("\(order.date.formatted(date: .abbreviated, time: .shortened)) · \(order.itemCount) artículos")
+                                Text("\(StoreMode.named(order.store).profile.shortName) · \(order.date.formatted(date: .abbreviated, time: .shortened)) · \(order.itemCount) artículos")
                                     .font(.subheadline)
                                     .foregroundStyle(.secondary)
                             }
                         }
                     }
-                    .onDelete { idx in idx.map { app.orders.orders[$0] }.forEach(app.orders.remove) }
+                    .onDelete { idx in
+                        let removed = idx.map { app.orders.orders[$0] }
+                        removed.forEach(app.orders.remove)
+                        // Sin avisos huérfanos de un pedido que ya no existe
+                        Task { for o in removed { await Notifier.cancel(for: o) } }
+                    }
                 }
             }
         }
@@ -248,9 +253,7 @@ struct OrderDetailView: View {
             }
             Section {
                 Button {
-                    for line in order.lines where Catalog.shared.product(sku: line.sku) != nil {
-                        app.cart.change(line.sku, by: line.qty)
-                    }
+                    app.reorder(order)
                     app.showCart = true
                 } label: {
                     Label("Volver a pedir", systemImage: "arrow.clockwise")

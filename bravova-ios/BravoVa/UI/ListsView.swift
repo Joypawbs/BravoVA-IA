@@ -39,7 +39,7 @@ struct ListsView: View {
                 Menu {
                     Button("Lista vacía", systemImage: "plus") { startNaming(fromCart: false) }
                     Button("Desde el carrito", systemImage: "cart") { startNaming(fromCart: true) }
-                        .disabled(app.cart.itemCount == 0)
+                        .disabled(app.cart.itemCount(app.store) == 0)
                 } label: {
                     Image(systemName: "plus")
                 }
@@ -50,7 +50,7 @@ struct ListsView: View {
             TextField("Nombre", text: $newName)
             Button("Cancelar", role: .cancel) {}
             Button("Crear") {
-                app.lists.create(newName.isBlank ? "Mi lista" : newName, from: fromCart ? app.cart : nil)
+                app.lists.create(newName.isBlank ? "Mi lista" : newName, items: fromCart ? app.cart.quantities(app.store) : [:])
             }
         }
     }

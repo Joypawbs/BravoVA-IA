@@ -80,7 +80,7 @@ struct RootView: View {
             // Capturas del CI: "-abrir carrito" o "-abrir producto"
             switch UserDefaults.standard.string(forKey: "abrir") {
             case "carrito":
-                if app.cart.itemCount == 0, let p = Catalog.shared.products(for: app.store).first {
+                if app.cart.itemCount(app.store) == 0, let p = Catalog.shared.products(for: app.store).first {
                     app.cart.change(p.sku, by: 2)
                 }
                 app.showCart = true

@@ -28,16 +28,16 @@ final class ShoppingLists {
     }
 
     @discardableResult
-    func create(_ name: String, from cart: Cart? = nil) -> ShoppingList {
+    func create(_ name: String, items: [String: Int] = [:]) -> ShoppingList {
         var list = ShoppingList(name: name.trimmingCharacters(in: .whitespaces))
-        if let cart { list.items = cart.quantities }
+        list.items = items.filter { $0.value > 0 }
         lists.insert(list, at: 0)
         return list
     }
 
-    func add(_ sku: String, to listID: UUID) {
-        guard let i = lists.firstIndex(where: { $0.id == listID }) else { return }
-        lists[i].items[sku, default: 0] += 1
+    func add(_ sku: String, qty: Int = 1, to listID: UUID) {
+        guard qty > 0, let i = lists.firstIndex(where: { $0.id == listID }) else { return }
+        lists[i].items[sku, default: 0] += qty
         lists[i].updated = .now
     }
 

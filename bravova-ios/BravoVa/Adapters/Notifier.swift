@@ -38,7 +38,7 @@ enum Notifier {
             content.title = title
             content.body = body
             content.sound = .default
-            content.userInfo = ["url": "bravova://pedido"]
+            content.userInfo = ["url": "bravova://pedido/\(order.id)"]
             let interval = max(1, date.timeIntervalSinceNow)
             let request = UNNotificationRequest(identifier: "\(order.id)-\(title)", content: content,
                                                 trigger: UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false))
@@ -48,14 +48,17 @@ enum Notifier {
         save(Array(feed.prefix(60)))
     }
 
-    static func load() -> [AppNotice] {
-        guard let d = UserDefaults.standard.data(forKey: feedKey) else { return [] }
-        return (try? JSONDecoder().decode([AppNotice].self, from: d)) ?? []
+    /// Pedido borrado: sus avisos pendientes ya no deben llegar
+    static func cancel(for order: Order) async {
+        let center = UNUserNotificationCenter.current()
+        let ids = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("\(order.id)-") }
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+        save(load().filter { $0.orderId != order.id })
     }
 
-    static func save(_ feed: [AppNotice]) {
-        if let d = try? JSONEncoder().encode(feed) { UserDefaults.standard.set(d, forKey: feedKey) }
-    }
+    static func load() -> [AppNotice] { Ports.persistence.load([AppNotice].self, key: feedKey) ?? [] }
+
+    static func save(_ feed: [AppNotice]) { Ports.persistence.save(feed, key: feedKey) }
 }
 
 /// Abre bravova://pedido al tocar un aviso.

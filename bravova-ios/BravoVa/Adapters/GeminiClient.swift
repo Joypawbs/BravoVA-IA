@@ -21,6 +21,8 @@ struct GeminiAssistant: AssistantPort {
                             started = true
                             continuation.yield(chunk)
                         }
+                        // 200 sin texto (filtro de seguridad, corte del modelo): probar el siguiente
+                        guard started else { throw GeminiClient.Failure.empty }
                         continuation.finish()
                         return
                     } catch {

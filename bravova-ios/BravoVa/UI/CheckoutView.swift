@@ -20,9 +20,10 @@ struct CheckoutView: View {
     @State private var forSomeoneElse = false
     @AppStorage("sustitucion") private var substitution = "similar"
 
+    private var subtotal: Int { app.cart.subtotal(app.store) }
     private var rncValid: Bool { [9, 11].contains(extras.rnc.filter(\.isNumber).count) }
     private var canConfirm: Bool {
-        !app.cart.lines.isEmpty && (mode == .pickup ? !branch.isBlank : !address.isBlank)
+        app.cart.itemCount(app.store) > 0 && (mode == .pickup ? branches.contains(branch) : !address.isBlank)
             && (extras.ncf == "B02" || rncValid)
             && (!forSomeoneElse || (!extras.recipient.isBlank && !extras.recipientPhone.isBlank))
     }
@@ -107,13 +108,15 @@ struct CheckoutView: View {
                 .labelsHidden()
             }
             Section {
-                LabeledContent("Artículos", value: "\(app.cart.itemCount)")
-                LabeledContent("Subtotal", value: Money.rd(app.cart.subtotal))
+                LabeledContent("Artículos", value: "\(app.cart.itemCount(app.store))")
+                LabeledContent("Subtotal", value: Money.rd(subtotal))
                 if mode == .delivery {
                     LabeledContent("Envío", value: "Se confirma al entregar")
                     if extras.tip > 0 { LabeledContent("Propina", value: Money.rd(extras.tip)) }
                 }
-                LabeledContent("Puntos Bravísima estimados", value: "\(app.cart.subtotal / 100)")
+                if app.store == .bravo {
+                    LabeledContent("Puntos Bravísima estimados", value: "\(subtotal / 100)")
+                }
             } footer: {
                 Text("Pagas al recibir o al recoger. BravoVa no guarda tarjetas ni cobra en la app.")
             }
@@ -127,7 +130,7 @@ struct CheckoutView: View {
             Button { Task { await confirm() } } label: {
                 Group {
                     if working { ProgressView() } else {
-                        Label("Confirmar \(Money.rd(app.cart.subtotal + (mode == .delivery ? extras.tip : 0)))", systemImage: "faceid")
+                        Label("Confirmar \(Money.rd(subtotal + (mode == .delivery ? extras.tip : 0)))", systemImage: "faceid")
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -137,7 +140,8 @@ struct CheckoutView: View {
             .disabled(!canConfirm || working)
             .padding()
         }
-        .onAppear { if branch.isEmpty, branches.count == 1 { branch = branches[0] } }
+        // La sucursal guardada puede ser de la otra tienda: solo vale si está en la lista de esta
+        .onAppear { if !branches.contains(branch) { branch = branches.count == 1 ? branches[0] : "" } }
     }
 
     private func confirm() async {

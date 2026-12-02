@@ -125,9 +125,11 @@ final class AppState {
     /// Último pedido de la tienda activa, para "¿Repetimos tu última compra?"
     var lastOrder: Order? { orders.orders.first { $0.store == store.rawValue } }
 
-    /// Pone en el carrito las líneas del pedido que sigan en el catálogo. Devuelve cuántas.
+    /// Pone en el carrito las líneas del pedido que sigan en el catálogo y cambia a la tienda del
+    /// pedido (su carrito es el que se ve). Devuelve cuántas líneas se pusieron.
     @discardableResult
     func reorder(_ order: Order) -> Int {
+        store = StoreMode.named(order.store)
         var added = 0
         for line in order.lines where Catalog.shared.product(sku: line.sku) != nil {
             cart.change(line.sku, by: line.qty)

@@ -78,14 +78,16 @@ final class OrderHistory {
     @discardableResult
     func place(cart: Cart, store: StoreMode, mode: FulfillmentMode, branch: String,
                address: String, payment: PaymentOption, extras: OrderExtras? = nil) -> Order {
-        let lines = cart.lines.map {
+        let lines = cart.lines(store).map {
             OrderLine(sku: $0.product.sku, name: $0.product.name, qty: $0.qty, unitPrice: $0.product.price)
         }
-        let number = String(Int(Date().timeIntervalSince1970) % 1_000_000)
+        // Número corto y único entre los pedidos guardados (se usa para borrar, calificar y seguir)
+        var number = Int(Date().timeIntervalSince1970) % 1_000_000
+        while orders.contains(where: { $0.id == "BV-\(number)" }) { number = (number + 1) % 1_000_000 }
         let order = Order(id: "BV-\(number)", date: .now, store: store.rawValue, mode: mode,
                           branch: branch, address: address, payment: payment, lines: lines, extras: extras)
         orders.insert(order, at: 0)
-        cart.clear()
+        cart.clear(store)
         return order
     }
 

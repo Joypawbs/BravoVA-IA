@@ -6,7 +6,12 @@ import ImageIO
 @MainActor
 final class ProductPhotos {
     static let shared = ProductPhotos()
-    private let cache = NSCache<NSURL, UIImage>()
+    /// ~1.6 MB por foto de 640 px: unas 200 caben sin presionar la memoria al recorrer el catálogo
+    private let cache: NSCache<NSURL, UIImage> = {
+        let c = NSCache<NSURL, UIImage>()
+        c.countLimit = 200
+        return c
+    }()
     private var inFlight: [URL: Task<UIImage?, Never>] = [:]
 
     func cached(_ url: URL) -> UIImage? { cache.object(forKey: url as NSURL) }

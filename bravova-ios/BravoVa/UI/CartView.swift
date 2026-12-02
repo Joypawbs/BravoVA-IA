@@ -5,10 +5,27 @@ struct CartView: View {
     @Environment(AppState.self) private var app
     @Environment(\.dismiss) private var dismiss
 
+    /// Solo lo de la tienda activa: cada tienda se paga por separado
+    private var lines: [(product: Product, qty: Int)] { app.cart.lines(app.store) }
+
+    /// "Tienes 3 artículos en El Arca": cambia de tienda sin cerrar el carrito
+    @ViewBuilder private var otherStoreNotice: some View {
+        if let other = app.cart.otherStoreWithItems(than: app.store) {
+            Button {
+                withAnimation(.smooth) { app.store = other.store }
+            } label: {
+                Label("Tienes \(other.count) \(other.count == 1 ? "artículo" : "artículos") en \(other.store.profile.shortName). Ver ese carrito",
+                      systemImage: "arrow.left.arrow.right")
+                    .font(.subheadline)
+            }
+            .tint(other.store.accent)
+        }
+    }
+
     var body: some View {
         NavigationStack {
             Group {
-                if app.cart.lines.isEmpty {
+                if lines.isEmpty {
                     ContentUnavailableView {
                         Label("Tu carrito está vacío", systemImage: "cart")
                     } description: {
@@ -16,11 +33,15 @@ struct CartView: View {
                     } actions: {
                         Button("Ver catálogo") { dismiss(); app.tab = .catalog }
                             .buttonStyle(.glassProminent)
+                        otherStoreNotice
                     }
                 } else {
                     List {
                         Section {
-                            ForEach(app.cart.lines, id: \.product.sku) { line in
+                            otherStoreNotice
+                        }
+                        Section {
+                            ForEach(lines, id: \.product.sku) { line in
                                 HStack(spacing: 12) {
                                     ProductThumb(product: line.product)
                                         .frame(width: 56, height: 56)
@@ -57,16 +78,16 @@ struct CartView: View {
                             .pickerStyle(.navigationLink)
                         }
                         Section {
-                            LabeledContent("Artículos", value: "\(app.cart.itemCount)")
+                            LabeledContent("Artículos", value: "\(app.cart.itemCount(app.store))")
                             LabeledContent("Subtotal") {
-                                Text(Money.rd(app.cart.subtotal))
+                                Text(Money.rd(app.cart.subtotal(app.store)))
                                     .font(.headline)
                                     .monospacedDigit()
                                     .foregroundStyle(.primary)
                             }
                             if app.store == .bravo {
                                 LabeledContent {
-                                    Text("\(app.cart.subtotal / 100) pts").monospacedDigit()
+                                    Text("\(app.cart.subtotal(app.store) / 100) pts").monospacedDigit()
                                 } label: {
                                     Label("Bravísima estimados", systemImage: "creditcard")
                                 }
@@ -90,16 +111,16 @@ struct CartView: View {
                     }
                 }
             }
-            .navigationTitle("Carrito")
+            .navigationTitle("Carrito de \(app.store.profile.shortName)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close) { dismiss() }
                 }
-                if !app.cart.lines.isEmpty {
+                if !lines.isEmpty {
                     ToolbarItem(placement: .destructiveAction) {
                         Button("Vaciar", role: .destructive) {
-                            remove(app.cart.lines.map { ($0.product.sku, $0.qty) }, label: "Todo el carrito")
+                            remove(lines.map { ($0.product.sku, $0.qty) }, label: "Todo el carrito")
                         }
                     }
                 }
