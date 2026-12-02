@@ -22,6 +22,10 @@ El asistente responde con Gemini y nunca inventa datos: el modelo solo elige pro
 
 `tools/bravia_bench.py` (workflow *Brav IA (banco de pruebas)*) mide velocidad y relevancia con preguntas reales antes de cada cambio.
 
+## Búsqueda
+
+Sin tildes ni mayúsculas y por todas las palabras ("arroz 5 lb", "leche evaporada"): el catálogo guarda un índice normalizado que se calcula una sola vez, así escribir no recalcula 750 nombres en cada tecla. Primero lo que empieza con lo buscado; se puede filtrar por pasillo y ordenar por precio.
+
 ## Arquitectura
 
 Hexagonal (puertos y adaptadores): el dominio no sabe de dónde vienen ni a dónde van los datos.

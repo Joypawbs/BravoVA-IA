@@ -112,7 +112,7 @@ struct HelpView: View {
                 Text("BravoVa guarda tu pedido en el teléfono con los precios del catálogo; se paga al recibir o al recoger. Los precios pueden variar en tienda.")
             }
             Section("Fotos de productos") {
-                Text("Imágenes ilustrativas; el empaque puede variar. La mayoría se generaron con IA (Gemini) como producto genérico sin marca.")
+                Text("Imágenes ilustrativas; el empaque puede variar. Todas se generaron con IA (Gemini) como producto genérico sin marca.")
             }
             Section("Contacto") {
                 Link(destination: URL(string: "https://superbravo.com.do")!) {

@@ -8,8 +8,8 @@ options:
   createIntermediateGroups: true
 settings:
   base:
-    MARKETING_VERSION: "4.0.0"
-    CURRENT_PROJECT_VERSION: "40000"
+    MARKETING_VERSION: "4.0.1"
+    CURRENT_PROJECT_VERSION: "40001"
     # Modo Swift 5: la concurrencia estricta de Swift 6 no aporta nada visible aquí
     SWIFT_VERSION: "5.0"
     # La clave de Gemini NO se define aquí: Xcode toma la variable de entorno GEMINI_API_KEY
