@@ -4,8 +4,8 @@ name: iOS Swift (compilar y capturas)
 # archivo:línea y saca una captura de cada pestaña (artefacto "capturas-swift").
 
 on:
-  push:
-    branches: [swift-nativo]
+  # Cada PR que toque la app se compila y prueba antes de unirse a main
+  pull_request:
     paths: ["bravova-ios/**", ".github/workflows/ios-swift.yml"]
   workflow_dispatch:
     inputs:

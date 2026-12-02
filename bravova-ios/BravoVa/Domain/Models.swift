@@ -59,6 +59,8 @@ struct Recipe: Codable, Identifiable, Hashable {
     let ingredients: [RecipeIngredient]
     let steps: [String]
     let serveWith: String?
+    /// Porciones de la receta original cuando se ajustó a otro número de personas (ver RecipeScaling)
+    var originalServings: Int? = nil
 
     var totalMinutes: Int { prepMinutes + cookMinutes }
 }

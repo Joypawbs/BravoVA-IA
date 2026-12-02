@@ -381,6 +381,11 @@ private struct RecipeCard: View {
             Text(recipe.name).font(.headline)
             Text("\(recipe.servings) porciones · \(recipe.totalMinutes) min")
                 .font(.subheadline).foregroundStyle(.secondary)
+            if let original = recipe.originalServings {
+                Label("Cantidades ajustadas de \(original) a \(recipe.servings) porciones. En los pasos, ajusta el agua en la misma proporción.",
+                      systemImage: "slider.horizontal.3")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
             ForEach(Array(recipe.ingredients.enumerated()), id: \.offset) { _, ing in
                 Text("• \(ing.amount) \(ing.name)").font(.subheadline)
             }

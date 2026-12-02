@@ -364,7 +364,9 @@ enum BravIaEngine {
         if let recipe, text.isBlank { text = "Aquí tienes la receta verificada de **\(recipe.name)**." }
         if let q = reply.question { text = text.isBlank ? sanitize(q) : text + "\n\n" + sanitize(q) }
         let total = totalOf(items, lookup: lookup)
-        return GroundedReply(text: text, items: items, recipe: recipe, suggestion: reply.suggestion, total: total,
+        // La compra usa la receta base × lotes enteros; la tarjeta muestra las cantidades para esas personas
+        let shown = people.flatMap { p in recipe?.scaled(to: p) } ?? recipe
+        return GroundedReply(text: text, items: items, recipe: shown, suggestion: reply.suggestion, total: total,
                              budgetExceededBy: budget.flatMap { b in total > b ? total - b : nil },
                              recipeMultiplier: multiplier)
     }
