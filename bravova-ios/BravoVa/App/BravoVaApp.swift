@@ -103,7 +103,7 @@ struct RootView: View {
                     app.cart.add(p.sku, amount: 2)
                     if let fresh = Catalog.shared.products(for: app.store).first(where: { $0.saleUnit == .pound }) {
                         app.cart.add(fresh.sku, amount: 1.5)
-                        app.cart.setNote(fresh.sku, "Maduros, para hoy")
+                        app.cart.setNote(fresh.sku, "Para hoy, por favor")
                     }
                 }
                 app.showCart = true
