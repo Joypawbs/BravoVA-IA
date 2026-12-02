@@ -168,4 +168,13 @@ enum LiveOrder {
             }
         }
     }
+
+    /// Quita el pedido de la pantalla de bloqueo (al borrarlo de la cuenta)
+    static func end(orderId: String) {
+        Task {
+            for activity in Activity<BravoDeliveryAttributes>.activities where activity.attributes.orderId == orderId {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
+        }
+    }
 }

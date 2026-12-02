@@ -109,9 +109,10 @@ struct NutritionCard: View {
         .task(id: product.sku) { await load() }
     }
 
+    /// Código de barras de la foto ORIGINAL del catálogo (Open Food Facts): la foto que se ve
+    /// ahora es de estudio y no lleva código.
     private var barcode: String? {
-        guard let url = Catalog.shared.photoURL(for: product)?.absoluteString,
-              url.contains("openfoodfacts.org"),
+        guard let url = product.imageUrl, url.contains("openfoodfacts.org"),
               let r = url.range(of: "/products/[0-9/]+/", options: .regularExpression) else { return nil }
         let code = url[r].dropFirst("/products/".count).filter(\.isNumber)
         return code.count >= 8 ? String(code) : nil
@@ -124,7 +125,9 @@ struct NutritionCard: View {
             struct P: Decodable { let nutriments: [String: AnyNumber]?; let nutriscore_grade: String? }
             let product: P?
         }
-        guard let (data, _) = try? await URLSession.shared.data(from: url),
+        var request = URLRequest(url: url, timeoutInterval: 12)
+        request.setValue("BravoVa-iOS/4.0", forHTTPHeaderField: "User-Agent")
+        guard let (data, _) = try? await URLSession.shared.data(for: request),
               let r = try? JSONDecoder().decode(R.self, from: data),
               let n = r.product?.nutriments else { return }
         let rows: [(String, String, String)] = [

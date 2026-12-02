@@ -189,6 +189,7 @@ struct OrdersView: View {
                         removed.forEach(app.orders.remove)
                         // Sin avisos huérfanos de un pedido que ya no existe
                         Task { for o in removed { await Notifier.cancel(for: o) } }
+                        removed.forEach { LiveOrder.end(orderId: $0.id) }
                     }
                 }
             }

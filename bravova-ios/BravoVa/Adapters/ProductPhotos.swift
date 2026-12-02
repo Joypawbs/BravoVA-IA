@@ -16,6 +16,9 @@ final class ProductPhotos {
 
     func cached(_ url: URL) -> UIImage? { cache.object(forKey: url as NSURL) }
 
+    /// Olvida las fotos ya recortadas (deslizar para actualizar en Inicio)
+    func clear() { cache.removeAllObjects() }
+
     func image(for url: URL) async -> UIImage? {
         if let hit = cached(url) { return hit }
         if let task = inFlight[url] { return await task.value }

@@ -49,6 +49,15 @@ final class Catalog {
 
     func products(for store: StoreMode) -> [Product] { store == .bravo ? bravoProducts : arcaProducts }
 
+    // MARK: Pasillos (agrupados una vez; antes cada fila recorría los 500 productos)
+
+    private lazy var byCategory: [StoreMode: [String: [Product]]] = [
+        .bravo: Dictionary(grouping: bravoProducts, by: \.category),
+        .arca: Dictionary(grouping: arcaProducts, by: \.category),
+    ]
+
+    func products(in category: String, store: StoreMode) -> [Product] { byCategory[store]?[category] ?? [] }
+
     // MARK: Búsqueda (índice precalculado: sin tildes ni mayúsculas, se calcula una sola vez)
 
     private lazy var searchIndex: [String: (name: String, all: String)] = Dictionary(

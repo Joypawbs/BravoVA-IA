@@ -48,13 +48,13 @@ final class BravIaModel {
     // MARK: Historial
 
     func newConversation() {
-        stop()
+        detach()
         messages = []
         conversationID = UUID()
     }
 
     func open(_ c: Conversation) {
-        stop()
+        detach()
         messages = c.messages.map { var m = $0; m.isStreaming = false; return m }
         conversationID = c.id
     }
@@ -115,12 +115,16 @@ final class BravIaModel {
         isBusy = true
 
         let request = BravIaRequest(query: query, store: store, image: image, history: history)
+        let owner = conversationID
         task = Task { [weak self] in
             guard let self else { return }
             defer {
-                self.isBusy = false
-                if self.messages.indices.contains(index) { self.messages[index].isStreaming = false }
-                self.saveConversation()
+                // Si mientras tanto se abrió otra conversación, esta respuesta ya no le toca
+                if self.conversationID == owner {
+                    self.isBusy = false
+                    if self.messages.indices.contains(index) { self.messages[index].isStreaming = false }
+                    self.saveConversation()
+                }
             }
             await self.answer(request, at: index)
         }
@@ -135,6 +139,7 @@ final class BravIaModel {
         do {
             for try await chunk in assistant.stream(instruction: r.instruction, schema: BravIaEngine.responseSchema,
                                                     history: r.history, prompt: r.prompt, imageJpeg: r.image) {
+                try Task.checkCancellation()
                 raw += chunk
                 showLive(raw, at: index)
             }
@@ -171,8 +176,15 @@ final class BravIaModel {
 
     func stop() { task?.cancel() }
 
+    /// Corta la respuesta en curso y deja escribir de inmediato en la conversación nueva
+    private func detach() {
+        stop()
+        task = nil
+        isBusy = false
+    }
+
     private func apply(_ reply: GroundedReply, at i: Int, source: ReplySource, notice: String?) {
-        guard messages.indices.contains(i) else { return }
+        guard !Task.isCancelled, messages.indices.contains(i) else { return }
         messages[i].text = reply.text
         messages[i].items = reply.items
         messages[i].recipe = reply.recipe

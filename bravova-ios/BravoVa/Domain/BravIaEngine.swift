@@ -563,7 +563,3 @@ func rx(_ pattern: String) -> Rx {
     rxCache[pattern] = r
     return r
 }
-
-extension String {
-    var isBlank: Bool { trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-}

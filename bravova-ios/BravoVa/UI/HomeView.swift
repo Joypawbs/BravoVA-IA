@@ -50,7 +50,7 @@ struct HomeView: View {
                 DailyPicksSection()
                 if app.store == .bravo { SeasonalCombosSection() }
                 ForEach(homeSections) { section in
-                    let items = catalog.products(for: app.store).filter { $0.category == section.id }
+                    let items = catalog.products(in: section.id, store: app.store)
                     if !items.isEmpty { carousel(section, items) }
                 }
                 braviaBanner
@@ -62,6 +62,7 @@ struct HomeView: View {
         // Deslizar para actualizar: vuelve a descargar las fotos y recalcula avisos y pedidos
         .refreshable {
             URLCache.shared.removeAllCachedResponses()
+            ProductPhotos.shared.clear()
             refreshID = UUID()
         }
     }

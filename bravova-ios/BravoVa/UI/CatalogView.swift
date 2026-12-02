@@ -18,7 +18,7 @@ struct CatalogView: View {
                 }
             }
             .navigationTitle("Catálogo")
-            .searchable(text: $query, prompt: "Buscar productos")
+            .searchable(text: $query, prompt: app.store.profile.searchPrompt)
             .toolbar {
                 StoreLogoToolbarItem()
                 ToolbarItem(placement: .topBarTrailing) { CartToolbarButton() }
@@ -43,7 +43,7 @@ struct CatalogView: View {
     }
 
     private func count(_ section: CatalogSection) -> Int {
-        catalog.products(for: app.store).filter { $0.category == section.id }.count
+        catalog.products(in: section.id, store: app.store).count
     }
 }
 
@@ -52,7 +52,7 @@ struct SectionProductsView: View {
     @Environment(AppState.self) private var app
 
     var body: some View {
-        let items = Catalog.shared.products(for: app.store).filter { $0.category == section.id }
+        let items = Catalog.shared.products(in: section.id, store: app.store)
         Group {
             if items.isEmpty {
                 ContentUnavailableView("Sin productos", systemImage: "tray",
@@ -163,55 +163,5 @@ struct SkeletonBlock: View {
         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
             .fill(.quaternary)
             .accessibilityHidden(true)
-    }
-}
-
-enum Money {
-    private static let formatter: NumberFormatter = {
-        let f = NumberFormatter()
-        f.numberStyle = .decimal
-        f.groupingSeparator = ","
-        f.maximumFractionDigits = 0
-        return f
-    }()
-
-    static func rd(_ value: Int) -> String {
-        "RD$" + (formatter.string(from: NSNumber(value: value)) ?? "\(value)")
-    }
-}
-
-enum SectionIcon {
-    /// Tipo de sección del catálogo → símbolo SF (cada pasillo con el suyo)
-    private static let symbols: [String: String] = [
-        "new_badge": "sparkle", "oil_bottle": "drop", "water_soda": "waterbottle",
-        "plate_cutlery": "fork.knife", "baby_bottle": "stroller", "wine_glass": "wineglass",
-        "cow_meat": "flame", "salami": "frying.pan", "salami_deli": "frying.pan",
-        "fresh_produce": "carrot", "cleaning_spray": "bubbles.and.sparkles", "milk_cheese": "cup.and.saucer",
-        "bakery_bread": "birthday.cake", "fish_seafood": "fish", "frozen_ice": "snowflake",
-        "personal_care": "hands.and.sparkles", "snacks_candy": "popcorn",
-        "kibble_bag": "pawprint", "wet_food": "pawprint", "vet_cross": "cross.case", "pet_pharmacy": "cross.case",
-        "litter_box": "shippingbox", "leash": "link", "pet_toy": "tennisball", "exotic_pets": "bird",
-    ]
-
-    static func symbol(for type: String) -> String {
-        if let s = symbols[type] { return s }
-        let isPet = ["pet", "dog", "cat"].contains { type.contains($0) }
-        return isPet ? "pawprint" : "bag"
-    }
-}
-
-extension String {
-    /// Para buscar sin tildes ni mayúsculas ("lacteos" encuentra "Lácteos").
-    var folded: String {
-        folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es_DO"))
-            .trimmingCharacters(in: .whitespaces)
-    }
-}
-
-extension Color {
-    init?(hexString: String) {
-        let s = hexString.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
-        guard s.count == 6, let v = UInt32(s, radix: 16) else { return nil }
-        self.init(hex: v)
     }
 }
