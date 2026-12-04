@@ -25,7 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddShoppingCart
 import androidx.compose.material.icons.outlined.Map
-import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.TwoWheeler
 import androidx.compose.material.icons.rounded.Add
@@ -173,7 +173,7 @@ fun TrackingScreen(order: Order) {
                         )
                         RowDivider(inset = 52.dp)
                     }
-                    GroupRow("Compartir por WhatsApp", icon = Icons.Outlined.Share, titleColor = accent, onClick = {
+                    GroupRow("Compartir por WhatsApp", icon = Icons.Outlined.IosShare, titleColor = accent, onClick = {
                         val code = live.pin?.let { " Código de entrega: $it." }.orEmpty()
                         share(context, "Mi pedido ${order.id} de ${store.profile.shortName}: ${track.title(stage)}. Llega cerca de las ${Dates.time(track.arrival)}.$code")
                     })

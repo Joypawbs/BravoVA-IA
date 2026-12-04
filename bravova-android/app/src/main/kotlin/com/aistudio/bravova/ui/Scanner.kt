@@ -92,7 +92,7 @@ private fun ScannerRoot() {
 
     LaunchedEffect(code) {
         val c = code ?: return@LaunchedEffect
-        app.haptics.play(HapticEvent.REPLY_DONE)
+        app.haptics.play(HapticEvent.SUCCESS)
         lookup = BarcodeLookup.Loading
         lookup = Nutrition.lookUp(c)
     }

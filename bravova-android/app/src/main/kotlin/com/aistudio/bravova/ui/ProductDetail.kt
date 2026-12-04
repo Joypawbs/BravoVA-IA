@@ -29,7 +29,7 @@ import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Scale
-import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AddShoppingCart
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -116,7 +116,7 @@ fun ProductDetailScreen(product: Product) {
                 app.favorites.toggle(product.sku)
                 if (!fav) app.haptics.play(HapticEvent.FAVORITE)
             }
-            ToolbarIcon(Icons.Outlined.Share, "Compartir") { share(context, product.shareText) }
+            ToolbarIcon(Icons.Outlined.IosShare, "Compartir") { share(context, product.shareText) }
         },
         bottomBar = { PurchaseBar(product) },
     ) { padding ->
@@ -135,7 +135,7 @@ fun ProductDetailScreen(product: Product) {
             ) {
                 ProductThumb(product, Modifier.fillMaxSize())
                 Box(
-                    Modifier.align(Alignment.BottomEnd).padding(10.dp).size(32.dp).glass(CircleShape),
+                    Modifier.align(Alignment.BottomEnd).padding(10.dp).size(32.dp).background(palette.fill, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Rounded.OpenInFull, null, tint = palette.label, modifier = Modifier.size(15.dp)) }
             }
@@ -156,7 +156,7 @@ fun ProductDetailScreen(product: Product) {
             CheaperOption(product)
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.NotificationsActive, null, tint = accent, modifier = Modifier.size(22.dp))
+                Icon(Icons.Outlined.NotificationsActive, null, tint = palette.label, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(Space.m))
                 Text("Avísame si baja de precio", style = Type.body, color = palette.label, modifier = Modifier.weight(1f))
                 AccentSwitch(app.priceAlerts.isWatching(product.sku), { app.priceAlerts.toggle(product) }, "Avísame si baja de precio")
@@ -322,7 +322,7 @@ fun SaveToListMenu(sku: String) {
         app.lists.add(sku, listId = id)
         saved = name
         open = false
-        app.haptics.play(HapticEvent.ADD_TO_CART)
+        app.haptics.play(HapticEvent.SUCCESS)
     }
     Box {
         GlassButton(

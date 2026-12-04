@@ -27,12 +27,22 @@ enum class HapticEvent {
     FAVORITE,
     /** Huevo de pascua o logro: ráfaga brillante */
     CELEBRATE,
+    /** Elegir algo (día, estrellas, opción de un menú, pestaña): el tic de selección de iOS */
+    SELECTION,
+    /** Interruptor: un clic corto, como el UISwitch */
+    TOGGLE,
+    /** Algo quedó guardado o encontrado: dos toques que suben, como .success de iOS */
+    SUCCESS,
+    /** Toque ligero (deshacer), como .impact(weight: .light) */
+    LIGHT,
+    /** Mantener presionado para la vista rápida: un golpe medio, como el menú contextual de iOS */
+    LONG_PRESS,
 }
 
 /**
  * Vibración con primitivas del motor háptico de Android (VibrationEffect.Composition): cada
  * momento tiene su propio patrón, como los de Core Haptics en iOS. Los teléfonos que no tienen
- * esas primitivas usan un toque corto del sistema; sin motor de vibración no se hace nada.
+ * esas primitivas usan el efecto del sistema más parecido; sin motor de vibración no se hace nada.
  */
 class Haptics(context: Context, private val enabled: () -> Boolean) {
     private val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= 31) {
@@ -55,6 +65,28 @@ class Haptics(context: Context, private val enabled: () -> Boolean) {
         HapticEvent.STAGE_CHANGE to listOf(Tap(Composition.PRIMITIVE_CLICK, 0.8f), Tap(Composition.PRIMITIVE_TICK, 0.6f, 120)),
         HapticEvent.FAVORITE to listOf(Tap(thud(), 0.85f), Tap(thud(), 0.5f, 130)),
         HapticEvent.CELEBRATE to (0 until 7).map { Tap(Composition.PRIMITIVE_TICK, 0.5f + (it % 3) * 0.2f, if (it == 0) 0 else 45) },
+        HapticEvent.SELECTION to listOf(Tap(Composition.PRIMITIVE_TICK, 0.4f)),
+        HapticEvent.TOGGLE to listOf(Tap(Composition.PRIMITIVE_CLICK, 0.45f)),
+        HapticEvent.SUCCESS to listOf(Tap(Composition.PRIMITIVE_TICK, 0.55f), Tap(Composition.PRIMITIVE_CLICK, 0.9f, 90)),
+        HapticEvent.LIGHT to listOf(Tap(Composition.PRIMITIVE_TICK, 0.65f)),
+        HapticEvent.LONG_PRESS to listOf(Tap(Composition.PRIMITIVE_CLICK, 0.7f)),
+    )
+
+    /*
+     * Sin primitivas (teléfonos más sencillos): el efecto del sistema que más se parece a cada
+     * patrón, en vez del mismo toque para todo. Los que no salen aquí usan un tic.
+     */
+    private val fallbacks: Map<HapticEvent, Int> = mapOf(
+        HapticEvent.ADD_TO_CART to VibrationEffect.EFFECT_CLICK,
+        HapticEvent.BULK_ADD to VibrationEffect.EFFECT_DOUBLE_CLICK,
+        HapticEvent.ORDER_PLACED to VibrationEffect.EFFECT_HEAVY_CLICK,
+        HapticEvent.STORE_SWITCH to VibrationEffect.EFFECT_DOUBLE_CLICK,
+        HapticEvent.STAGE_CHANGE to VibrationEffect.EFFECT_DOUBLE_CLICK,
+        HapticEvent.FAVORITE to VibrationEffect.EFFECT_HEAVY_CLICK,
+        HapticEvent.CELEBRATE to VibrationEffect.EFFECT_DOUBLE_CLICK,
+        HapticEvent.TOGGLE to VibrationEffect.EFFECT_CLICK,
+        HapticEvent.SUCCESS to VibrationEffect.EFFECT_DOUBLE_CLICK,
+        HapticEvent.LONG_PRESS to VibrationEffect.EFFECT_HEAVY_CLICK,
     )
 
     private val effects = HashMap<HapticEvent, VibrationEffect?>()
@@ -69,8 +101,11 @@ class Haptics(context: Context, private val enabled: () -> Boolean) {
         val taps = patterns[event].orEmpty()
         if (Build.VERSION.SDK_INT >= 30 && v.areAllPrimitivesSupported(*taps.map { it.primitive }.distinct().toIntArray())) {
             VibrationEffect.startComposition().apply { taps.forEach { addPrimitive(it.primitive, it.scale, it.delay) } }.compose()
+        } else if (Build.VERSION.SDK_INT >= 29) {
+            VibrationEffect.createPredefined(fallbacks[event] ?: VibrationEffect.EFFECT_TICK)
         } else {
-            VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
+            // Android 8 y 9: solo un pulso corto
+            VibrationEffect.createOneShot(18, VibrationEffect.DEFAULT_AMPLITUDE)
         }
     }
 

@@ -1,5 +1,6 @@
 package com.aistudio.bravova.ui
 
+import androidx.compose.ui.platform.LocalDensity
 import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.AnimatedContent
@@ -40,7 +41,7 @@ import androidx.compose.material.icons.outlined.AddShoppingCart
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.HeartBroken
-import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
@@ -217,7 +218,7 @@ fun FavoriteButton(sku: String, modifier: Modifier = Modifier) {
     val on = app.favorites.contains(sku)
     val beat by animateFloatAsState(if (on) 1f else 0f, Motion.bouncy(), label = "latido")
     Box(
-        modifier.size(30.dp).clip(CircleShape).background(LocalPalette.current.background.copy(alpha = 0.82f))
+        modifier.size(30.dp).clip(CircleShape).background(LocalPalette.current.fill)
             .clickable(role = Role.Button) {
                 app.favorites.toggle(sku)
                 if (!on) app.haptics.play(HapticEvent.FAVORITE)
@@ -317,7 +318,7 @@ fun QuickView(product: Product, onDismiss: () -> Unit) {
                 QuickAction(if (fav) "Quitar de favoritos" else "Agregar a favoritos", if (fav) Icons.Outlined.HeartBroken else Icons.Outlined.FavoriteBorder) {
                     app.favorites.toggle(product.sku); onDismiss()
                 }
-                QuickAction("Compartir", Icons.Outlined.Share) { share(context, product.shareText); onDismiss() }
+                QuickAction("Compartir", Icons.Outlined.IosShare) { share(context, product.shareText); onDismiss() }
                 QuickAction("Ver ficha", Icons.AutoMirrored.Outlined.Article, last = true) { onDismiss(); app.open(product) }
             }
         }
@@ -334,7 +335,7 @@ private fun QuickAction(title: String, icon: androidx.compose.ui.graphics.vector
         Text(title, style = Type.body, color = palette.label, modifier = Modifier.weight(1f))
         Icon(icon, null, tint = palette.label, modifier = Modifier.size(20.dp))
     }
-    if (!last) Box(Modifier.fillMaxWidth().height(0.5.dp).background(palette.separator))
+    if (!last) Box(Modifier.fillMaxWidth().height(with(LocalDensity.current) { 1.toDp() }).background(palette.separator))
 }
 
 /** Abre el menú de compartir del sistema (WhatsApp y demás) */
@@ -368,7 +369,7 @@ fun SectionHeader(title: String, subtitle: String? = null, count: Int? = null, t
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
                 Box(Modifier.size(4.dp, 18.dp).clip(RoundedCornerShape(50))
                     .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.85f), accent))))
-                Text(title, style = Type.title3, color = palette.label, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                Text(title, style = Type.title3.copy(fontWeight = FontWeight.Bold), color = palette.label, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false).semantics { heading() })
                 if (count != null) Text("$count", style = Type.subheadline, color = palette.secondaryLabel)
             }

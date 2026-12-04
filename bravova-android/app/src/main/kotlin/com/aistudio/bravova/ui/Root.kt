@@ -94,6 +94,8 @@ fun RootView(app: AppState) {
         val actions: Map<String, () -> Unit> = mapOf(
             "producto" to { app.open(product) },
             "carrito" to { product?.let { app.cart.add(it.sku, 2.0) }; app.showCart = true },
+            // Abre el carrito como está, sin agregar nada (capturas en un teléfono de verdad)
+            "ver-carrito" to { app.showCart = true },
         )
         Captures.open?.let { actions[it]?.invoke() }
         Captures.egg?.let { Easter.check(it) }

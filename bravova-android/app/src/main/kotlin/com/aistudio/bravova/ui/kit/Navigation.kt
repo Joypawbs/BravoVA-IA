@@ -1,5 +1,8 @@
 package com.aistudio.bravova.ui.kit
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -27,6 +30,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
@@ -108,6 +112,9 @@ val LocalBottomChrome = compositionLocalOf { 0.dp }
 /** Dentro de una hoja no hace falta dejar sitio para la barra de estado */
 val LocalInSheet = staticCompositionLocalOf { false }
 
+/** Color de la hoja abierta: lo pone la pantalla que tiene dentro */
+internal val LocalSheetBackground = compositionLocalOf<MutableState<Color>?> { null }
+
 /** Cierra la hoja actual (botón X) */
 val LocalDismiss = compositionLocalOf<(() -> Unit)?> { null }
 
@@ -170,13 +177,16 @@ fun Screen(
     val navigator = LocalNavigator.current
     val dismiss = LocalDismiss.current
 
+    // La hoja que contiene esta pantalla toma su mismo fondo (sin franja blanca arriba)
+    LocalSheetBackground.current?.let { sheet -> SideEffect { sheet.value = background } }
+
     Box(modifier.fillMaxSize().background(background)) {
-        CompositionLocalProvider(LocalHaze provides haze) {
+        CompositionLocalProvider(LocalHaze provides haze, LocalScreenBackground provides background) {
             Box(Modifier.fillMaxSize().hazeSource(haze)) {
                 content(PaddingValues(top = top + BAR_HEIGHT + accessoryHeight, bottom = navBottom + barHeight))
             }
             // Como iOS 26: sin franja; el contenido se desvanece arriba y los botones flotan en vidrio
-            Column(Modifier.fillMaxWidth().zIndex(1f).scrollEdge(haze).padding(top = top, bottom = EDGE_FADE)) {
+            Column(Modifier.fillMaxWidth().zIndex(1f).scrollEdge(haze, background).padding(top = top, bottom = EDGE_FADE)) {
             Row(
                 Modifier.fillMaxWidth().height(BAR_HEIGHT).padding(horizontal = Space.l),
                 verticalAlignment = Alignment.CenterVertically,
@@ -260,13 +270,18 @@ fun Sheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     val close: () -> Unit = { scope.launch { state.hide() }.invokeOnCompletion { onDismiss() } }
+    val palette = LocalPalette.current
+    val background = remember { mutableStateOf(palette.background) }
+    val container by animateColorAsState(background.value, Motion.fade(), label = "hoja")
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        // Como las hojas de iOS: empiezan debajo de la barra de estado, con un poco de aire arriba
+        modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(top = 10.dp),
         sheetState = state,
-        containerColor = LocalPalette.current.background,
+        containerColor = container,
         contentWindowInsets = { WindowInsets(0) },
     ) {
-        CompositionLocalProvider(LocalInSheet provides true, LocalDismiss provides close, LocalBottomChrome provides 0.dp) {
+        CompositionLocalProvider(LocalInSheet provides true, LocalDismiss provides close, LocalBottomChrome provides 0.dp, LocalSheetBackground provides background) {
             NavStack { content() }
         }
     }

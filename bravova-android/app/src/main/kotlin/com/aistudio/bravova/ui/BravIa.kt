@@ -272,19 +272,19 @@ private fun Intro(store: StoreMode, send: (String) -> Unit) {
     val palette = LocalPalette.current
     Column(Modifier.padding(horizontal = Space.l), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Icon(Icons.Rounded.AutoAwesome, null, tint = accent, modifier = Modifier.size(38.dp))
-        Text("Pregúntame por recetas, productos o tu presupuesto.", style = Type.title3, color = palette.label)
+        Text("Pregúntame por recetas, productos o tu presupuesto.", style = Type.title3.copy(fontWeight = FontWeight.Bold), color = palette.label)
         Text(
             "Entiendo cómo hablas y sigo la conversación. Los precios y totales salen siempre del catálogo de ${store.title}.",
             style = Type.subheadline, color = palette.secondaryLabel,
         )
         starters[store].orEmpty().forEach { s ->
             Row(
-                Modifier.fillMaxWidth().glass(RoundedCornerShape(50)).pressable(label = "Enviar: ${s.text}") { send(s.text) }
+                Modifier.fillMaxWidth().glass(RoundedCornerShape(50), floating = true, blur = false).pressable(label = "Enviar: ${s.text}") { send(s.text) }
                     .padding(horizontal = Space.l, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Icon(s.icon, null, tint = accent, modifier = Modifier.size(20.dp))
-                Text(s.text, style = Type.body, color = palette.label)
+                Text(s.text, style = Type.body, color = accent)
             }
         }
     }
@@ -307,10 +307,10 @@ private fun Composer(
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.size(46.dp).glass().pressable(label = "Adjuntar foto (por ejemplo una factura)", onClick = onPhoto), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(46.dp).glass(floating = true).pressable(label = "Adjuntar foto (por ejemplo una factura)", onClick = onPhoto), contentAlignment = Alignment.Center) {
                 Icon(Icons.Outlined.Image, null, tint = accent)
             }
-            Row(Modifier.weight(1f).glass(RoundedCornerShape(24.dp)).padding(start = Space.l, end = 10.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).glass(RoundedCornerShape(24.dp), floating = true).padding(start = Space.l, end = 10.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
                     if (draft.isEmpty()) Text("Escribe a Brav IA", style = Type.body, color = palette.tertiaryLabel)
                     BasicTextField(
@@ -324,11 +324,11 @@ private fun Composer(
                 Icon(Icons.Outlined.Mic, "Dictar por voz", tint = palette.secondaryLabel, modifier = Modifier.padding(start = 6.dp).size(22.dp).pressable(label = "Dictar por voz", onClick = onMic))
             }
             Box(
-                Modifier.size(46.dp).clip(CircleShape).background(if (canSend) accent else accent.copy(alpha = 0.35f))
+                Modifier.size(46.dp).clip(CircleShape).background(if (canSend) accent else palette.secondaryLabel.copy(alpha = 0.45f))
                     .pressable(enabled = canSend, label = if (busy) "Detener" else "Enviar", onClick = onSend)
                     .semantics { testTag = "bravia_send" },
                 contentAlignment = Alignment.Center,
-            ) { Icon(if (busy) Icons.Rounded.Stop else Icons.Rounded.ArrowUpward, null, tint = Color.White) }
+            ) { Icon(if (busy) Icons.Rounded.Stop else Icons.Rounded.ArrowUpward, null, tint = if (canSend) Color.White else palette.label.copy(alpha = 0.5f)) }
         }
         error?.let { Text(it, style = Type.caption, color = Color(0xFFFF9500)) }
     }
@@ -400,8 +400,8 @@ private fun MessageActions(message: ChatMessage, model: BravIaModel) {
             copied = true
         },
         Triple(Icons.Outlined.Refresh, "Reintentar") { if (!model.isBusy) model.retry(message.id, app.store) },
-        Triple(if (message.rating == 1) Icons.Rounded.ThumbUp else Icons.Outlined.ThumbUp, "Respuesta útil") { model.rate(message.id, 1); app.haptics.play(HapticEvent.REPLY_DONE) },
-        Triple(if (message.rating == -1) Icons.Rounded.ThumbDown else Icons.Outlined.ThumbDown, "Respuesta no útil") { model.rate(message.id, -1); app.haptics.play(HapticEvent.REPLY_DONE) },
+        Triple(if (message.rating == 1) Icons.Rounded.ThumbUp else Icons.Outlined.ThumbUp, "Respuesta útil") { model.rate(message.id, 1); app.haptics.play(HapticEvent.SELECTION) },
+        Triple(if (message.rating == -1) Icons.Rounded.ThumbDown else Icons.Outlined.ThumbDown, "Respuesta no útil") { model.rate(message.id, -1); app.haptics.play(HapticEvent.SELECTION) },
     )
     Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
         actions.forEach { (icon, label, action) -> Icon(icon, label, tint = tint, modifier = Modifier.size(20.dp).pressable(label = label, onClick = action)) }
@@ -466,7 +466,7 @@ private fun ItemsCard(message: ChatMessage) {
                         val name = message.recipe?.name ?: "Brav IA · ${Dates.dayMonth(System.currentTimeMillis())}"
                         val list = app.lists.create(name)
                         lines.forEach { app.lists.add(it.product.sku, it.amount, list.id) }
-                        app.haptics.play(HapticEvent.CELEBRATE)
+                        app.haptics.play(HapticEvent.SUCCESS)
                         saved = true
                     })
                 }

@@ -1,5 +1,7 @@
 package com.aistudio.bravova.ui.kit
 
+import androidx.compose.ui.platform.LocalDensity
+import com.aistudio.bravova.adapters.HapticEvent
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -201,7 +203,7 @@ fun Modifier.surface(radius: Dp = Radius.card, tint: Color? = null): Modifier = 
         .background(palette.secondaryBackground, shape)
         .then(if (tint != null) Modifier.background(tint.copy(alpha = 0.08f), shape) else Modifier)
         .border(
-            0.75.dp,
+            with(LocalDensity.current) { 2.toDp() },
             Brush.verticalGradient(0f to Color.White.copy(alpha = if (palette.dark) 0.14f else 0.35f), 0.5f to Color.Transparent),
             shape,
         )
@@ -216,6 +218,7 @@ fun Modifier.pressable(
     onClick: () -> Unit,
 ): Modifier = composed {
     val source = remember { MutableInteractionSource() }
+    val haptic = LocalHaptic.current
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.97f else 1f, Motion.snappy(), label = "pressable")
     this
@@ -227,6 +230,8 @@ fun Modifier.pressable(
         .combinedClickable(
             interactionSource = source, indication = null, enabled = enabled, onClickLabel = label,
             role = Role.Button, onLongClickLabel = if (onLongClick != null) "Vista rápida" else null,
-            onLongClick = onLongClick, onClick = onClick,
+            // La vibración de mantener presionado la da la app (respeta "Vibraciones"), no el sistema
+            hapticFeedbackEnabled = false,
+            onLongClick = onLongClick?.let { long -> { haptic(HapticEvent.LONG_PRESS); long() } }, onClick = onClick,
         )
 }
