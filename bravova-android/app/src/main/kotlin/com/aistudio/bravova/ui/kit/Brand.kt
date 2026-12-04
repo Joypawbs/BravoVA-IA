@@ -7,14 +7,6 @@ import androidx.compose.ui.unit.dp
 import com.aistudio.bravova.R
 import com.aistudio.bravova.domain.StoreMode
 
-/** Paleta base de la marca (la misma de iOS; no se cambia). */
-object Brand {
-    val bravoRed = Color(0xFFE1251B)
-    val bravoRedDark = Color(0xFFB71C14)
-    val arcaTeal = Color(0xFF0F766E)
-    val positive = Color(0xFF16A34A)
-}
-
 /** Color de la tienda (botones, acentos, barras) */
 val StoreMode.accent: Color get() = if (this == StoreMode.BRAVO) Brand.bravoRed else Brand.arcaTeal
 

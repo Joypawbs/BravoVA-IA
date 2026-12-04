@@ -6,7 +6,8 @@ import kotlinx.serialization.json.Json
 /**
  * Lo que BravDev publica en la nube y BravoVa aplica sin reinstalar: un único JSON en el
  * repositorio de datos. Solo datos: precios, nombres, etiquetas, productos ocultos, venta por
- * libra, costo de envío y un aviso en Inicio. Android solo lo lee; nunca lo escribe.
+ * libra, costo de envío y un aviso en Inicio. BravoVa solo lo lee; lo escribe BravDev (iOS o
+ * Android). Este archivo se comparte con BravDev (bravdev/build.gradle.kts).
  */
 @Serializable
 data class RemoteContent(
@@ -67,6 +68,13 @@ data class RemoteContent(
     /** Envío publicado para una tienda, si lo hay */
     fun deliveryFee(shop: String): Int? = deliveryFees?.get(shop)
 
+    /**
+     * El JSON que BravDev sube al repositorio de datos, legible por las apps de iOS y Android:
+     * siempre con schema, revision, updatedAt y products (Swift los exige), y con las claves
+     * ordenadas para que el historial del repositorio se lea bien.
+     */
+    fun encodedForCloud(): String = writer.encodeToString(serializer(), copy(products = products.toSortedMap()))
+
     companion object {
         const val CURRENT_SCHEMA = 1
         /** Tope razonable del envío (RD$) para no publicar un error de dedo */
@@ -77,6 +85,9 @@ data class RemoteContent(
 
         /** Tolerante: lo que añada una BravDev más nueva se ignora y el resto se sigue aplicando */
         val json = Json { ignoreUnknownKeys = true; explicitNulls = false; prettyPrint = true }
+
+        /** Para escribir: incluye los valores por defecto (schema = 1, products vacío) y omite los nulos */
+        private val writer = Json { encodeDefaults = true; explicitNulls = false; prettyPrint = true }
     }
 }
 

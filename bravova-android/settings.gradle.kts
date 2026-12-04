@@ -22,3 +22,5 @@ dependencyResolutionManagement {
 }
 
 include(":app")
+// BravDev: la app para administrar BravoVa (precios, aviso, envío) y publicar en la nube
+include(":bravdev")

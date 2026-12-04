@@ -1,6 +1,6 @@
 name: Android (compilar, pruebas y capturas)
 
-# App de Android en Kotlin y Compose (bravova-android/). Compila el APK de prueba, corre las pruebas
+# Apps de Android en Kotlin y Compose (bravova-android/: BravoVa y BravDev). Compila los APK de prueba, corre las pruebas
 # del dominio, abre cada pestaña en un emulador y sube las capturas (artefacto "capturas-android")
 # y el APK (artefacto "apk-android"). La clave de Gemini sale del secreto y nunca se imprime.
 
@@ -32,16 +32,18 @@ jobs:
 
       - name: Pruebas del dominio
         working-directory: bravova-android
-        run: ./gradlew :app:testDebugUnitTest --console=plain
+        run: ./gradlew :app:testDebugUnitTest :bravdev:testDebugUnitTest --console=plain
 
       - name: Compilar el APK de prueba
         working-directory: bravova-android
-        run: ./gradlew :app:assembleDebug --console=plain
+        run: ./gradlew :app:assembleDebug :bravdev:assembleDebug --console=plain
 
       - uses: actions/upload-artifact@v4
         with:
           name: apk-android
-          path: bravova-android/app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            bravova-android/app/build/outputs/apk/debug/app-debug.apk
+            bravova-android/bravdev/build/outputs/apk/debug/bravdev-debug.apk
 
       - name: Habilitar KVM para el emulador
         run: |

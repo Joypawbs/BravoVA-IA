@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  La "b" del ícono de iOS (asta y bucle, plano y sin vidrio) en las mismas coordenadas de 1024,
+  reducida al 62 % alrededor del centro para quedar dentro de la zona segura del ícono adaptable.
+  El marco fino de iOS se omite: la máscara redonda o de gota del sistema lo cortaría.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <group
+        android:pivotX="512"
+        android:pivotY="512"
+        android:scaleX="0.62"
+        android:scaleY="0.62">
+        <!-- Asta: rectángulo 296,191 de 92×472 con esquinas de 46 -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M342,191 A46,46 0 0,1 388,237 L388,617 A46,46 0 0,1 342,663 A46,46 0 0,1 296,617 L296,237 A46,46 0 0,1 342,191 Z" />
+        <!-- Bucle: círculo de radio 170 en 512,617 con trazo de 92 -->
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="92"
+            android:pathData="M682,617 A170,170 0 1,1 342,617 A170,170 0 1,1 682,617 Z" />
+    </group>
+</vector>
