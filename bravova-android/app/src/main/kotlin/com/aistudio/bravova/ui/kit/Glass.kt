@@ -69,10 +69,10 @@ fun Modifier.glass(shape: Shape = CircleShape, state: HazeState? = null, tint: C
  * debajo de la barra se desenfoca de a poco, fuerte arriba y nada abajo, sin franja ni línea.
  * Los botones flotan encima en sus propias cápsulas.
  */
-fun Modifier.scrollEdge(state: HazeState? = null): Modifier = composed {
+fun Modifier.scrollEdge(state: HazeState? = null, tint: Color? = null): Modifier = composed {
     val palette = LocalPalette.current
     val haze = state ?: LocalHaze.current
-    val base = palette.background
+    val base = tint ?: palette.background
     val style = HazeBlurStyle {
         blurRadius(18.dp)
         backgroundColor(base)

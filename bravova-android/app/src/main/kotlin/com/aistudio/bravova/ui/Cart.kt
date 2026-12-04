@@ -30,7 +30,7 @@ import androidx.compose.material.icons.outlined.AddComment
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Scale
-import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.SwapVert
@@ -143,7 +143,7 @@ fun CartScreen() {
         "Carrito de ${app.store.profile.shortName}", background = LocalPalette.current.groupedBackground,
         actions = {
             if (lines.isNotEmpty()) {
-                ToolbarIcon(Icons.Outlined.Share, "Compartir carrito") { share(context, shareText(app.store, lines)) }
+                ToolbarIcon(Icons.Outlined.IosShare, "Compartir carrito") { share(context, shareText(app.store, lines)) }
                 TextAction("Vaciar", color = Color(0xFFFF3B30)) { remove(lines, "Todo el carrito") }
             }
         },

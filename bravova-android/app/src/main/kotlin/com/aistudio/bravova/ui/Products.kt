@@ -40,7 +40,7 @@ import androidx.compose.material.icons.outlined.AddShoppingCart
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.HeartBroken
-import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
@@ -317,7 +317,7 @@ fun QuickView(product: Product, onDismiss: () -> Unit) {
                 QuickAction(if (fav) "Quitar de favoritos" else "Agregar a favoritos", if (fav) Icons.Outlined.HeartBroken else Icons.Outlined.FavoriteBorder) {
                     app.favorites.toggle(product.sku); onDismiss()
                 }
-                QuickAction("Compartir", Icons.Outlined.Share) { share(context, product.shareText); onDismiss() }
+                QuickAction("Compartir", Icons.Outlined.IosShare) { share(context, product.shareText); onDismiss() }
                 QuickAction("Ver ficha", Icons.AutoMirrored.Outlined.Article, last = true) { onDismiss(); app.open(product) }
             }
         }

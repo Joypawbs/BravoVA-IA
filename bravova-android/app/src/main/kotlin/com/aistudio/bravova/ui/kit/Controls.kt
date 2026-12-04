@@ -92,7 +92,7 @@ fun ProminentButton(
             Icon(icon, null, tint = Color.White, modifier = Modifier.size(if (large) 20.dp else 16.dp))
             Spacer(Modifier.width(Space.s))
         }
-        Text(text, style = if (large) Type.body.copy(fontWeight = FontWeight.Medium) else Type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = Color.White)
+        Text(text, style = if (large) Type.body else Type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = Color.White)
     }
 }
 
@@ -202,7 +202,7 @@ fun GroupSection(
     Column(modifier.fillMaxWidth().padding(horizontal = Space.l)) {
         if (header != null || headerTrailing != null) {
             Row(Modifier.fillMaxWidth().padding(start = Space.l, end = 4.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(header.orEmpty().uppercase(), style = Type.footnote, color = palette.secondaryLabel, modifier = Modifier.weight(1f))
+                Text(header.orEmpty(), style = Type.headline, color = palette.secondaryLabel, modifier = Modifier.weight(1f))
                 headerTrailing?.invoke()
             }
         }
@@ -225,9 +225,10 @@ fun GroupRow(
     title: String,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
-    iconTint: Color = accent,
+    iconTint: Color? = null,
     subtitle: String? = null,
     value: String? = null,
+    valueColor: Color? = null,
     titleColor: Color = LocalPalette.current.label,
     titleStyle: TextStyle = Type.body,
     chevron: Boolean = false,
@@ -243,7 +244,7 @@ fun GroupRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(icon, null, tint = iconTint, modifier = Modifier.size(22.dp))
+            Icon(icon, null, tint = iconTint ?: accent, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(Space.m + 2.dp))
         }
         Column(Modifier.weight(1f)) {
@@ -251,7 +252,7 @@ fun GroupRow(
             if (subtitle != null) Text(subtitle, style = Type.subheadline, color = palette.secondaryLabel)
         }
         if (value != null) {
-            Text(value, style = Type.body, color = palette.secondaryLabel, textAlign = TextAlign.End, modifier = Modifier.padding(start = Space.s))
+            Text(value, style = Type.body, color = valueColor ?: palette.secondaryLabel, textAlign = TextAlign.End, modifier = Modifier.padding(start = Space.s))
         }
         trailing?.invoke(this)
         if (chevron) {
@@ -265,7 +266,12 @@ fun GroupRow(
 fun AccentSwitch(checked: Boolean, onChange: (Boolean) -> Unit, label: String? = null) {
     Switch(
         checked = checked, onCheckedChange = onChange,
-        colors = SwitchDefaults.colors(checkedTrackColor = Brand.positive, checkedThumbColor = Color.White, checkedBorderColor = Color.Transparent),
+        // Como el interruptor de iOS: apagado gris sin borde, y la bola blanca y grande en los dos estados
+        thumbContent = {},
+        colors = SwitchDefaults.colors(
+            checkedTrackColor = Brand.positive, checkedThumbColor = Color.White, checkedBorderColor = Color.Transparent,
+            uncheckedTrackColor = LocalPalette.current.fill, uncheckedThumbColor = Color.White, uncheckedBorderColor = Color.Transparent,
+        ),
         modifier = if (label != null) Modifier.semantics { contentDescription = label } else Modifier,
     )
 }
@@ -288,8 +294,10 @@ fun <T> PickerRow(
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
-        GroupRow(title, icon = icon, value = options.firstOrNull { it.first == selected }?.second ?: placeholder, onClick = { open = true }) {
-            Icon(Icons.Rounded.UnfoldMore, null, tint = LocalPalette.current.tertiaryLabel, modifier = Modifier.padding(start = 4.dp).size(18.dp))
+        // Como el Picker de iOS: el valor elegido y las flechas van en el color de la tienda
+        GroupRow(title, icon = icon, onClick = { open = true }) {
+            Text(options.firstOrNull { it.first == selected }?.second ?: placeholder, style = Type.body, color = accent, textAlign = TextAlign.End, modifier = Modifier.padding(start = Space.s))
+            Icon(Icons.Rounded.UnfoldMore, null, tint = accent, modifier = Modifier.padding(start = 4.dp).size(18.dp))
         }
         // Como el Picker .menu de iOS: sale a la derecha, donde está el valor, con la marca en el elegido
         GlassMenu(open, { open = false }, alignEnd = true, checks = true) {

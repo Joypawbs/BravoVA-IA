@@ -27,7 +27,7 @@ import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.CreditCard
@@ -125,9 +125,9 @@ fun AccountScreen() {
                         GroupRow(title, icon = icon, value = action.first, chevron = true, onClick = action.second)
                     }
                     RowDivider(inset = ICON_INSET.dp)
-                    GroupRow("Carrito", icon = Icons.Outlined.ShoppingCart, value = "${app.cart.itemCount(app.store)}", onClick = { app.showCart = true })
+                    GroupRow("Carrito", icon = Icons.Outlined.ShoppingCart, value = "${app.cart.itemCount(app.store)}", iconTint = LocalPalette.current.label, valueColor = LocalPalette.current.label, onClick = { app.showCart = true })
                     RowDivider(inset = ICON_INSET.dp)
-                    GroupRow("Bravísima", icon = Icons.Outlined.CreditCard, value = "${app.bravisimaPoints.balance} pts", onClick = { app.tab = com.aistudio.bravova.app.AppTab.BRAVISIMA })
+                    GroupRow("Bravísima", icon = Icons.Outlined.CreditCard, value = "${app.bravisimaPoints.balance} pts", iconTint = LocalPalette.current.label, valueColor = LocalPalette.current.label, onClick = { app.tab = com.aistudio.bravova.app.AppTab.BRAVISIMA })
                 }
             }
             item("tienda") {
@@ -367,7 +367,7 @@ fun ListDetailScreen(listId: String) {
         actions = {
             if (list != null) {
                 ToolbarIcon(Icons.Outlined.Edit, "Renombrar lista") { renaming = true }
-                if (list.products.isNotEmpty()) ToolbarIcon(Icons.Outlined.Share, "Compartir lista") { share(context, shareText(list)) }
+                if (list.products.isNotEmpty()) ToolbarIcon(Icons.Outlined.IosShare, "Compartir lista") { share(context, shareText(list)) }
             }
         },
     ) { padding ->

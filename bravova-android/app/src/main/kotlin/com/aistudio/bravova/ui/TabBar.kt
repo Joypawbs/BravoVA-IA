@@ -18,13 +18,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CreditCard
-import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.outlined.AccountCircle
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.CreditCard
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,14 +43,14 @@ import com.aistudio.bravova.ui.kit.Type
 import com.aistudio.bravova.ui.kit.glass
 import dev.chrisbanes.haze.HazeState
 
-private data class TabItem(val tab: AppTab, val title: String, val icon: ImageVector, val selectedIcon: ImageVector)
+private data class TabItem(val tab: AppTab, val title: String, val icon: ImageVector)
 
 private val tabs = listOf(
-    TabItem(AppTab.HOME, "Inicio", Icons.Outlined.Home, Icons.Filled.Home),
-    TabItem(AppTab.CATALOG, "Catálogo", Icons.Outlined.GridView, Icons.Filled.GridView),
-    TabItem(AppTab.BRAVIA, "Brav IA", Icons.Outlined.AutoAwesome, Icons.Filled.AutoAwesome),
-    TabItem(AppTab.BRAVISIMA, "Bravísima", Icons.Outlined.CreditCard, Icons.Filled.CreditCard),
-    TabItem(AppTab.ACCOUNT, "Cuenta", Icons.Outlined.AccountCircle, Icons.Filled.AccountCircle),
+    TabItem(AppTab.HOME, "Inicio", Icons.Filled.Home),
+    TabItem(AppTab.CATALOG, "Catálogo", Icons.Rounded.GridView),
+    TabItem(AppTab.BRAVIA, "Brav IA", Icons.Filled.AutoAwesome),
+    TabItem(AppTab.BRAVISIMA, "Bravísima", Icons.Filled.CreditCard),
+    TabItem(AppTab.ACCOUNT, "Cuenta", Icons.Filled.AccountCircle),
 )
 
 /** Alto de la barra de pestañas flotante (sin contar la barra de navegación del sistema) */
@@ -71,7 +66,7 @@ fun TabBar(selected: AppTab, haze: HazeState, modifier: Modifier = Modifier, onS
     val palette = LocalPalette.current
     Row(
         modifier.fillMaxWidth().padding(horizontal = 14.dp).height(TAB_BAR_HEIGHT)
-            .glass(RoundedCornerShape(50), haze)
+            .glass(RoundedCornerShape(50), haze, floating = true)
             .padding(horizontal = 4.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
@@ -89,7 +84,7 @@ fun TabBar(selected: AppTab, haze: HazeState, modifier: Modifier = Modifier, onS
                 contentAlignment = Alignment.Center,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(item.selectedIcon, null, tint = tint, modifier = Modifier.size(26.dp))
+                    Icon(item.icon, null, tint = tint, modifier = Modifier.size(26.dp))
                     Text(item.title, style = Type.caption.copy(fontSize = Type.caption.fontSize * 0.88f, fontWeight = FontWeight.Medium), color = tint, maxLines = 1)
                 }
             }

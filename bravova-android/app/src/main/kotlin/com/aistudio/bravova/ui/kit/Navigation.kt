@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
@@ -176,7 +177,7 @@ fun Screen(
                 content(PaddingValues(top = top + BAR_HEIGHT + accessoryHeight, bottom = navBottom + barHeight))
             }
             // Como iOS 26: sin franja; el contenido se desvanece arriba y los botones flotan en vidrio
-            Column(Modifier.fillMaxWidth().zIndex(1f).scrollEdge(haze).padding(top = top, bottom = EDGE_FADE)) {
+            Column(Modifier.fillMaxWidth().zIndex(1f).scrollEdge(haze, background).padding(top = top, bottom = EDGE_FADE)) {
             Row(
                 Modifier.fillMaxWidth().height(BAR_HEIGHT).padding(horizontal = Space.l),
                 verticalAlignment = Alignment.CenterVertically,
@@ -262,6 +263,8 @@ fun Sheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     val close: () -> Unit = { scope.launch { state.hide() }.invokeOnCompletion { onDismiss() } }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        // Como las hojas de iOS: empiezan debajo de la barra de estado, con un poco de aire arriba
+        modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(top = 10.dp),
         sheetState = state,
         containerColor = LocalPalette.current.background,
         contentWindowInsets = { WindowInsets(0) },
