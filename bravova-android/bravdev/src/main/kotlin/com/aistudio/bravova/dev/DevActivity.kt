@@ -39,7 +39,7 @@ class DevActivity : FragmentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
 
         val arguments = readCaptureArguments(intent)
-        lock = AppLock(enforced = !captureWithoutLock(intent))
+        lock = AppLock(enforced = !BuildConfig.SIN_CANDADO && !captureWithoutLock(intent))
         val store = DevStore(DevCatalog(CatalogReader.read(this)), GitHubClient(), TokenVault(this), PrefsDraftDisk(this))
 
         lifecycle.addObserver(object : DefaultLifecycleObserver {

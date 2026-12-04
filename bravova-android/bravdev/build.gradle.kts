@@ -49,6 +49,9 @@ android {
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersion
+        // Solo para un teléfono sin pantalla ni bloqueo (se compila a mano con -PsinCandado=true):
+        // abre sin pedir huella ni código. El CI nunca lo usa, así lo publicado siempre lleva candado.
+        buildConfigField("boolean", "SIN_CANDADO", (findProperty("sinCandado") == "true").toString())
     }
 
     // Firma de lanzamiento: la misma de BravoVa (ver build.gradle.kts de la raíz)
