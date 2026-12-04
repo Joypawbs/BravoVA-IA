@@ -1,5 +1,6 @@
 package com.aistudio.bravova.ui.kit
 
+import com.aistudio.bravova.adapters.HapticEvent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.spring
@@ -116,10 +117,11 @@ fun GlassMenuItem(
 ) {
     val palette = LocalPalette.current
     val dismiss = LocalMenuDismiss.current
+    val haptic = LocalHaptic.current
     val color = if (destructive) Color(0xFFFF3B30) else palette.label
     Row(
         Modifier.fillMaxWidth().defaultMinSize(minHeight = 44.dp)
-            .pressable(enabled, label = text) { dismiss(); onClick() }
+            .pressable(enabled, label = text) { haptic(HapticEvent.SELECTION); dismiss(); onClick() }
             .alpha(if (enabled) 1f else 0.35f)
             .padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

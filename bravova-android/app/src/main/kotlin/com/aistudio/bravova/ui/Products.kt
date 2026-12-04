@@ -1,5 +1,6 @@
 package com.aistudio.bravova.ui
 
+import androidx.compose.ui.platform.LocalDensity
 import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.AnimatedContent
@@ -334,7 +335,7 @@ private fun QuickAction(title: String, icon: androidx.compose.ui.graphics.vector
         Text(title, style = Type.body, color = palette.label, modifier = Modifier.weight(1f))
         Icon(icon, null, tint = palette.label, modifier = Modifier.size(20.dp))
     }
-    if (!last) Box(Modifier.fillMaxWidth().height(0.5.dp).background(palette.separator))
+    if (!last) Box(Modifier.fillMaxWidth().height(with(LocalDensity.current) { 1.toDp() }).background(palette.separator))
 }
 
 /** Abre el menú de compartir del sistema (WhatsApp y demás) */

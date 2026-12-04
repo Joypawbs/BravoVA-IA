@@ -1,5 +1,6 @@
 package com.aistudio.bravova.ui
 
+import com.aistudio.bravova.adapters.HapticEvent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,6 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.aistudio.bravova.app.AppTab
+import com.aistudio.bravova.ui.kit.LocalHaptic
 import com.aistudio.bravova.ui.kit.LocalPalette
 import com.aistudio.bravova.ui.kit.Motion
 import com.aistudio.bravova.ui.kit.Type
@@ -64,6 +66,7 @@ val TAB_BAR_HEIGHT = 64.dp
 fun TabBar(selected: AppTab, haze: HazeState, modifier: Modifier = Modifier, onSelect: (AppTab) -> Unit) {
     val accent = MaterialTheme.colorScheme.primary
     val palette = LocalPalette.current
+    val haptic = LocalHaptic.current
     Row(
         modifier.fillMaxWidth().padding(horizontal = 14.dp).height(TAB_BAR_HEIGHT)
             .glass(RoundedCornerShape(50), haze, floating = true)
@@ -79,7 +82,7 @@ fun TabBar(selected: AppTab, haze: HazeState, modifier: Modifier = Modifier, onS
             val tint by animateColorAsState(if (on) accent else palette.label, Motion.snappy(), label = "tabTint")
             Box(
                 Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(50)).background(pill)
-                    .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { onSelect(item.tab) }
+                    .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { if (!on) haptic(HapticEvent.SELECTION); onSelect(item.tab) }
                     .semantics { this.selected = on },
                 contentAlignment = Alignment.Center,
             ) {

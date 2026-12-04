@@ -257,7 +257,7 @@ fun OrderDetailScreen(order: Order) {
                                 if (star <= current) Icons.Rounded.Star else Icons.Rounded.StarOutline, null,
                                 tint = if (star <= current) Color(0xFFFFCC00) else palette.secondaryLabel,
                                 modifier = Modifier.padding(horizontal = 5.dp).size(30.dp)
-                                    .pressable(label = "$star de 5 estrellas") { app.orders.rate(live, star); app.haptics.play(HapticEvent.REPLY_DONE) },
+                                    .pressable(label = "$star de 5 estrellas") { app.orders.rate(live, star); app.haptics.play(HapticEvent.SELECTION) },
                             )
                         }
                     }

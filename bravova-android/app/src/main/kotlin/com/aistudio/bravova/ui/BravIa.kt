@@ -279,7 +279,7 @@ private fun Intro(store: StoreMode, send: (String) -> Unit) {
         )
         starters[store].orEmpty().forEach { s ->
             Row(
-                Modifier.fillMaxWidth().glass(RoundedCornerShape(50), floating = true).pressable(label = "Enviar: ${s.text}") { send(s.text) }
+                Modifier.fillMaxWidth().glass(RoundedCornerShape(50), floating = true, blur = false).pressable(label = "Enviar: ${s.text}") { send(s.text) }
                     .padding(horizontal = Space.l, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -400,8 +400,8 @@ private fun MessageActions(message: ChatMessage, model: BravIaModel) {
             copied = true
         },
         Triple(Icons.Outlined.Refresh, "Reintentar") { if (!model.isBusy) model.retry(message.id, app.store) },
-        Triple(if (message.rating == 1) Icons.Rounded.ThumbUp else Icons.Outlined.ThumbUp, "Respuesta útil") { model.rate(message.id, 1); app.haptics.play(HapticEvent.REPLY_DONE) },
-        Triple(if (message.rating == -1) Icons.Rounded.ThumbDown else Icons.Outlined.ThumbDown, "Respuesta no útil") { model.rate(message.id, -1); app.haptics.play(HapticEvent.REPLY_DONE) },
+        Triple(if (message.rating == 1) Icons.Rounded.ThumbUp else Icons.Outlined.ThumbUp, "Respuesta útil") { model.rate(message.id, 1); app.haptics.play(HapticEvent.SELECTION) },
+        Triple(if (message.rating == -1) Icons.Rounded.ThumbDown else Icons.Outlined.ThumbDown, "Respuesta no útil") { model.rate(message.id, -1); app.haptics.play(HapticEvent.SELECTION) },
     )
     Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
         actions.forEach { (icon, label, action) -> Icon(icon, label, tint = tint, modifier = Modifier.size(20.dp).pressable(label = label, onClick = action)) }
@@ -466,7 +466,7 @@ private fun ItemsCard(message: ChatMessage) {
                         val name = message.recipe?.name ?: "Brav IA · ${Dates.dayMonth(System.currentTimeMillis())}"
                         val list = app.lists.create(name)
                         lines.forEach { app.lists.add(it.product.sku, it.amount, list.id) }
-                        app.haptics.play(HapticEvent.CELEBRATE)
+                        app.haptics.play(HapticEvent.SUCCESS)
                         saved = true
                     })
                 }

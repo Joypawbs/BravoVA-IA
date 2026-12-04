@@ -10,7 +10,7 @@ App de compras para **Supermercados Bravo** y **El Arca Petshop** (República Do
 
 Desde la **4.0** la app es **100 % Swift / SwiftUI** (iOS 26, Liquid Glass). Desde la **4.2** cada versión publica dos IPA: **BravoVa** y **BravDev**, la app para administrarla.
 
-**Android** vuelve como app nativa en **Kotlin y Jetpack Compose** (`bravova-android/`): las mismas pantallas, funciones y catálogo que iOS, con **desenfoque (Haze)** donde iOS usa Liquid Glass. La paridad archivo por archivo está en [`docs/android-paridad.md`](docs/android-paridad.md).
+**Android** vuelve como app nativa en **Kotlin y Jetpack Compose** (`bravova-android/`): las mismas pantallas, funciones y catálogo que iOS, con **desenfoque (Haze)** donde iOS usa Liquid Glass. Se ve en la misma proporción que en el iPhone (en teléfonos más anchos todo se agranda hasta igualar los 402 puntos del iPhone) y vibra en los mismos momentos, con el motor háptico del teléfono. La paridad archivo por archivo está en [`docs/android-paridad.md`](docs/android-paridad.md).
 
 ## BravDev y la nube
 

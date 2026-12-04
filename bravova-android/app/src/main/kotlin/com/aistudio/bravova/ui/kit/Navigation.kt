@@ -1,5 +1,8 @@
 package com.aistudio.bravova.ui.kit
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -109,6 +112,9 @@ val LocalBottomChrome = compositionLocalOf { 0.dp }
 /** Dentro de una hoja no hace falta dejar sitio para la barra de estado */
 val LocalInSheet = staticCompositionLocalOf { false }
 
+/** Color de la hoja abierta: lo pone la pantalla que tiene dentro */
+internal val LocalSheetBackground = compositionLocalOf<MutableState<Color>?> { null }
+
 /** Cierra la hoja actual (botón X) */
 val LocalDismiss = compositionLocalOf<(() -> Unit)?> { null }
 
@@ -171,8 +177,11 @@ fun Screen(
     val navigator = LocalNavigator.current
     val dismiss = LocalDismiss.current
 
+    // La hoja que contiene esta pantalla toma su mismo fondo (sin franja blanca arriba)
+    LocalSheetBackground.current?.let { sheet -> SideEffect { sheet.value = background } }
+
     Box(modifier.fillMaxSize().background(background)) {
-        CompositionLocalProvider(LocalHaze provides haze) {
+        CompositionLocalProvider(LocalHaze provides haze, LocalScreenBackground provides background) {
             Box(Modifier.fillMaxSize().hazeSource(haze)) {
                 content(PaddingValues(top = top + BAR_HEIGHT + accessoryHeight, bottom = navBottom + barHeight))
             }
@@ -261,15 +270,18 @@ fun Sheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     val close: () -> Unit = { scope.launch { state.hide() }.invokeOnCompletion { onDismiss() } }
+    val palette = LocalPalette.current
+    val background = remember { mutableStateOf(palette.background) }
+    val container by animateColorAsState(background.value, Motion.fade(), label = "hoja")
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         // Como las hojas de iOS: empiezan debajo de la barra de estado, con un poco de aire arriba
         modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(top = 10.dp),
         sheetState = state,
-        containerColor = LocalPalette.current.background,
+        containerColor = container,
         contentWindowInsets = { WindowInsets(0) },
     ) {
-        CompositionLocalProvider(LocalInSheet provides true, LocalDismiss provides close, LocalBottomChrome provides 0.dp) {
+        CompositionLocalProvider(LocalInSheet provides true, LocalDismiss provides close, LocalBottomChrome provides 0.dp, LocalSheetBackground provides background) {
             NavStack { content() }
         }
     }

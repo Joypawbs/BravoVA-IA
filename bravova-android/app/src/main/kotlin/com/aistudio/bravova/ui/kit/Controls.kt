@@ -1,5 +1,7 @@
 package com.aistudio.bravova.ui.kit
 
+import androidx.compose.ui.platform.LocalDensity
+import com.aistudio.bravova.adapters.HapticEvent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -216,7 +218,8 @@ fun GroupSection(
 /** Separador entre filas (empieza donde empieza el texto) */
 @Composable
 fun RowDivider(inset: Dp = Space.l) {
-    HorizontalDivider(Modifier.padding(start = inset), thickness = 0.5.dp, color = LocalPalette.current.separator)
+    // Un píxel exacto del teléfono: nítido en cualquier pantalla
+    HorizontalDivider(Modifier.padding(start = inset), thickness = with(LocalDensity.current) { 1.toDp() }, color = LocalPalette.current.separator)
 }
 
 /** Fila de lista: ícono, título, detalle y lo de la derecha (valor, flecha o control) */
@@ -264,8 +267,9 @@ fun GroupRow(
 /** Interruptor con el color de la tienda */
 @Composable
 fun AccentSwitch(checked: Boolean, onChange: (Boolean) -> Unit, label: String? = null) {
+    val haptic = LocalHaptic.current
     Switch(
-        checked = checked, onCheckedChange = onChange,
+        checked = checked, onCheckedChange = { haptic(HapticEvent.TOGGLE); onChange(it) },
         // Como el interruptor de iOS: apagado gris sin borde, y la bola blanca y grande en los dos estados
         thumbContent = {},
         colors = SwitchDefaults.colors(

@@ -447,7 +447,7 @@ private fun DailyPicksSection() {
     if (day.items.isEmpty()) return
     val change = { d: Int ->
         offset = (offset + d).coerceIn(0, 6)
-        app.haptics.play(HapticEvent.STAGE_CHANGE)
+        app.haptics.play(HapticEvent.SELECTION)
     }
     Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
         SectionHeader("Lo del día · ${day.title}", day.theme) {

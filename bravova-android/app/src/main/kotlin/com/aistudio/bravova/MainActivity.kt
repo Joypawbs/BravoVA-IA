@@ -28,6 +28,8 @@ import com.aistudio.bravova.ui.LocalApp
 import com.aistudio.bravova.ui.RootView
 import com.aistudio.bravova.ui.StartupSkeleton
 import com.aistudio.bravova.ui.kit.BravoTheme
+import com.aistudio.bravova.ui.kit.IphoneProportions
+import com.aistudio.bravova.ui.kit.LocalHaptic
 import com.aistudio.bravova.ui.kit.LocalPalette
 import com.aistudio.bravova.ui.kit.accent
 import kotlinx.coroutines.yield
@@ -54,10 +56,13 @@ class MainActivity : ComponentActivity() {
                 RemoteUpdates.refresh(app, application.contentCache, scope, waitingAtMostMs = 1_000)
                 ready = true
             }
-            BravoTheme(accent = app.store.accent, appearance = app.appearance) {
-                CompositionLocalProvider(LocalApp provides app) {
-                    Box(Modifier.fillMaxSize().background(LocalPalette.current.background)) {
-                        Crossfade(ready, label = "arranque") { done -> if (done) RootView(app) else StartupSkeleton() }
+            // Todo en la misma proporción que en el iPhone, y la vibración de los controles por el adaptador
+            IphoneProportions {
+                BravoTheme(accent = app.store.accent, appearance = app.appearance) {
+                    CompositionLocalProvider(LocalApp provides app, LocalHaptic provides app.haptics::play) {
+                        Box(Modifier.fillMaxSize().background(LocalPalette.current.background)) {
+                            Crossfade(ready, label = "arranque") { done -> if (done) RootView(app) else StartupSkeleton() }
+                        }
                     }
                 }
             }

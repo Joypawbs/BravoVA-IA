@@ -211,6 +211,7 @@ fun CartScreen() {
         UndoBanner(undo, Modifier.align(Alignment.BottomCenter).padding(bottom = padding.calculateBottomPadding() + Space.s)) { item ->
             item.amounts.forEach { (sku, amount) -> app.cart.set(sku, amount) }
             item.notes.forEach { (sku, note) -> app.cart.setNote(sku, note) }
+            app.haptics.play(HapticEvent.LIGHT)
             undo = null
         }
     }

@@ -322,7 +322,7 @@ fun SaveToListMenu(sku: String) {
         app.lists.add(sku, listId = id)
         saved = name
         open = false
-        app.haptics.play(HapticEvent.ADD_TO_CART)
+        app.haptics.play(HapticEvent.SUCCESS)
     }
     Box {
         GlassButton(
