@@ -101,7 +101,7 @@ private fun FieldRowBare(value: String, onChange: (String) -> Unit) {
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         textStyle = TextStyle(
-            color = LocalDevPalette.current.label, fontSize = 17.sp, textAlign = TextAlign.End,
+            color = LocalDevPalette.current.label, fontSize = 17.sp, textAlign = TextAlign.End, fontFamily = Inter,
         ),
         cursorBrush = SolidColor(Brand.bravoRed),
         modifier = Modifier.fillMaxWidth(),

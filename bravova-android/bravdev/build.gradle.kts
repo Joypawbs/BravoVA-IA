@@ -23,6 +23,11 @@ val shared = tasks.register<Sync>("compartirConBravoVa") {
         )
         into("kotlin")
     }
+    // Inter, la misma letra de BravoVa (la más cercana a SF Pro)
+    from("../app/src/main/res/font") {
+        include("inter.ttf")
+        into("res/font")
+    }
     from("../../bravova-ios/BravoVa/Resources/Datos") {
         include("catalogo.json")
         into("assets")
@@ -82,6 +87,7 @@ android {
     sourceSets.getByName("main") {
         kotlin.directories += layout.buildDirectory.dir("compartido/kotlin").get().asFile.path
         assets.directories += layout.buildDirectory.dir("compartido/assets").get().asFile.path
+        res.directories += layout.buildDirectory.dir("compartido/res").get().asFile.path
     }
     sourceSets.getByName("test") {
         // Las pruebas usan el mismo catálogo que la app
@@ -110,6 +116,8 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     implementation(libs.okhttp)
     implementation(libs.biometric)
+    implementation(libs.haze)
+    implementation(libs.haze.blur)
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
 }

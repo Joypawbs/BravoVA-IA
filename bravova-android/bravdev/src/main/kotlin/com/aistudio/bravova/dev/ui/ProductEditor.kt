@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -67,10 +69,14 @@ fun ProductEditor(product: Product, onDismiss: () -> Unit) {
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = palette.background,
         dragHandle = null,
+        // Como la hoja de iOS: empieza debajo de la hora, con esquinas grandes y la app atenuada detrás
+        modifier = Modifier.statusBarsPadding().padding(top = 8.dp),
+        shape = RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp),
+        contentWindowInsets = { WindowInsets(0) },
     ) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
+        Column(Modifier.fillMaxSize().imePadding()) {
             // Barra de la hoja: Cancelar · nombre · Listo
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 BarButton("Cancelar", onClick = onDismiss)
                 Text(
                     name.ifEmpty { product.name }, color = palette.label, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
@@ -85,7 +91,7 @@ fun ProductEditor(product: Product, onDismiss: () -> Unit) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp)) {
                 item(key = "cabecera") {
                     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        ProductPhoto(product.sku, 84.dp)
+                        ProductPhoto(product.sku, 84.dp, plain = true)
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(product.sku, color = palette.secondaryLabel, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
                             Text(product.category, color = palette.label, fontSize = 15.sp)
@@ -180,8 +186,8 @@ private fun BadgeChips(badges: List<String>, selected: String, onSelect: (String
 fun BarButton(label: String, bold: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
     val palette = LocalDevPalette.current
     Box(
-        Modifier.clip(CircleShape).background(palette.cell)
-            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
+        Modifier.glass(CircleShape)
+            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
         Text(
             label, fontSize = 17.sp, fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal,

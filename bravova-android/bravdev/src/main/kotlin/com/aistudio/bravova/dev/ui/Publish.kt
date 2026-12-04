@@ -174,7 +174,7 @@ private fun CloudStatusCard() {
         initialValue = 1f, targetValue = 0.35f, animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "pulso",
     )
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(palette.cell).padding(16.dp),
+        Modifier.fillMaxWidth().padding(vertical = 8.dp, horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -222,7 +222,7 @@ private fun PublishButton(count: Int) {
     Column(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(CircleShape)
-                .background(if (enabled || publishing) Brand.bravoRed else palette.fill)
+                .background(if (enabled || publishing) Brand.bravoRed else palette.disabledFill)
                 .clickable(enabled = enabled) { scope.launch { store.publish() } },
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
@@ -231,7 +231,7 @@ private fun PublishButton(count: Int) {
                 CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
                 Gap(8.dp)
             }
-            Text(label, color = if (enabled || publishing) Color.White else palette.tertiaryLabel, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Text(label, color = if (enabled || publishing) Color.White else palette.secondaryLabel, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
         }
         AnimatedVisibility(message != null, enter = fadeIn(), exit = fadeOut()) {
             message?.let { (text, icon, color) ->

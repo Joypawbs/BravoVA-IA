@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -52,7 +53,11 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import com.aistudio.bravova.dev.R
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -75,15 +80,19 @@ data class DevPalette(
     val tertiaryLabel: Color,
     val separator: Color,
     val fill: Color,
+    /** Interruptor apagado (gris de iOS) */
+    val switchOff: Color,
+    /** Botón grande desactivado (gris del vidrio de iOS) */
+    val disabledFill: Color,
 )
 
 private val Light = DevPalette(
     background = Color(0xFFF2F2F7), cell = Color.White, label = Color.Black, secondaryLabel = Color(0x993C3C43),
-    tertiaryLabel = Color(0x4D3C3C43), separator = Color(0x4A3C3C43), fill = Color(0x14747480),
+    tertiaryLabel = Color(0x4D3C3C43), separator = Color(0x4A3C3C43), fill = Color(0x14747480), switchOff = Color(0xFFE9E9EA), disabledFill = Color(0xFFB8B8BC),
 )
 private val Dark = DevPalette(
     background = Color.Black, cell = Color(0xFF1C1C1E), label = Color.White, secondaryLabel = Color(0x99EBEBF5),
-    tertiaryLabel = Color(0x4DEBEBF5), separator = Color(0x99545458), fill = Color(0x2E767680),
+    tertiaryLabel = Color(0x4DEBEBF5), separator = Color(0x99545458), fill = Color(0x2E767680), switchOff = Color(0xFF39393D), disabledFill = Color(0xFF3A3A3C),
 )
 
 val LocalDevPalette = staticCompositionLocalOf { Light }
@@ -105,7 +114,10 @@ fun DevTheme(content: @Composable () -> Unit) {
             surfaceContainer = palette.cell, surfaceContainerHigh = palette.cell, error = Color(0xFFFF3B30))
     }
     CompositionLocalProvider(LocalDevPalette provides palette) {
-        MaterialTheme(colorScheme = scheme, content = content)
+        MaterialTheme(colorScheme = scheme) {
+            // Todo el texto en Inter, como BravoVa
+            CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = Inter)) { content() }
+        }
     }
 }
 
@@ -125,29 +137,35 @@ fun rememberFeedback(): (Boolean) -> Unit {
     }
 }
 
-/** Pantalla de formulario con título grande que se desplaza con el contenido */
+/**
+ * Pantalla de formulario como en iOS: la barra de navegación (con sus botones de vidrio a la
+ * derecha) y debajo el título grande, que se desplaza con el contenido. Abajo deja lugar para la
+ * barra de pestañas flotante.
+ */
 @Composable
 fun FormScreen(
     title: String,
     modifier: Modifier = Modifier,
     trailing: @Composable RowScope.() -> Unit = {},
-    top: @Composable () -> Unit = {},
     content: LazyListScope.() -> Unit,
 ) {
     val palette = LocalDevPalette.current
-    Column(modifier.fillMaxSize().background(palette.background).windowInsetsPadding(WindowInsets.statusBars)) {
-        top()
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
-            item(key = "titulo") {
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, fontSize = 34.sp, fontWeight = FontWeight.Bold, color = palette.label, modifier = Modifier.weight(1f))
-                    trailing()
-                }
+    LazyColumn(
+        modifier.fillMaxSize().background(palette.background),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = TAB_BAR_SPACE),
+    ) {
+        item(key = "titulo") {
+            Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(top = 4.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically, content = trailing)
+                Text(title, fontSize = 34.sp, lineHeight = 41.sp, fontWeight = FontWeight.Bold, color = palette.label, modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 4.dp))
             }
-            content()
         }
+        content()
     }
 }
+
+/** Lo que ocupa la barra de pestañas flotante (más su margen) */
+val TAB_BAR_SPACE = 110.dp
 
 /** Sección agrupada: encabezado gris, tarjeta con las filas separadas por líneas finas y pie */
 fun LazyListScope.section(
@@ -160,7 +178,7 @@ fun LazyListScope.section(
     item(key = key) {
         val palette = LocalDevPalette.current
         Column(Modifier.fillMaxWidth().padding(top = 18.dp)) {
-            header?.let { SectionCaption(it, Modifier.padding(start = 16.dp, bottom = 6.dp)) }
+            header?.let { SectionCaption(it, Modifier.padding(start = 16.dp, bottom = 10.dp)) }
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(CELL_RADIUS))
                     .background(if (plain) Color.Transparent else palette.cell),
@@ -189,7 +207,8 @@ fun Footer(text: String, color: Color = LocalDevPalette.current.secondaryLabel) 
 
 @Composable
 fun SectionCaption(text: String, modifier: Modifier = Modifier) {
-    Text(text, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = LocalDevPalette.current.secondaryLabel, modifier = modifier)
+    // Los encabezados de Form en iOS 26: grandes y en negrita gris
+    Text(text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = LocalDevPalette.current.secondaryLabel, modifier = modifier)
 }
 
 /** Fila base de una sección: 16 de margen y al menos 48 de alto */
@@ -219,7 +238,7 @@ fun LabeledRow(label: String, value: String, valueColor: Color = LocalDevPalette
 fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     FormRow(onClick = { onChange(!checked) }) {
         Text(label, color = LocalDevPalette.current.label, fontSize = 17.sp, modifier = Modifier.weight(1f))
-        Switch(checked, onChange, colors = SwitchDefaults.colors(checkedTrackColor = Brand.positive, checkedBorderColor = Brand.positive))
+        IosSwitch(checked, onChange)
     }
 }
 
@@ -269,7 +288,7 @@ fun FieldRow(
             value = value,
             onValueChange = onChange,
             modifier = Modifier.weight(1f),
-            textStyle = TextStyle(color = palette.label, fontSize = 17.sp, textAlign = align),
+            textStyle = TextStyle(color = palette.label, fontSize = 17.sp, textAlign = align, fontFamily = Inter),
             keyboardOptions = keyboard,
             singleLine = maxLines == 1,
             maxLines = maxLines,
@@ -319,10 +338,10 @@ fun Tag(text: String, color: Color, icon: ImageVector? = null) {
 
 /** Foto de estudio del producto (la misma de BravoVa, desde la rama de fotos) */
 @Composable
-fun ProductPhoto(sku: String, size: Dp, modifier: Modifier = Modifier) {
+fun ProductPhoto(sku: String, size: Dp, modifier: Modifier = Modifier, plain: Boolean = false) {
     val palette = LocalDevPalette.current
     Box(
-        modifier.size(size + 8.dp).clip(RoundedCornerShape(12.dp)).background(palette.fill).padding(4.dp),
+        modifier.size(size + 8.dp).clip(RoundedCornerShape(12.dp)).background(if (plain) Color.Transparent else palette.background).padding(4.dp),
         contentAlignment = Alignment.Center,
     ) {
         SubcomposeAsyncImage(
@@ -350,4 +369,24 @@ fun StepRow(n: Int, text: String) {
 @Composable
 fun Gap(width: Dp) = Spacer(Modifier.width(width))
 
-val CELL_RADIUS = 22.dp
+val CELL_RADIUS = 26.dp
+
+/** Interruptor de iOS con el rojo de la marca: bola blanca y grande, apagado gris sin borde */
+@Composable
+fun IosSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
+    val palette = LocalDevPalette.current
+    Switch(
+        checked = checked, onCheckedChange = onChange, thumbContent = {},
+        colors = SwitchDefaults.colors(
+            checkedTrackColor = Brand.bravoRed, checkedThumbColor = Color.White, checkedBorderColor = Color.Transparent,
+            uncheckedTrackColor = palette.switchOff, uncheckedThumbColor = Color.White, uncheckedBorderColor = Color.Transparent,
+        ),
+    )
+}
+
+/** Inter (la letra de BravoVa) con sus pesos */
+val Inter: FontFamily = FontFamily(
+    listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map { w ->
+        Font(R.font.inter, w, variationSettings = FontVariation.Settings(FontVariation.weight(w.weight)))
+    },
+)

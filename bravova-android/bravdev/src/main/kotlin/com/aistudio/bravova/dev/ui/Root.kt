@@ -21,16 +21,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.NoEncryption
-import androidx.compose.material.icons.outlined.CloudUpload
-import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Storefront
+import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -64,10 +67,10 @@ val LocalUnlocked = compositionLocalOf { true }
 
 /** Pestañas de BravDev ("aviso" se queda como nombre interno de Tienda, igual que en iOS) */
 enum class DevTab(val raw: String, val title: String, val icon: ImageVector) {
-    PRODUCTOS("productos", "Productos", Icons.Outlined.Inventory2),
-    AVISO("aviso", "Tienda", Icons.Outlined.Storefront),
-    PUBLICAR("publicar", "Publicar", Icons.Outlined.CloudUpload),
-    AJUSTES("ajustes", "Ajustes", Icons.Outlined.Settings);
+    PRODUCTOS("productos", "Productos", Icons.Filled.Inventory2),
+    AVISO("aviso", "Tienda", Icons.Filled.Storefront),
+    PUBLICAR("publicar", "Publicar", Icons.Filled.CloudUpload),
+    AJUSTES("ajustes", "Ajustes", Icons.Filled.Settings);
 
     companion object {
         fun named(raw: String?): DevTab? = entries.firstOrNull { it.raw == raw }
@@ -84,6 +87,7 @@ fun DevRoot(store: DevStore, lock: AppLock, arguments: LaunchArguments, unlock: 
     val focus = LocalFocusManager.current
     val unlocked = lock.isUnlocked
     val palette = LocalDevPalette.current
+    val haze = rememberHazeState()
 
     LaunchedEffect(Unit) { store.reload() }
     // Al bloquear se cierra el teclado, para que no quede flotando encima del candado
@@ -91,8 +95,8 @@ fun DevRoot(store: DevStore, lock: AppLock, arguments: LaunchArguments, unlock: 
 
     Box(Modifier.fillMaxSize().background(palette.background)) {
         CompositionLocalProvider(LocalStore provides store, LocalUnlocked provides unlocked) {
-            Column(Modifier.fillMaxSize()) {
-                Box(Modifier.weight(1f)) {
+            CompositionLocalProvider(LocalHaze provides haze) {
+                Box(Modifier.fillMaxSize().hazeSource(haze)) {
                     holder.SaveableStateProvider(tab.raw) {
                         when (tab) {
                             DevTab.PRODUCTOS -> ProductsScreen(arguments.sku)
@@ -102,7 +106,10 @@ fun DevRoot(store: DevStore, lock: AppLock, arguments: LaunchArguments, unlock: 
                         }
                     }
                 }
-                TabBar(tab, store.changes.size) { tab = it }
+                TabBar(
+                    tab, store.changes.size,
+                    Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
+                ) { tab = it }
             }
         }
         // Debajo del candado la app sigue viva (no se pierde lo que se estaba escribiendo),
@@ -111,25 +118,30 @@ fun DevRoot(store: DevStore, lock: AppLock, arguments: LaunchArguments, unlock: 
     }
 }
 
+/** Barra de pestañas flotante de vidrio, como la de iOS 26: íconos rellenos y una píldora gris en la elegida */
 @Composable
-private fun TabBar(selected: DevTab, pending: Int, onSelect: (DevTab) -> Unit) {
+private fun TabBar(selected: DevTab, pending: Int, modifier: Modifier = Modifier, onSelect: (DevTab) -> Unit) {
     val palette = LocalDevPalette.current
-    NavigationBar(containerColor = palette.cell, tonalElevation = 0.dp) {
+    Row(
+        modifier.fillMaxWidth().height(64.dp).glass(CircleShape, blur = true).padding(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         DevTab.entries.forEach { tab ->
-            NavigationBarItem(
-                selected = tab == selected,
-                onClick = { onSelect(tab) },
-                icon = {
-                    BadgedBox(badge = { if (tab == DevTab.PUBLICAR && pending > 0) Badge(containerColor = Brand.bravoRed) { Text("$pending") } }) {
-                        Icon(tab.icon, null)
-                    }
-                },
-                label = { Text(tab.title, fontSize = 11.sp, fontWeight = FontWeight.Medium) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Brand.bravoRed, selectedTextColor = Brand.bravoRed,
-                    indicatorColor = palette.fill, unselectedIconColor = palette.secondaryLabel, unselectedTextColor = palette.secondaryLabel,
-                ),
-            )
+            val on = tab == selected
+            val color = if (on) Brand.bravoRed else palette.label
+            Column(
+                Modifier.weight(1f).fillMaxHeight().clip(CircleShape)
+                    .background(if (on) palette.label.copy(alpha = 0.07f) else Color.Transparent)
+                    .clickable(interactionSource = null, indication = null) { onSelect(tab) }
+                    .semantics { contentDescription = tab.title },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                BadgedBox(badge = { if (tab == DevTab.PUBLICAR && pending > 0) Badge(containerColor = Brand.bravoRed) { Text("$pending") } }) {
+                    Icon(tab.icon, null, tint = color, modifier = Modifier.size(26.dp))
+                }
+                Text(tab.title, color = color, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            }
         }
     }
 }
@@ -140,7 +152,7 @@ private fun LockScreen(state: AppLock.State, unlock: () -> Unit) {
     val palette = LocalDevPalette.current
     val unavailable = state == AppLock.State.UNAVAILABLE
     Column(
-        Modifier.fillMaxSize().background(palette.background)
+        Modifier.fillMaxSize().background(palette.cell)
             .clickable(interactionSource = MutableInteractionSource(), indication = null) {}
             .statusBarsPadding().navigationBarsPadding().padding(horizontal = 32.dp).padding(bottom = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

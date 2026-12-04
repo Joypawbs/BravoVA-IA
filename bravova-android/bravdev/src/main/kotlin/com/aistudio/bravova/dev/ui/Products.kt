@@ -169,7 +169,7 @@ private fun SearchField(query: String, onChange: (String) -> Unit) {
             onValueChange = onChange,
             singleLine = true,
             modifier = Modifier.weight(1f).semantics { contentDescription = "Buscar productos" },
-            textStyle = TextStyle(color = palette.label, fontSize = 17.sp),
+            textStyle = TextStyle(color = palette.label, fontSize = 17.sp, fontFamily = Inter),
             cursorBrush = SolidColor(Brand.bravoRed),
             decorationBox = { inner ->
                 Box {
@@ -192,7 +192,7 @@ private fun SearchField(query: String, onChange: (String) -> Unit) {
 private fun FilterToggle(on: Boolean, onChange: (Boolean) -> Unit) {
     val palette = LocalDevPalette.current
     Box(
-        Modifier.size(40.dp).clip(CircleShape).background(if (on) Brand.bravoRed else palette.fill)
+        Modifier.size(48.dp).then(if (on) Modifier.clip(CircleShape).background(Brand.bravoRed) else Modifier.glass(CircleShape))
             .clickable { onChange(!on) }
             .semantics {
                 contentDescription = "Solo con cambios"
@@ -200,6 +200,6 @@ private fun FilterToggle(on: Boolean, onChange: (Boolean) -> Unit) {
             },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.Outlined.FilterList, null, tint = if (on) Color.White else palette.label, modifier = Modifier.size(22.dp))
+        Icon(Icons.Outlined.FilterList, null, tint = if (on) Color.White else Brand.bravoRed, modifier = Modifier.size(24.dp))
     }
 }
