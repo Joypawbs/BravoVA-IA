@@ -10,7 +10,7 @@ App de compras para **Supermercados Bravo** y **El Arca Petshop** (República Do
 
 Desde la **4.0** la app es **100 % Swift / SwiftUI** (iOS 26, Liquid Glass). Desde la **4.2** cada versión publica dos IPA: **BravoVa** y **BravDev**, la app para administrarla.
 
-**Android** vuelve como app nativa en **Kotlin y Jetpack Compose** (`bravova-android/`): las mismas pantallas, funciones y catálogo que iOS, con **desenfoque (Haze)** donde iOS usa Liquid Glass. Se ve en la misma proporción que en el iPhone (en teléfonos más anchos todo se agranda hasta igualar los 402 puntos del iPhone) y vibra en los mismos momentos, con el motor háptico del teléfono. La paridad archivo por archivo está en [`docs/android-paridad.md`](docs/android-paridad.md).
+**Android** vuelve como app nativa en **Kotlin y Jetpack Compose** (`bravova-android/`): las mismas pantallas, funciones y catálogo que iOS, con **desenfoque (Haze)** donde iOS usa Liquid Glass. Se ve en la misma proporción que en el iPhone (en teléfonos más anchos todo se agranda hasta igualar los 402 puntos del iPhone) y vibra en los mismos momentos, con el motor háptico del teléfono. La paridad archivo por archivo está en [`docs/android-paridad.md`](docs/android-paridad.md). Desde la **4.5**, **BravDev también es app de Android** (`bravova-android/bravdev/`), con las mismas cuatro pestañas y el mismo candado, y cada versión publica dos APK.
 
 ## BravDev y la nube
 
@@ -24,6 +24,7 @@ BravDev cambia precios, nombres, etiquetas, productos ocultos, la venta por libr
 | `BravDev/App/DevStore.swift` | Borrador y última revisión conocida guardados en el iPhone; publica con el `sha` del archivo (409 = otro publicó: recarga sin perder lo editado) |
 | `BravDev/Nube/TokenVault.swift` | El token de GitHub solo en el llavero (`WhenPasscodeSetThisDeviceOnly`: se borra si el iPhone se queda sin código), nunca en registros |
 | `BravDev/Seguridad/AppLock.swift` | Candado de la app: Face ID o Touch ID con el código del iPhone de respaldo, al abrir y al volver del fondo. Sin código en el iPhone, BravDev no abre. `LockWindow` lo pone en su propia ventana, encima de hojas y diálogos |
+| `bravdev/` (Android) | La misma BravDev en Kotlin y Compose. Toma de BravoVa solo los archivos que no dependen de nada más (modelos, `RemoteContent`, venta por libra, texto, colores de marca y `Money`), archivo por archivo como el target de iOS. El token va cifrado con una clave del llavero de Android que no sale del teléfono y sin copias de seguridad; el candado pide huella, cara o el PIN del teléfono (sin bloqueo de pantalla no abre) y en el selector de apps solo se ve una tapa lisa. Escribe el mismo JSON que iOS (`schema`, `products` y la fecha sin fracciones de segundo, que Swift exige) |
 
 El token es *fine-grained*, limitado a `BravoVa-datos` con **Contents: lectura y escritura**: aunque se pierda el iPhone, no puede tocar el código de la app. Desde la **4.2.1**, BravDev además se bloquea: con el iPhone desbloqueado en otras manos no se puede abrir ni publicar, y en el selector de apps solo se ve una tapa lisa. En la **4.2.2** sus campos de texto tienen «Ocultar teclado» (y se cierra deslizando hacia abajo). Lo que cambia la app (pantallas, funciones) sigue necesitando una IPA nueva, y los pedidos siguen siendo locales.
 
@@ -106,7 +107,7 @@ bravova-ios/
 ├── Shared/               Tipos compartidos con los widgets
 ├── Nube/                 Contenido publicado desde BravDev (compartido por las dos apps)
 └── BravDev/              App de administración: App/, Nube/ (GitHub y llavero), Seguridad/ (Face ID), UI/ y su icono
-bravova-android/          App de Android (Kotlin + Compose), misma arquitectura: domain/, adapters/, app/, ui/ (ui/kit: vidrio con Haze), widgets/ (Glance)
+bravova-android/          App de Android (Kotlin + Compose), misma arquitectura: domain/, adapters/, app/, ui/ (ui/kit: vidrio con Haze), widgets/ (Glance); bravdev/: BravDev para Android (domain/, adapters/, app/, ui/)
 tools/                    Fotos (recorte con Vision y empaquetado en la app) y banco de pruebas de Brav IA
 docs/notas-de-version/    Notas de cada versión (release.yml publica la de la etiqueta)
 docs/                     Diseño de la app Swift e investigación previa
@@ -126,8 +127,8 @@ legacy/                   Código anterior solo como referencia (no se compila)
 | Workflow | Para qué |
 |---|---|
 | `ios-swift.yml` | En cada PR o a mano: compila BravoVa y BravDev en el simulador, saca capturas de cada pantalla de las dos y comprueba que Brav IA responde con Gemini y que el catálogo carga completo |
-| `release.yml` | Al subir una etiqueta `vX.Y.Z`: compila y publica `BravoVa-vX.Y.Z-ios-sin-firmar.ipa` y `BravDev-vX.Y.Z-ios-sin-firmar.ipa` (instalar con AltStore o Sideloadly) y `BravoVa-vX.Y.Z-android.apk`, firmado con la clave de los secretos `BRAVOVA_KEYSTORE_BASE64` y `BRAVOVA_KEYSTORE_PASSWORD`, con las notas de `docs/notas-de-version/vX.Y.Z.md` |
-| `android.yml` | En cada PR que toque Android o el catálogo, o a mano: pruebas del dominio, APK de prueba y capturas de cada pestaña en un emulador (dice si Brav IA respondió con Gemini o sin IA) |
+| `release.yml` | Al subir una etiqueta `vX.Y.Z`: compila y publica `BravoVa-vX.Y.Z-ios-sin-firmar.ipa` y `BravDev-vX.Y.Z-ios-sin-firmar.ipa` (instalar con AltStore o Sideloadly) y `BravoVa-vX.Y.Z-android.apk` y `BravDev-vX.Y.Z-android.apk`, firmados con la clave de los secretos `BRAVOVA_KEYSTORE_BASE64` y `BRAVOVA_KEYSTORE_PASSWORD`, con las notas de `docs/notas-de-version/vX.Y.Z.md` |
+| `android.yml` | En cada PR que toque Android o el catálogo, o a mano: pruebas del dominio de las dos apps, APK de prueba de BravoVa y BravDev, y capturas de cada pestaña de las dos en un emulador (dice si Brav IA respondió con Gemini o sin IA) |
 | `recortar-fotos.yml` | A mano: quita el fondo de las fotos de estudio con Vision (rama `fotos-ia`) |
 | `bravia-bench.yml` | Banco de pruebas de Brav IA: a mano y en PRs que tocan el motor o el banco |
 

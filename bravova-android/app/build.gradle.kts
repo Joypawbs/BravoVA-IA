@@ -15,9 +15,6 @@ val local = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 
-/** Valor de la variable de entorno (CI) o de local.properties (esta PC); nunca del repo. */
-fun secret(name: String): String? = System.getenv(name)?.takeIf { it.isNotBlank() } ?: local.getProperty(name)
-
 val geminiKey: String = run {
     val raw = (System.getenv("GEMINI_API_KEY") ?: local.getProperty("GEMINI_API_KEY") ?: "").trim()
     Regex("AIza[0-9A-Za-z_-]{35}").find(raw)?.value ?: raw.trim('"', '\'', ' ')
@@ -44,19 +41,16 @@ android {
         buildConfigField("String", "GEMINI_API_KEY", "\"$geminiKey\"")
     }
 
-    // Firma de lanzamiento. El keystore y su contraseña llegan de los secretos del CI
-    // (BRAVOVA_KEYSTORE_FILE + BRAVOVA_KEYSTORE_PASSWORD) o de local.properties en esta PC
-    // (BRAVOVA_KEYSTORE_FILE + BRAVOVA_KEYSTORE_PASSWORD_FILE, un archivo fuera del repo).
+    // Firma de lanzamiento: la resuelve el build.gradle.kts de la raíz (compartida con BravDev).
     // Sin keystore, la versión optimizada se firma con la clave de depuración para poder probarla.
-    val releaseKeystore = secret("BRAVOVA_KEYSTORE_FILE")?.let(::file)?.takeIf { it.exists() }
-    val releasePassword = secret("BRAVOVA_KEYSTORE_PASSWORD")
-        ?: secret("BRAVOVA_KEYSTORE_PASSWORD_FILE")?.let { file(it).takeIf { f -> f.exists() }?.readText()?.trim() }
+    val releaseKeystore = rootProject.extra["firmaArchivo"] as File?
+    val releasePassword = rootProject.extra["firmaClave"] as String?
     signingConfigs {
         if (releaseKeystore != null && releasePassword != null) {
             create("release") {
                 storeFile = releaseKeystore
                 storePassword = releasePassword
-                keyAlias = secret("BRAVOVA_KEY_ALIAS") ?: "bravova"
+                keyAlias = rootProject.extra["firmaAlias"] as String
                 keyPassword = releasePassword
             }
         }

@@ -27,19 +27,10 @@ import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material.icons.outlined.WineBar
 import androidx.compose.material.icons.outlined.FlutterDash
 import androidx.compose.ui.graphics.vector.ImageVector
-import java.text.DecimalFormat
-import java.text.DecimalFormatSymbols
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-
-/** Montos en pesos dominicanos: RD$1,500 (sin centavos, como en el catálogo). */
-object Money {
-    private val formatter = DecimalFormat("#,##0", DecimalFormatSymbols(Locale.US))
-
-    fun rd(value: Int): String = "RD$" + formatter.format(value)
-}
 
 /** Fechas y horas en español de República Dominicana */
 object Dates {

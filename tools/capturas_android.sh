@@ -51,5 +51,24 @@ reintentar adb shell pm clear "$APP" >/dev/null
 reintentar adb shell am start -n "$ACT" >/dev/null; sleep 15
 reintentar adb exec-out screencap -p > "$OUT/bienvenida.png" && echo "captura: bienvenida"
 
+# BravDev: cada pestaña, la ficha de un producto y el candado (la versión de prueba abre sin
+# candado con --es tab, igual que el simulador en iOS; --ez bloqueo true lo muestra)
+DEV=com.aistudio.bravova.dev
+DEVACT="$DEV/.DevActivity"
+reintentar adb install -r bravova-android/bravdev/build/outputs/apk/debug/bravdev-debug.apk || exit 1
+capturar_dev() {
+  local nombre=$1; shift
+  reintentar adb shell am force-stop "$DEV"
+  reintentar adb shell "am start -n $DEVACT $*" >/dev/null
+  sleep 8
+  if reintentar adb exec-out screencap -p > "$OUT/bravdev-$nombre.png"; then echo "captura: bravdev-$nombre"; else echo "sin captura: bravdev-$nombre"; fi
+}
+capturar_dev productos --es tab productos
+capturar_dev tienda --es tab aviso
+capturar_dev publicar --es tab publicar
+capturar_dev ajustes --es tab ajustes
+capturar_dev ficha --es tab productos --es sku BRV-003
+capturar_dev candado --es tab productos --ez bloqueo true
+
 # Bien si salió al menos la de Inicio
 [ -s "$OUT/inicio.png" ]
