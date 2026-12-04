@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.SwapVert
+import com.aistudio.bravova.ui.kit.glass
 import com.aistudio.bravova.ui.kit.GlassMenu
 import com.aistudio.bravova.ui.kit.GlassMenuItem
 import androidx.compose.material3.Icon
@@ -97,7 +98,7 @@ fun SearchField(state: SearchState, prompt: String) {
     LaunchedEffect(state.query) { Easter.check(state.query) }
     Row(Modifier.fillMaxWidth().padding(start = Space.l, end = Space.s, bottom = Space.s), verticalAlignment = Alignment.CenterVertically) {
         Row(
-            Modifier.weight(1f).height(38.dp).clip(RoundedCornerShape(12.dp)).background(palette.fill).padding(horizontal = 8.dp),
+            Modifier.weight(1f).height(44.dp).glass(RoundedCornerShape(50), floating = true).padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Icons.Rounded.Search, null, tint = palette.secondaryLabel, modifier = Modifier.size(20.dp))

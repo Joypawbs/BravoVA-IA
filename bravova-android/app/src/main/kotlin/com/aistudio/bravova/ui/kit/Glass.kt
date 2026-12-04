@@ -47,15 +47,20 @@ fun Modifier.glass(shape: Shape = CircleShape, state: HazeState? = null, tint: C
         colorEffects(listOfNotNull(HazeColorEffect.tint(base.copy(alpha = if (palette.dark) 0.58f else 0.62f)), wash?.let(HazeColorEffect::tint)))
         fallbackColorEffect(HazeColorEffect.tint(base.copy(alpha = 0.94f)))
     }
-    val edge = Brush.verticalGradient(
+    // Flotante (como el vidrio de iOS 26 sobre fondo claro): casi blanco, con un filo gris fino
+    // y una sombra muy suave. Las barras llevan un filo claro de luz.
+    val edge = if (floating) Brush.verticalGradient(
+        0f to (if (palette.dark) Color.White.copy(alpha = 0.20f) else Color.Black.copy(alpha = 0.07f)),
+        1f to (if (palette.dark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.11f)),
+    ) else Brush.verticalGradient(
         0f to Color.White.copy(alpha = if (palette.dark) 0.18f else 0.55f),
         1f to Color.White.copy(alpha = if (palette.dark) 0.04f else 0.12f),
     )
     this
-        .then(if (floating) Modifier.shadow(10.dp, shape, ambientColor = Color.Black.copy(alpha = 0.10f), spotColor = Color.Black.copy(alpha = 0.14f)) else Modifier)
+        .then(if (floating) Modifier.shadow(8.dp, shape, ambientColor = Color.Black.copy(alpha = 0.06f), spotColor = Color.Black.copy(alpha = 0.10f)) else Modifier)
         .clip(shape)
         .then(if (haze != null) Modifier.hazeBlur(HazeInput.Backdrop(haze), style) else Modifier.background(base.copy(alpha = 0.94f)))
-        .then(if (floating) Modifier.background(palette.fill.copy(alpha = if (palette.dark) 0.55f else 0.30f)) else Modifier)
+        .then(if (floating && palette.dark) Modifier.background(palette.fill.copy(alpha = 0.45f)) else Modifier)
         .border(0.75.dp, edge, shape)
 }
 

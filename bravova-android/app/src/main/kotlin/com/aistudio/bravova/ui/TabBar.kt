@@ -78,8 +78,10 @@ fun TabBar(selected: AppTab, haze: HazeState, modifier: Modifier = Modifier, onS
     ) {
         tabs.forEach { item ->
             val on = item.tab == selected
-            val pill by animateColorAsState(if (on) accent.copy(alpha = if (palette.dark) 0.22f else 0.12f) else Color.Transparent, Motion.snappy(), label = "tab")
-            val tint by animateColorAsState(if (on) accent else palette.label.copy(alpha = 0.75f), Motion.snappy(), label = "tabTint")
+            // Como iOS 26: píldora gris neutra en la elegida, ícono y texto del color de la tienda;
+            // las demás en el color del texto, con el ícono relleno
+            val pill by animateColorAsState(if (on) palette.label.copy(alpha = if (palette.dark) 0.14f else 0.07f) else Color.Transparent, Motion.snappy(), label = "tab")
+            val tint by animateColorAsState(if (on) accent else palette.label, Motion.snappy(), label = "tabTint")
             Box(
                 Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(50)).background(pill)
                     .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { onSelect(item.tab) }
@@ -87,8 +89,8 @@ fun TabBar(selected: AppTab, haze: HazeState, modifier: Modifier = Modifier, onS
                 contentAlignment = Alignment.Center,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(if (on) item.selectedIcon else item.icon, null, tint = tint, modifier = Modifier.size(24.dp))
-                    Text(item.title, style = Type.caption.copy(fontSize = Type.caption.fontSize * 0.88f, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium), color = tint, maxLines = 1)
+                    Icon(item.selectedIcon, null, tint = tint, modifier = Modifier.size(26.dp))
+                    Text(item.title, style = Type.caption.copy(fontSize = Type.caption.fontSize * 0.88f, fontWeight = FontWeight.Medium), color = tint, maxLines = 1)
                 }
             }
         }

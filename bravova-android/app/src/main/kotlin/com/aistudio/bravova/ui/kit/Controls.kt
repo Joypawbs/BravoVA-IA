@@ -92,7 +92,7 @@ fun ProminentButton(
             Icon(icon, null, tint = Color.White, modifier = Modifier.size(if (large) 20.dp else 16.dp))
             Spacer(Modifier.width(Space.s))
         }
-        Text(text, style = if (large) Type.headline else Type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = Color.White)
+        Text(text, style = if (large) Type.body.copy(fontWeight = FontWeight.Medium) else Type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = Color.White)
     }
 }
 

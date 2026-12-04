@@ -217,7 +217,7 @@ fun FavoriteButton(sku: String, modifier: Modifier = Modifier) {
     val on = app.favorites.contains(sku)
     val beat by animateFloatAsState(if (on) 1f else 0f, Motion.bouncy(), label = "latido")
     Box(
-        modifier.size(30.dp).clip(CircleShape).background(LocalPalette.current.background.copy(alpha = 0.82f))
+        modifier.size(30.dp).clip(CircleShape).background(LocalPalette.current.fill)
             .clickable(role = Role.Button) {
                 app.favorites.toggle(sku)
                 if (!on) app.haptics.play(HapticEvent.FAVORITE)
@@ -368,7 +368,7 @@ fun SectionHeader(title: String, subtitle: String? = null, count: Int? = null, t
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
                 Box(Modifier.size(4.dp, 18.dp).clip(RoundedCornerShape(50))
                     .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.85f), accent))))
-                Text(title, style = Type.title3, color = palette.label, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                Text(title, style = Type.title3.copy(fontWeight = FontWeight.Bold), color = palette.label, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false).semantics { heading() })
                 if (count != null) Text("$count", style = Type.subheadline, color = palette.secondaryLabel)
             }
