@@ -239,26 +239,26 @@ fun FavoriteButton(sku: String, modifier: Modifier = Modifier) {
 
 // MARK: Tarjetas y filas
 
-/** Tarjeta vertical de producto (carruseles de Inicio) */
+/** Tarjeta vertical de producto (carruseles de Inicio): foto grande y texto legible, como en la app oficial */
 @Composable
 fun ProductCard(product: Product) {
     val app = LocalApp.current
     var quick by remember { mutableStateOf(false) }
-    Column(Modifier.width(140.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.width(170.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Column(
             Modifier.pressable(onLongClick = { quick = true }) { app.open(product) },
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Box(Modifier.size(140.dp, 120.dp)) {
+            Box(Modifier.size(170.dp, 150.dp)) {
                 ProductThumb(product, Modifier.fillMaxSize())
                 FavoriteButton(product.sku, Modifier.align(Alignment.TopEnd).padding(6.dp))
             }
-            Text(product.name, style = Type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = LocalPalette.current.label,
+            Text(product.name, style = Type.body.copy(fontWeight = FontWeight.SemiBold), color = LocalPalette.current.label,
                 maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(product.unitText, style = Type.caption, color = LocalPalette.current.secondaryLabel, maxLines = 1)
+            Text(product.unitText, style = Type.subheadline, color = LocalPalette.current.secondaryLabel, maxLines = 1)
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(Money.rd(product.price), style = Type.subheadline.copy(fontWeight = FontWeight.Bold), color = LocalPalette.current.label,
+            Text(Money.rd(product.price), style = Type.headline.copy(fontWeight = FontWeight.Bold), color = LocalPalette.current.label,
                 maxLines = 1, modifier = Modifier.weight(1f))
             QuantityControl(product.sku, compact = true)
         }

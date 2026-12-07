@@ -19,8 +19,8 @@ import kotlin.math.sqrt
  */
 class CutoutResult(val pixels: IntArray, val width: Int, val height: Int)
 
-/** [lightThreshold]: cuánto puede diferir un píxel del fondo claro para quitarlo (bajo = solo casi blanco exacto) */
-fun cutoutAndCenter(input: IntArray, w: Int, h: Int, padding: Float = 0.06f, lightThreshold: Int = 70): CutoutResult? {
+/** [lightThreshold]: cuánto puede diferir un píxel del fondo claro para quitarlo (bajo = solo casi blanco exacto); [holeThreshold] > 0 también quita los huecos grandes del color del fondo */
+fun cutoutAndCenter(input: IntArray, w: Int, h: Int, padding: Float = 0.06f, lightThreshold: Int = 70, holeThreshold: Int = 0): CutoutResult? {
     if (w < 8 || h < 8) return null
     val pixels = input.copyOf()
 
@@ -76,6 +76,32 @@ fun cutoutAndCenter(input: IntArray, w: Int, h: Int, padding: Float = 0.06f, lig
                 if (x + 1 < w) push(x + 1, y)
                 if (y > 0) push(x, y - 1)
                 if (y + 1 < h) push(x, y + 1)
+            }
+
+            // Huecos encerrados (el asa de un galón, entre las patas…): zonas grandes del mismo
+            // blanco que el fondo, con umbral aún más estricto. Las pequeñas (letras, brillos) se quedan.
+            if (holeThreshold > 0) {
+                val minHole = max(40, w * h / 500)
+                val seen = BooleanArray(w * h)
+                val comp = IntArray(w * h)
+                fun isHole(idx: Int): Boolean {
+                    val px = pixels[idx]
+                    val r = (px ushr 16) and 0xFF; val g = (px ushr 8) and 0xFF; val b = px and 0xFF
+                    return abs(r - bgR) + abs(g - bgG) + abs(b - bgB) <= holeThreshold
+                }
+                for (start in 0 until w * h) {
+                    if (visited[start] || seen[start] || !isHole(start)) continue
+                    var n2 = 0; var h2 = 0
+                    seen[start] = true; comp[n2++] = start
+                    while (h2 < n2) {
+                        val idx = comp[h2++]
+                        val x = idx % w; val y = idx / w
+                        for (nb in intArrayOf(if (x > 0) idx - 1 else -1, if (x + 1 < w) idx + 1 else -1, if (y > 0) idx - w else -1, if (y + 1 < h) idx + w else -1)) {
+                            if (nb >= 0 && !visited[nb] && !seen[nb] && isHole(nb)) { seen[nb] = true; comp[n2++] = nb }
+                        }
+                    }
+                    if (n2 >= minHole) for (k in 0 until n2) { visited[comp[k]] = true; pixels[comp[k]] = 0 }
+                }
             }
 
             // Contorno suave: los píxeles del borde del producto se vuelven semitransparentes
