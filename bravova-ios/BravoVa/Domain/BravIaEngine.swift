@@ -47,6 +47,26 @@ enum BravIaText {
             .filter { $0.count >= 3 && !stopwords.contains($0) && seen.insert($0).inserted }
     }
 
+    /// Temas que no salen en el nombre del producto: "gripe" no aparece en un té de jengibre.
+    /// Clave = inicio de la palabra del cliente; valor = palabras que sí están en el catálogo oficial. Igual que en Android.
+    private static let flu = ["jengibre", "miel", "limon", "manzanilla", "sopa", "naranja", "vitamina"]
+    private static let snacks = ["chip", "nacho", "mani", "cheetos", "doritos", "platanito", "refresco"]
+    private static let topics: [(key: String, words: [String])] = [
+        ("grip", flu), ("resfri", flu), ("catarr", flu),
+        ("picader", snacks), ("botan", snacks), ("partido", snacks), ("juego", snacks),
+        ("desayun", ["huevo", "pan", "leche", "cafe", "cereal", "avena", "mantequilla", "jugo"]),
+        ("panal", ["huggies", "pampers", "toallita"]),
+        ("pulga", ["shampoo"]), ("garrapat", ["shampoo"]),
+    ]
+
+    /// Palabras clave más las del tema al que pertenecen, sin repetir
+    static func searchWords(_ normalized: String) -> [String] {
+        let words = keywords(normalized)
+        let extra = words.flatMap { w in topics.filter { w.hasPrefix($0.key) }.flatMap(\.words) }
+        var seen = Set<String>()
+        return (words + extra).filter { seen.insert($0).inserted }
+    }
+
     /// "platanos" ≈ "platano"
     static func stem(_ w: String) -> String { w.count > 4 ? String(w.dropLast()) : w }
 }
@@ -230,7 +250,7 @@ enum BravIaEngine {
 
     static func selectCandidates(query: String, storeProducts: [Product], recipe: Recipe?,
                                  extraSkus: [String] = [], limit: Int = 60) -> [Product] {
-        let keywords = BravIaText.keywords(BravIaText.normalize(query))
+        let keywords = BravIaText.searchWords(BravIaText.normalize(query))
         let recipeSkus = Set(recipe?.ingredients.flatMap(\.skus) ?? [])
         let extra = Set(extraSkus)
         let scored: [(Product, Int)] = storeProducts.map { p in
@@ -518,11 +538,11 @@ enum BravIaEngine {
         let fact: String? = hasImage ? offlineImageNotice : factTopics.first { $0.words.contains { n.contains($0) } }?.fact
         if let fact { return GroundedReply(text: fact, items: [], recipe: nil, suggestion: nil, total: 0, budgetExceededBy: nil) }
 
-        let keywords = BravIaText.keywords(n)
+        let keywords = BravIaText.searchWords(n)
         let matches = keywords.isEmpty ? [] : selectCandidates(query: query, storeProducts: storeProducts, recipe: nil, limit: 6)
             .filter { p in
-                let h = BravIaText.normalize(p.name + " " + p.category)
-                return keywords.contains { h.contains(BravIaText.stem($0)) }
+                let h = " " + BravIaText.normalize(p.name + " " + p.category)
+                return keywords.contains { h.contains(" " + BravIaText.stem($0)) }
             }
         let similar = storePrefix == "BRV" ? similarRecipes(query) : []
         let q = String(query.trimmingCharacters(in: .whitespaces).prefix(60))

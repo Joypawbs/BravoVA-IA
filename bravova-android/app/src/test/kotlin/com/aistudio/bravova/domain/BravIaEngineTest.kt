@@ -34,6 +34,14 @@ class BravIaEngineTest {
         assertEquals("BRV-2", picked.first().sku)
     }
 
+    @Test fun fluFindsGingerTeaAndPlatesDoNot() {
+        fun p(sku: String, name: String, cat: String) = Product(sku, name, 100, cat, "Un", true, "", "", "")
+        val catalog = listOf(p("BRV-1", "Bravo Plato Papel #6 25/1", "Desechables"), p("BRV-2", "Bravo Te Jengibre Limon 24 Gr 20/1", "Vida sana"))
+        val picked = BravIaEngine(emptyList()).selectCandidates("algo pa' la gripe", catalog, null)
+        assertEquals("BRV-2", picked.first().sku)
+        assertTrue("jengibre" in BravIaText.searchWords("tengo gripe"))
+    }
+
     @Test fun sanitizeRemovesOfficialLongSkus() {
         val clean = BravIaEngine.sanitize("Lleva **Guacamole** (BRV-14701) y **Pan** [ARC-1008]")
         assertFalse("BRV-14701" in clean)

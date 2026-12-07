@@ -375,7 +375,7 @@ class BravIaEngine(private val recipes: List<Recipe>) {
     // 1. Qué productos coinciden (respuesta local)
 
     fun selectCandidates(query: String, storeProducts: List<Product>, recipe: Recipe?, extraSkus: List<String> = emptyList(), limit: Int = 60): List<Product> {
-        val keywords = BravIaText.keywords(BravIaText.normalize(query))
+        val keywords = BravIaText.searchWords(BravIaText.normalize(query))
         val recipeSkus = recipe?.ingredients?.flatMap { it.skus }.orEmpty().toSet()
         val extra = extraSkus.toSet()
         val scored = storeProducts.map { p ->
@@ -461,10 +461,10 @@ class BravIaEngine(private val recipes: List<Recipe>) {
         val fact = if (hasImage) OFFLINE_IMAGE else factTopics.firstOrNull { (words, _) -> words.any { it in n } }?.second
         if (fact != null) return GroundedReply(fact, emptyList(), null, null, 0, null)
 
-        val keywords = BravIaText.keywords(n)
+        val keywords = BravIaText.searchWords(n)
         val matches = if (keywords.isEmpty()) emptyList() else selectCandidates(query, storeProducts, null, limit = 6).filter { p ->
-            val h = BravIaText.normalize(p.name + " " + p.category)
-            keywords.any { BravIaText.stem(it) in h }
+            val h = " " + BravIaText.normalize(p.name + " " + p.category)
+            keywords.any { " " + BravIaText.stem(it) in h }
         }
         val similar = if (storePrefix == "BRV") similarRecipes(query) else emptyList()
         val q = query.trim().take(60)

@@ -77,12 +77,28 @@ def keywords(n):
     return out
 
 
+# Igual que la app (BravIaText.searchWords): temas que no salen en el nombre del producto
+FLU = ["jengibre", "miel", "limon", "manzanilla", "sopa", "naranja", "vitamina"]
+SNACKS = ["chip", "nacho", "mani", "cheetos", "doritos", "platanito", "refresco"]
+TOPICS = [("grip", FLU), ("resfri", FLU), ("catarr", FLU),
+          ("picader", SNACKS), ("botan", SNACKS), ("partido", SNACKS), ("juego", SNACKS),
+          ("desayun", ["huevo", "pan", "leche", "cafe", "cereal", "avena", "mantequilla", "jugo"]),
+          ("panal", ["huggies", "pampers", "toallita"]),
+          ("pulga", ["shampoo"]), ("garrapat", ["shampoo"])]
+
+
+def search_words(n):
+    words = keywords(n)
+    extra = [x for w in words for key, xs in TOPICS if w.startswith(key) for x in xs]
+    return list(dict.fromkeys(words + extra))
+
+
 def stem(w):
     return w[:-1] if len(w) > 4 else w
 
 
 def select_candidates(query, store_products, recipe, limit=60):
-    kws = keywords(normalize(query))
+    kws = search_words(normalize(query))
     recipe_skus = {s for ing in (recipe or {}).get("ingredients", []) for s in ing["skus"]}
     scored = []
     for p in store_products:
