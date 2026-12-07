@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeProgressive
@@ -36,6 +37,9 @@ import dev.chrisbanes.haze.blur.hazeBlur
 /** Lo que se ve detrás de las superficies desenfocadas de la pantalla actual */
 val LocalHaze = compositionLocalOf<HazeState?> { null }
 
+/** Cuánto tapa la superficie de los flotantes lo que pasa por detrás (1 = opaca) */
+private const val FLOATING_VEIL = 0.9f
+
 /** Fondo de la pantalla actual (blanco o gris de lista): las barras se tiñen con él y no dejan franjas */
 val LocalScreenBackground = compositionLocalOf<Color?> { null }
 
@@ -49,38 +53,33 @@ val LocalScreenBackground = compositionLocalOf<Color?> { null }
 fun Modifier.glass(shape: Shape = CircleShape, state: HazeState? = null, tint: Color? = null, floating: Boolean = false, blur: Boolean = true): Modifier = composed {
     val palette = LocalPalette.current
     val haze = (state ?: LocalHaze.current)?.takeIf { blur }
-    val base = if (floating) palette.background else LocalScreenBackground.current ?: palette.background
+    // Los flotantes son una superficie tonal casi opaca (como las de Material 3): lo de detrás apenas
+    // se intuye y ya no tiñe la barra con los colores de las fotos. Las barras siguen siendo vidrio.
+    val base = if (floating) palette.cell else LocalScreenBackground.current ?: palette.background
     val wash = tint?.copy(alpha = 0.12f)
-    // Menos tinte y más radio: lo de detrás se nota borroso, como el vidrio de iOS 26
+    val veil = if (floating) FLOATING_VEIL else if (palette.dark) 0.5f else 0.44f
     val style = HazeBlurStyle {
         blurRadius(32.dp)
-        noiseFactor(0.06f)
+        noiseFactor(if (floating) 0f else 0.06f)
         backgroundColor(base)
-        colorEffects(listOfNotNull(HazeColorEffect.tint(base.copy(alpha = if (palette.dark) 0.5f else 0.44f)), wash?.let(HazeColorEffect::tint)))
-        fallbackColorEffect(HazeColorEffect.tint(base.copy(alpha = 0.94f)))
+        colorEffects(listOfNotNull(HazeColorEffect.tint(base.copy(alpha = veil)), wash?.let(HazeColorEffect::tint)))
+        fallbackColorEffect(HazeColorEffect.tint(base.copy(alpha = 0.96f)))
     }
     val rim = if (floating) Rim.floating(palette.dark) else Rim.bar(palette.dark)
     this
-        .then(if (floating) Modifier.shadow(10.dp, shape, ambientColor = Color.Black.copy(alpha = 0.05f), spotColor = Color.Black.copy(alpha = 0.12f)) else Modifier)
+        .then(if (floating) Modifier.shadow(6.dp, shape, ambientColor = Color.Black.copy(alpha = 0.04f), spotColor = Color.Black.copy(alpha = if (palette.dark) 0.3f else 0.1f)) else Modifier)
         .clip(shape)
         .then(if (haze != null) Modifier.hazeBlur(HazeInput.Backdrop(haze), style) else Modifier.background(base.copy(alpha = 0.96f)))
-        .then(if (floating && palette.dark) Modifier.background(palette.fill.copy(alpha = 0.45f)) else Modifier)
         .rim(shape, rim)
 }
 
 /** Filo del vidrio: una línea fina por fuera y, en los flotantes, un brillo por dentro arriba (como iOS) */
 private class Rim(val outer: Brush, val highlight: Brush?) {
     companion object {
+        // Solo una línea fina y pareja: sin el brillo interior de iOS, más limpio en Android
         fun floating(dark: Boolean) = Rim(
-            outer = Brush.verticalGradient(
-                0f to (if (dark) Color.White.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.08f)),
-                1f to (if (dark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.15f)),
-            ),
-            highlight = Brush.verticalGradient(
-                0f to Color.White.copy(alpha = if (dark) 0.20f else 0.95f),
-                0.45f to Color.White.copy(alpha = 0f),
-                1f to Color.White.copy(alpha = if (dark) 0.05f else 0.4f),
-            ),
+            outer = SolidColor(if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.07f)),
+            highlight = null,
         )
 
         fun bar(dark: Boolean) = Rim(

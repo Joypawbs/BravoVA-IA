@@ -1,5 +1,6 @@
 package com.aistudio.bravova.ui
 
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import android.content.ClipData
 import android.content.Intent
 import android.graphics.Bitmap
@@ -278,13 +279,19 @@ private fun Intro(store: StoreMode, send: (String) -> Unit) {
             style = Type.subheadline, color = palette.secondaryLabel,
         )
         starters[store].orEmpty().forEach { s ->
+            // Sugerencia como pieza tonal de Android: ícono en su círculo del color de la tienda y el texto
+            // en el color normal (menos rojo junto, más fácil de leer)
             Row(
-                Modifier.fillMaxWidth().glass(RoundedCornerShape(50), floating = true, blur = false).pressable(label = "Enviar: ${s.text}") { send(s.text) }
-                    .padding(horizontal = Space.l, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.card)).background(palette.secondaryBackground)
+                    .pressable(label = "Enviar: ${s.text}") { send(s.text) }
+                    .padding(horizontal = Space.m, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m),
             ) {
-                Icon(s.icon, null, tint = accent, modifier = Modifier.size(20.dp))
-                Text(s.text, style = Type.body, color = accent)
+                Box(Modifier.size(36.dp).clip(CircleShape).background(accent.copy(alpha = if (palette.dark) 0.2f else 0.11f)), contentAlignment = Alignment.Center) {
+                    Icon(s.icon, null, tint = accent, modifier = Modifier.size(20.dp))
+                }
+                Text(s.text, style = Type.body, color = palette.label, modifier = Modifier.weight(1f))
+                Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = palette.tertiaryLabel, modifier = Modifier.size(18.dp))
             }
         }
     }
