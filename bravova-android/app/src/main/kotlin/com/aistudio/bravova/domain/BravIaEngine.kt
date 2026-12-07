@@ -379,10 +379,11 @@ class BravIaEngine(private val recipes: List<Recipe>) {
         val recipeSkus = recipe?.ingredients?.flatMap { it.skus }.orEmpty().toSet()
         val extra = extraSkus.toSet()
         val scored = storeProducts.map { p ->
-            val name = BravIaText.normalize(p.name)
-            val hay = BravIaText.normalize(p.name + " " + p.category)
+            // Con espacio delante, cada palabra clave solo coincide al inicio de una palabra ("bano" no está en "rabano")
+            val name = " " + BravIaText.normalize(p.name)
+            val hay = " " + BravIaText.normalize(p.name + " " + p.category)
             var score = keywords.sumOf { k ->
-                val s = BravIaText.stem(k)
+                val s = " " + BravIaText.stem(k)
                 if (s in hay) (if (s in name) 10 else 4) else 0
             }
             if (p.sku in recipeSkus) score += 100

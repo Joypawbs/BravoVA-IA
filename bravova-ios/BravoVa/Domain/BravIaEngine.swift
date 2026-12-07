@@ -234,11 +234,12 @@ enum BravIaEngine {
         let recipeSkus = Set(recipe?.ingredients.flatMap(\.skus) ?? [])
         let extra = Set(extraSkus)
         let scored: [(Product, Int)] = storeProducts.map { p in
-            let name = BravIaText.normalize(p.name)
-            let hay = BravIaText.normalize(p.name + " " + p.category)
+            // Con espacio delante, cada palabra clave solo coincide al inicio de una palabra ("bano" no está en "rabano")
+            let name = " " + BravIaText.normalize(p.name)
+            let hay = " " + BravIaText.normalize(p.name + " " + p.category)
             var score = 0
             for k in keywords {
-                let s = BravIaText.stem(k)
+                let s = " " + BravIaText.stem(k)
                 if hay.contains(s) { score += name.contains(s) ? 10 : 4 }
             }
             if recipeSkus.contains(p.sku) { score += 100 }
