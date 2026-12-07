@@ -10,7 +10,7 @@ struct CheckoutView: View {
     @AppStorage("entrega.sucursal") private var branch = ""
     /// Dirección guardada a la que va este pedido (se propone la última usada)
     @State private var addressID: UUID?
-    @AppStorage("pago.forma") private var paymentRaw = PaymentOption.cash.rawValue
+    @AppStorage("pago.forma") private var paymentRaw = PaymentOption.offered[0].rawValue
     @State private var authError: String?
     @State private var placed: Order?
     @State private var working = false
@@ -146,10 +146,12 @@ struct CheckoutView: View {
             }
             Section("Pago") {
                 Picker("Forma de pago", selection: $paymentRaw) {
-                    ForEach(PaymentOption.allCases) { Label($0.title, systemImage: $0.symbol).tag($0.rawValue) }
+                    ForEach(PaymentOption.offered) { Label($0.title, systemImage: $0.symbol).tag($0.rawValue) }
                 }
                 .pickerStyle(.inline)
                 .labelsHidden()
+                // Lo guardado antes (efectivo, tarjeta al recibir) ya no se ofrece: queda marcada la primera
+                .onAppear { paymentRaw = payment.rawValue }
             }
             if app.store == .bravo {
                 Section {
@@ -228,10 +230,14 @@ struct CheckoutView: View {
         }
     }
 
+    private var payment: PaymentOption {
+        PaymentOption.offered.first { $0.rawValue == paymentRaw } ?? PaymentOption.offered[0]
+    }
+
     private var footer: String {
         let weighed = app.cart.hasWeighed(app.store) ? " Lo que se vende por libra se pesa al preparar: el total puede variar un poco." : ""
         let noFee = mode == .delivery && fee == nil ? " El envío se confirma al entregar." : ""
-        return "Pagas al recibir o al recoger. BravoVa no guarda tarjetas ni cobra en la app." + noFee + weighed
+        return "El cobro con \(payment.title) lo hace Bravo al confirmar tu pedido: BravoVa no cobra ni guarda tarjetas ni datos de pago." + noFee + weighed
     }
 
     private func confirm() async {
@@ -259,7 +265,7 @@ struct CheckoutView: View {
         if mode == .delivery, let id = addressID { app.addresses.prefer(id) }
         let order = app.orders.place(cart: app.cart, store: app.store, mode: mode, branch: branch,
                                      address: mode == .delivery ? address?.text ?? "" : "",
-                                     payment: PaymentOption(rawValue: paymentRaw) ?? .cash,
+                                     payment: payment,
                                      extras: final, point: address?.point, online: !Connectivity.shared.isOffline,
                                      pointsUsed: redeem)
         Haptics.shared.play(.orderPlaced)

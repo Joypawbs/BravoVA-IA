@@ -11,10 +11,22 @@ enum class FulfillmentMode(val title: String) {
     @SerialName("delivery") DELIVERY("Entrega a domicilio"),
 }
 
+/**
+ * Formas de pago, las mismas de la app original: la billetera del teléfono y tarjeta. Efectivo y
+ * tarjeta al recibir ya no se ofrecen; siguen aquí solo para leer los pedidos viejos.
+ */
 @Serializable
 enum class PaymentOption(val title: String) {
+    @SerialName("googlePay") GOOGLE_PAY("Google Pay"),
+    @SerialName("applePay") APPLE_PAY("Apple Pay"),
+    @SerialName("card") CARD("Tarjeta de crédito o débito"),
     @SerialName("cash") CASH("Efectivo"),
-    @SerialName("cardOnDelivery") CARD_ON_DELIVERY("Tarjeta al recibir"),
+    @SerialName("cardOnDelivery") CARD_ON_DELIVERY("Tarjeta al recibir");
+
+    companion object {
+        /** Lo que se ofrece en Android (Apple Pay es solo de iOS) */
+        val offered = listOf(GOOGLE_PAY, CARD)
+    }
 }
 
 /** Opciones del pago (horario, referencia, propina, comprobante fiscal, quien recibe). */

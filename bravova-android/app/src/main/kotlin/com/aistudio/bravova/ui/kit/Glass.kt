@@ -37,8 +37,11 @@ import dev.chrisbanes.haze.blur.hazeBlur
 /** Lo que se ve detrás de las superficies desenfocadas de la pantalla actual */
 val LocalHaze = compositionLocalOf<HazeState?> { null }
 
-/** Cuánto tapa la superficie de los flotantes lo que pasa por detrás (1 = opaca) */
-private const val FLOATING_VEIL = 0.9f
+/** Cuánto tapa la superficie de los flotantes lo que pasa por detrás (1 = opaca): esmerilado como Android 16 */
+private const val FLOATING_VEIL = 0.7f
+
+/** Desenfoque de los flotantes: alto, para que detrás solo se intuyan formas suaves y no colores sueltos */
+private val FLOATING_BLUR = 44.dp
 
 /** Fondo de la pantalla actual (blanco o gris de lista): las barras se tiñen con él y no dejan franjas */
 val LocalScreenBackground = compositionLocalOf<Color?> { null }
@@ -53,13 +56,13 @@ val LocalScreenBackground = compositionLocalOf<Color?> { null }
 fun Modifier.glass(shape: Shape = CircleShape, state: HazeState? = null, tint: Color? = null, floating: Boolean = false, blur: Boolean = true): Modifier = composed {
     val palette = LocalPalette.current
     val haze = (state ?: LocalHaze.current)?.takeIf { blur }
-    // Los flotantes son una superficie tonal casi opaca (como las de Material 3): lo de detrás apenas
-    // se intuye y ya no tiñe la barra con los colores de las fotos. Las barras siguen siendo vidrio.
+    // Los flotantes son vidrio esmerilado como el de Android 16: la superficie tonal deja ver lo de
+    // detrás muy desenfocado (formas suaves, sin colores sueltos que tiñan la barra).
     val base = if (floating) palette.cell else LocalScreenBackground.current ?: palette.background
     val wash = tint?.copy(alpha = 0.12f)
     val veil = if (floating) FLOATING_VEIL else if (palette.dark) 0.5f else 0.44f
     val style = HazeBlurStyle {
-        blurRadius(32.dp)
+        blurRadius(if (floating) FLOATING_BLUR else 32.dp)
         noiseFactor(if (floating) 0f else 0.06f)
         backgroundColor(base)
         colorEffects(listOfNotNull(HazeColorEffect.tint(base.copy(alpha = veil)), wash?.let(HazeColorEffect::tint)))

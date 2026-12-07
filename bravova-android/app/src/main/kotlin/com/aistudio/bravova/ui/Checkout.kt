@@ -26,7 +26,7 @@ import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.LocationOff
 import androidx.compose.material.icons.outlined.Map
-import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.TwoWheeler
 import androidx.compose.material.icons.outlined.WarningAmber
@@ -114,8 +114,11 @@ internal fun rememberStored(key: String, default: String): MutableState<String> 
 
 private val FulfillmentMode.raw get() = if (this == FulfillmentMode.PICKUP) "pickup" else "delivery"
 private val FulfillmentMode.icon: ImageVector get() = if (this == FulfillmentMode.PICKUP) Icons.Outlined.Storefront else Icons.Outlined.TwoWheeler
-private val PaymentOption.raw get() = if (this == PaymentOption.CASH) "cash" else "cardOnDelivery"
-private val PaymentOption.icon: ImageVector get() = if (this == PaymentOption.CASH) Icons.Outlined.Payments else Icons.Outlined.CreditCard
+/** Ícono de cada forma de pago (sin logos de marca: Google y Apple los reservan para sus botones oficiales) */
+private val paymentIcons: Map<PaymentOption, ImageVector> = mapOf(
+    PaymentOption.GOOGLE_PAY to Icons.Outlined.AccountBalanceWallet,
+    PaymentOption.CARD to Icons.Outlined.CreditCard,
+)
 
 /**
  * Confirmar pedido: forma de entrega, sucursal o dirección guardada, forma de pago y la huella o el
@@ -141,7 +144,7 @@ private fun CheckoutForm(onPlaced: (Order) -> Unit) {
 
     var modeRaw by rememberStored("entrega.modo", "pickup")
     var branch by rememberStored("entrega.sucursal", "")
-    var paymentRaw by rememberStored("pago.forma", "cash")
+    var paymentRaw by rememberStored("pago.forma", PaymentOption.offered.first().name)
     var addressId by remember { mutableStateOf(app.addresses.preferred?.id) }
     var extras by remember { mutableStateOf(OrderExtras()) }
     var usePoints by remember { mutableStateOf(false) }
@@ -153,7 +156,8 @@ private fun CheckoutForm(onPlaced: (Order) -> Unit) {
     LaunchedEffect(store) { if (branch !in branches) branch = if (branches.size == 1) branches[0] else "" }
 
     val mode = FulfillmentMode.entries.firstOrNull { it.raw == modeRaw } ?: FulfillmentMode.PICKUP
-    val payment = PaymentOption.entries.firstOrNull { it.raw == paymentRaw } ?: PaymentOption.CASH
+    // Lo guardado antes (efectivo, tarjeta al recibir) ya no se ofrece: pasa a la primera opción
+    val payment = PaymentOption.offered.firstOrNull { it.name == paymentRaw } ?: PaymentOption.offered.first()
     val delivery = mode == FulfillmentMode.DELIVERY
     // La dirección de la vez pasada; si se borró, deja de valer
     val address = app.addresses.address(addressId) ?: app.addresses.preferred
@@ -295,9 +299,9 @@ private fun CheckoutForm(onPlaced: (Order) -> Unit) {
             }
 
             GroupSection(header = "Pago") {
-                PaymentOption.entries.forEachIndexed { i, p ->
+                PaymentOption.offered.forEachIndexed { i, p ->
                     if (i > 0) RowDivider(inset = 52.dp)
-                    ChoiceRow(p.title, p == payment, icon = p.icon) { paymentRaw = p.raw }
+                    ChoiceRow(p.title, p == payment, icon = paymentIcons[p]) { paymentRaw = p.name }
                 }
             }
 
@@ -319,7 +323,7 @@ private fun CheckoutForm(onPlaced: (Order) -> Unit) {
             }
 
             GroupSection(footer = buildString {
-                append("Pagas al recibir o al recoger. BravoVa no guarda tarjetas ni cobra en la app.")
+                append("El cobro con ${payment.title} lo hace Bravo al confirmar tu pedido: BravoVa no cobra ni guarda tarjetas ni datos de pago.")
                 if (delivery && fee == null) append(" El envío se confirma al entregar.")
                 if (app.cart.hasWeighed(store)) append(" Lo que se vende por libra se pesa al preparar: el total puede variar un poco.")
             }) {

@@ -8,11 +8,25 @@ enum FulfillmentMode: String, Codable, CaseIterable, Identifiable {
     var symbol: String { self == .pickup ? "bag" : "box.truck" }
 }
 
+/// Formas de pago, las mismas de la app original: la billetera del teléfono y tarjeta. Efectivo y
+/// tarjeta al recibir ya no se ofrecen; siguen aquí solo para leer los pedidos viejos.
 enum PaymentOption: String, Codable, CaseIterable, Identifiable {
-    case cash, cardOnDelivery
+    case applePay, googlePay, card, cash, cardOnDelivery
     var id: String { rawValue }
-    var title: String { self == .cash ? "Efectivo" : "Tarjeta al recibir" }
-    var symbol: String { self == .cash ? "banknote" : "creditcard" }
+
+    /// Lo que se ofrece en iOS (Google Pay es solo de Android)
+    static let offered: [PaymentOption] = [.applePay, .card]
+
+    private static let titles: [PaymentOption: String] = [
+        .applePay: "Apple Pay", .googlePay: "Google Pay", .card: "Tarjeta de crédito o débito",
+        .cash: "Efectivo", .cardOnDelivery: "Tarjeta al recibir",
+    ]
+    private static let symbols: [PaymentOption: String] = [
+        .applePay: "wallet.pass", .googlePay: "wallet.pass", .card: "creditcard",
+        .cash: "banknote", .cardOnDelivery: "creditcard",
+    ]
+    var title: String { Self.titles[self] ?? rawValue }
+    var symbol: String { Self.symbols[self] ?? "creditcard" }
 }
 
 /// Opciones del pago de la 3.1 (horario, referencia, propina, comprobante fiscal, quien recibe).
