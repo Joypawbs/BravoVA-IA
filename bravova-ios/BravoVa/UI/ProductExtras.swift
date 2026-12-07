@@ -60,13 +60,14 @@ struct CheaperOption: View {
     private var cheaper: (Product, Int)? {
         guard let mine = product.comparable else { return nil }
         let myPer = Double(product.price) / mine.value
-        let words = Set(product.name.folded.split(separator: " ").map(String.init).filter { $0.count > 3 })
+        // Sin la marca (primera palabra en los nombres oficiales): «Bravo Aceite» no se parece a «Bravo Vinagre»
+        let words = Set(product.name.folded.split(separator: " ").dropFirst().map(String.init).filter { $0.count > 3 })
         let best = Catalog.shared.products(for: app.store)
             .filter { $0.sku != product.sku && $0.category == product.category }
             .compactMap { p -> (Product, Double)? in
                 guard let c = p.comparable, c.kind == mine.kind else { return nil }
                 // Debe parecerse (comparten al menos una palabra del nombre)
-                let w = Set(p.name.folded.split(separator: " ").map(String.init))
+                let w = Set(p.name.folded.split(separator: " ").dropFirst().map(String.init))
                 guard !words.isDisjoint(with: w) else { return nil }
                 return (p, Double(p.price) / c.value)
             }
@@ -167,7 +168,8 @@ struct PhotoCarousel: View {
         if photos.count > 1 {
             TabView(selection: $page) {
                 ForEach(photos.indices, id: \.self) { i in
-                    ProductThumb(product: product, url: photos[i]).tag(i)
+                    // Franja libre abajo: los puntitos van debajo de la tarjeta, sin tapar la foto
+                    ProductThumb(product: product, url: photos[i]).padding(.bottom, 18).tag(i)
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
@@ -180,7 +182,6 @@ struct PhotoCarousel: View {
                     }
                 }
                 .animation(Motion.snappy, value: page)
-                .padding(.bottom, 10)
                 .accessibilityElement()
                 .accessibilityLabel("Foto \(page + 1) de \(photos.count)")
             }

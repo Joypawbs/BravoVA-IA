@@ -139,8 +139,10 @@ fun ProductDetailScreen(product: Product) {
                     .pressable(label = "Ampliar foto") { zoom = true },
             ) {
                 // Carrusel: la principal y las demás de la ficha oficial (atrás, etiqueta…), con puntitos
-                HorizontalPager(pager, Modifier.fillMaxSize()) { page -> ProductThumb(product, Modifier.fillMaxSize(), url = photos[page]) }
-                if (photos.size > 1) PagerDots(photos.size, pager.currentPage, Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp))
+                // Con varias fotos, franja libre abajo: los puntitos van debajo de la tarjeta, sin tapar la foto
+                val dotsRoom = if (photos.size > 1) 18.dp else 0.dp
+                HorizontalPager(pager, Modifier.fillMaxSize().padding(bottom = dotsRoom)) { page -> ProductThumb(product, Modifier.fillMaxSize(), url = photos[page]) }
+                if (photos.size > 1) PagerDots(photos.size, pager.currentPage, Modifier.align(Alignment.BottomCenter))
                 Box(
                     Modifier.align(Alignment.BottomEnd).padding(10.dp).size(32.dp).background(palette.fill, CircleShape),
                     contentAlignment = Alignment.Center,
@@ -297,12 +299,13 @@ private fun CheaperOption(product: Product) {
 internal fun cheaperThan(product: Product, candidates: List<Product>): Pair<Product, Int>? {
     val (amount, kind) = product.comparable ?: return null
     val myPer = product.price / amount
-    val words = product.name.folded.split(" ").filter { it.length > 3 }.toSet()
+    // Sin la marca (primera palabra en los nombres oficiales): «Bravo Aceite» no se parece a «Bravo Vinagre»
+    val words = product.name.folded.split(" ").drop(1).filter { it.length > 3 }.toSet()
     val best = candidates.asSequence()
         .filter { it.sku != product.sku && it.category == product.category }
         .mapNotNull { p ->
             val (a, k) = p.comparable ?: return@mapNotNull null
-            if (k != kind || words.none { it in p.name.folded.split(" ") }) return@mapNotNull null
+            if (k != kind || words.none { it in p.name.folded.split(" ").drop(1) }) return@mapNotNull null
             p to p.price / a
         }
         .filter { it.second < myPer * 0.95 }
