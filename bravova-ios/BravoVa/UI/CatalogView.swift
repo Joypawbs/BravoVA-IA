@@ -131,13 +131,10 @@ struct ProductThumb: View {
         _image = State(initialValue: self.url.flatMap { ProductPhotos.shared.cached($0) })
     }
 
-    /// Las fotos oficiales traen fondo blanco: van en una tarjeta clara redondeada (también en modo oscuro)
-    private var card: Bool { image != nil && !failed && url.map(PhotoFiles.isOfficial) == true }
 
     var body: some View {
         let tint = Color(hexString: product.colorHex) ?? .gray
         ZStack {
-            if card { RoundedRectangle(cornerRadius: Radius.small, style: .continuous).fill(.white) }
             if url == nil || failed {
                 RoundedRectangle(cornerRadius: Radius.small, style: .continuous).fill(tint.opacity(0.10))
                 Image(systemName: SectionIcon.symbol(for: product.artType))
@@ -147,7 +144,6 @@ struct ProductThumb: View {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFit()
-                    .padding(card ? 4 : 0)
                     .transition(.opacity)
             } else {
                 // Mientras carga: mancha suave y quieta del color del producto

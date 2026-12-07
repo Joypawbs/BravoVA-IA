@@ -122,10 +122,8 @@ fun ProductThumb(product: Product, modifier: Modifier = Modifier, url: String? =
     val tint = colorFromHex(product.colorHex) ?: Color.Gray
     var state by remember(url, app.dataSaver) { mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty) }
     val failed = url == null || state is AsyncImagePainter.State.Error
-    val card = url != null && !failed && ProductPhotos.isOfficial(url)
-    val shape = RoundedCornerShape(Radius.small)
     Box(
-        modifier.semantics { }.then(if (card) Modifier.clip(shape).background(Color.White, shape).padding(4.dp) else Modifier),
+        modifier.semantics { },
         contentAlignment = Alignment.Center,
     ) {
         when {

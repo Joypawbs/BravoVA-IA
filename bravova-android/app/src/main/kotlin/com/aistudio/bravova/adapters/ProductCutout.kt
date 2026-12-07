@@ -19,7 +19,8 @@ import kotlin.math.sqrt
  */
 class CutoutResult(val pixels: IntArray, val width: Int, val height: Int)
 
-fun cutoutAndCenter(input: IntArray, w: Int, h: Int, padding: Float = 0.06f): CutoutResult? {
+/** [lightThreshold]: cuánto puede diferir un píxel del fondo claro para quitarlo (bajo = solo casi blanco exacto) */
+fun cutoutAndCenter(input: IntArray, w: Int, h: Int, padding: Float = 0.06f, lightThreshold: Int = 70): CutoutResult? {
     if (w < 8 || h < 8) return null
     val pixels = input.copyOf()
 
@@ -48,7 +49,7 @@ fun cutoutAndCenter(input: IntArray, w: Int, h: Int, padding: Float = 0.06f): Cu
         if (spread < 38.0) {
             val bgR = mr.toInt(); val bgG = mg.toInt(); val bgB = mb.toInt()
             val light = bgR > 200 && bgG > 200 && bgB > 200
-            val threshold = if (light) 70 else 48
+            val threshold = if (light) lightThreshold else 48
 
             fun isBg(idx: Int): Boolean {
                 val px = pixels[idx]

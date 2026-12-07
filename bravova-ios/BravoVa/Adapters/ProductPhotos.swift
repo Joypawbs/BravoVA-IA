@@ -36,10 +36,9 @@ final class ProductPhotos {
                 data = remote
             }
             guard let source = ProductCutout.downsample(data, maxSide: 640) else { return nil }
-            // Las fotos oficiales ya vienen recortadas y van sobre una tarjeta clara: no se les quita
-            // el fondo (el recorte automático se come los empaques blancos)
-            if PhotoFiles.isOfficial(url) { return UIImage(cgImage: source) }
-            return UIImage(cgImage: ProductCutout.cutoutAndCenter(source) ?? source)
+            // Las oficiales traen fondo blanco puro: umbral estricto para no comerse los empaques blancos
+            let threshold = PhotoFiles.isOfficial(url) ? 24 : 70
+            return UIImage(cgImage: ProductCutout.cutoutAndCenter(source, lightThreshold: threshold) ?? source)
         }
         inFlight[url] = task
         let image = await task.value
@@ -118,7 +117,8 @@ enum ProductCutout {
     /// 1. Mira el borde: si es de un color parejo, ese es el fondo.
     /// 2. Rellena desde los bordes todo lo parecido y lo vuelve transparente.
     /// 3. Suaviza el contorno, recorta al producto y lo centra en un lienzo cuadrado.
-    nonisolated static func cutoutAndCenter(_ image: CGImage, padding: Double = 0.06) -> CGImage? {
+    /// lightThreshold: cuánto puede diferir un píxel del fondo claro para quitarlo (bajo = solo casi blanco exacto)
+    nonisolated static func cutoutAndCenter(_ image: CGImage, padding: Double = 0.06, lightThreshold: Int = 70) -> CGImage? {
         let w = image.width, h = image.height
         guard w >= 8, h >= 8 else { return nil }
         let space = CGColorSpaceCreateDeviceRGB()
@@ -161,7 +161,7 @@ enum ProductCutout {
                     sceneMode = true
                 } else {
                     let bgR = Int(mr), bgG = Int(mg), bgB = Int(mb)
-                    let threshold = (bgR > 200 && bgG > 200 && bgB > 200) ? 70 : 48
+                    let threshold = (bgR > 200 && bgG > 200 && bgB > 200) ? lightThreshold : 48
                     func isBg(_ i: Int) -> Bool {
                         if alpha(i) < 32 { return true }
                         let (r, g, b) = rgb(i)

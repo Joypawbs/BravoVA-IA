@@ -53,7 +53,8 @@ object ProductPhotos {
             .memoryCacheKey("$url#recorte")
             .networkCachePolicy(if (dataSaver && local == null) CachePolicy.DISABLED else CachePolicy.ENABLED)
             // Las fotos oficiales ya vienen recortadas (van sobre una tarjeta clara): sin quitar el fondo
-            .apply { if (!isOfficial(url)) transformations(CutoutTransformation) }
+            // Las oficiales traen fondo blanco puro: umbral estricto para no comerse los empaques blancos
+            .transformations(if (isOfficial(url)) CutoutTransformation.official else CutoutTransformation.standard)
             // El recorte lee píxeles: hace falta un mapa de bits en memoria normal
             .allowHardware(false)
             .build()
@@ -66,8 +67,12 @@ object ProductPhotos {
 }
 
 /** Quita el fondo liso y centra el producto (ProductCutout.kt) */
-private object CutoutTransformation : Transformation() {
-    override val cacheKey: String = "recorte_v1"
+private class CutoutTransformation(private val lightThreshold: Int, name: String) : Transformation() {
+    companion object {
+        val standard = CutoutTransformation(70, "recorte_v1")
+        val official = CutoutTransformation(24, "recorte_oficial_v1")
+    }
+    override val cacheKey: String = name
     private val recent = object : LruCache<Int, Bitmap>(96) {}
 
     override suspend fun transform(input: Bitmap, size: Size): Bitmap {
@@ -77,7 +82,7 @@ private object CutoutTransformation : Transformation() {
         input.getPixels(pixels, 0, w, 0, 0, w, h)
         val key = cutoutSignature(pixels, w, h)
         recent.get(key)?.let { if (!it.isRecycled) return it }
-        val result = cutoutAndCenter(pixels, w, h) ?: return input
+        val result = cutoutAndCenter(pixels, w, h, lightThreshold = lightThreshold) ?: return input
         val out = Bitmap.createBitmap(result.width, result.height, Bitmap.Config.ARGB_8888)
         out.setPixels(result.pixels, 0, result.width, 0, 0, result.width, result.height)
         recent.put(key, out)
