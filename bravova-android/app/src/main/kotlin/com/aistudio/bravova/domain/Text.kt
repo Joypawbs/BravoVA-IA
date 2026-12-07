@@ -16,7 +16,7 @@ object BravIaText {
         "que", "como", "para", "con", "una", "uno", "unos", "unas", "los", "las", "del", "por",
         "hago", "hacer", "quiero", "dame", "tienes", "tienen", "necesito", "puedo", "receta",
         "recetas", "algo", "mas", "muy", "este", "esta", "esto", "mis", "tus", "sus", "hay",
-        "precio", "cuanto", "cuesta", "favor", "hola", "buenas", "brav", "bravo", "comprar",
+        "precio", "cuanto", "cuesta", "favor", "hola", "buenas", "brav", "bravo", "comprar", "ver",
     )
 
     /** Minúsculas, sin tildes y sin signos: "¿Cómo hago Mangú?" → "como hago mangu" */
