@@ -190,15 +190,15 @@ struct ProductCard: View {
             Button { app.open(product, from: zoomID) } label: {
                 VStack(alignment: .leading, spacing: 6) {
                     ProductThumb(product: product)
-                        .frame(width: 140, height: 120)
+                        .frame(width: 170, height: 150)
                         .zoomSource(zoomID)
                         .overlay(alignment: .topTrailing) { FavoriteButton(sku: product.sku).padding(6) }
                     Text(product.name)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.body.weight(.semibold))
                         .lineLimit(2, reservesSpace: true)
                         .multilineTextAlignment(.leading)
                     Text(product.unitText)
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -207,7 +207,7 @@ struct ProductCard: View {
             .productActions(product)
             HStack {
                 Text(Money.rd(product.price))
-                    .font(.subheadline.bold())
+                    .font(.headline)
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -216,7 +216,7 @@ struct ProductCard: View {
                 QuantityControl(sku: product.sku, compact: true)
             }
         }
-        .frame(width: 140)
+        .frame(width: 170)
     }
 }
 

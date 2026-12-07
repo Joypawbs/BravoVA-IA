@@ -262,14 +262,14 @@ struct SeasonalCombo: Identifiable {
     let skus: [String]
 
     static let all = [
-        SeasonalCombo(id: "sancocho", title: "Todo para el sancocho", subtitle: "Carnes, víveres y sazón",
-                      skus: ["BRV-075", "BRV-324", "BRV-085", "BRV-381", "BRV-083", "BRV-087", "BRV-062", "BRV-175"]),
+        SeasonalCombo(id: "sancocho", title: "Todo para el sancocho", subtitle: "Pollo, víveres y sazón",
+                      skus: ["BRV-6607", "BRV-2441", "BRV-2060", "BRV-8481", "BRV-32304", "BRV-5206", "BRV-25300"]),
         SeasonalCombo(id: "habichuelas_dulce", title: "Habichuelas con dulce", subtitle: "Para Semana Santa",
-                      skus: ["BRV-055", "BRV-099", "BRV-361", "BRV-165", "BRV-060", "BRV-246", "BRV-013"]),
-        SeasonalCombo(id: "nochebuena", title: "La cena de Nochebuena", subtitle: "Cerdo, telera y ensalada rusa",
-                      skus: ["BRV-319", "BRV-433", "BRV-192", "BRV-191", "BRV-119", "BRV-185", "BRV-184", "BRV-073"]),
+                      skus: ["BRV-32620", "BRV-28363", "BRV-31186", "BRV-4717", "BRV-29866", "BRV-2210", "BRV-4555"]),
+        SeasonalCombo(id: "nochebuena", title: "La cena de Nochebuena", subtitle: "Telera, ensalada rusa, uvas y sidra",
+                      skus: ["BRV-32656", "BRV-4787", "BRV-2860", "BRV-27306", "BRV-5787", "BRV-14198", "BRV-2827"]),
         SeasonalCombo(id: "desayuno", title: "Mangú completo", subtitle: "Los tres golpes",
-                      skus: ["BRV-083", "BRV-001", "BRV-093", "BRV-096", "BRV-089"]),
+                      skus: ["BRV-8481", "BRV-1389", "BRV-2617", "BRV-30158", "BRV-7556"]),
     ]
 
     /// Los productos que siguen en el catálogo (si alguno sale del catálogo, el combo se achica)

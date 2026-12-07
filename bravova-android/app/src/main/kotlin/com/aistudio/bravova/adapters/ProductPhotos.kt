@@ -42,6 +42,9 @@ object ProductPhotos {
         return if (studio.matches(name) && name in bundled) "file:///android_asset/fotos/$name" else null
     }
 
+    /** Foto de la app oficial (rama fotos-ia, carpeta oficial/): fondo blanco, ya recortada */
+    fun isOfficial(url: String): Boolean = "/oficial/" in url
+
     /** Pedido de la foto. Con ahorro de datos solo se usan las incluidas y las ya guardadas. */
     fun request(context: Context, url: String, dataSaver: Boolean): ImageRequest {
         val local = bundledAsset(url)
@@ -49,7 +52,9 @@ object ProductPhotos {
             .data(local ?: url)
             .memoryCacheKey("$url#recorte")
             .networkCachePolicy(if (dataSaver && local == null) CachePolicy.DISABLED else CachePolicy.ENABLED)
-            .transformations(CutoutTransformation)
+            // Las fotos oficiales ya vienen recortadas (van sobre una tarjeta clara): sin quitar el fondo
+            // Las oficiales traen fondo blanco puro: umbral estricto para no comerse los empaques blancos
+            .transformations(if (isOfficial(url)) CutoutTransformation.official else CutoutTransformation.standard)
             // El recorte lee píxeles: hace falta un mapa de bits en memoria normal
             .allowHardware(false)
             .build()
@@ -62,8 +67,13 @@ object ProductPhotos {
 }
 
 /** Quita el fondo liso y centra el producto (ProductCutout.kt) */
-private object CutoutTransformation : Transformation() {
-    override val cacheKey: String = "recorte_v1"
+private class CutoutTransformation(private val lightThreshold: Int, private val holeThreshold: Int, private val padding: Float, name: String) : Transformation() {
+    companion object {
+        val standard = CutoutTransformation(70, 0, 0.06f, "recorte_v1")
+        // Oficiales: umbral estricto, sin huecos blancos y casi sin margen (la foto llena la tarjeta)
+        val official = CutoutTransformation(24, 12, 0.02f, "recorte_oficial_v2")
+    }
+    override val cacheKey: String = name
     private val recent = object : LruCache<Int, Bitmap>(96) {}
 
     override suspend fun transform(input: Bitmap, size: Size): Bitmap {
@@ -73,7 +83,7 @@ private object CutoutTransformation : Transformation() {
         input.getPixels(pixels, 0, w, 0, 0, w, h)
         val key = cutoutSignature(pixels, w, h)
         recent.get(key)?.let { if (!it.isRecycled) return it }
-        val result = cutoutAndCenter(pixels, w, h) ?: return input
+        val result = cutoutAndCenter(pixels, w, h, padding, lightThreshold, holeThreshold) ?: return input
         val out = Bitmap.createBitmap(result.width, result.height, Bitmap.Config.ARGB_8888)
         out.setPixels(result.pixels, 0, result.width, 0, 0, result.width, result.height)
         recent.put(key, out)

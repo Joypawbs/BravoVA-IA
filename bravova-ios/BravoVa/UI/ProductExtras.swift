@@ -3,13 +3,15 @@ import SwiftUI
 /// Foto a pantalla completa con pellizco para acercar y doble toque.
 struct PhotoZoomView: View {
     let product: Product
+    /// La foto que se veía en el carrusel (nil: la principal)
+    var url: URL? = nil
     @Environment(\.dismiss) private var dismiss
     @State private var scale: CGFloat = 1
     @State private var base: CGFloat = 1
 
     var body: some View {
         NavigationStack {
-            ProductThumb(product: product)
+            ProductThumb(product: product, url: url)
                 .aspectRatio(1, contentMode: .fit)
                 .scaleEffect(scale)
                 .gesture(MagnifyGesture()
@@ -58,13 +60,14 @@ struct CheaperOption: View {
     private var cheaper: (Product, Int)? {
         guard let mine = product.comparable else { return nil }
         let myPer = Double(product.price) / mine.value
-        let words = Set(product.name.folded.split(separator: " ").map(String.init).filter { $0.count > 3 })
+        // Sin la marca (primera palabra en los nombres oficiales): «Bravo Aceite» no se parece a «Bravo Vinagre»
+        let words = Set(product.name.folded.split(separator: " ").dropFirst().map(String.init).filter { $0.count > 3 })
         let best = Catalog.shared.products(for: app.store)
             .filter { $0.sku != product.sku && $0.category == product.category }
             .compactMap { p -> (Product, Double)? in
                 guard let c = p.comparable, c.kind == mine.kind else { return nil }
                 // Debe parecerse (comparten al menos una palabra del nombre)
-                let w = Set(p.name.folded.split(separator: " ").map(String.init))
+                let w = Set(p.name.folded.split(separator: " ").dropFirst().map(String.init))
                 guard !words.isDisjoint(with: w) else { return nil }
                 return (p, Double(p.price) / c.value)
             }
@@ -150,5 +153,40 @@ struct AnyNumber: Decodable {
         if let d = try? c.decode(Double.self) { value = d }
         else if let s = try? c.decode(String.self) { value = Double(s) }
         else { value = nil }
+    }
+}
+
+/// Carrusel de fotos de la ficha (como la app oficial): deslizar entre la principal y las demás
+/// (atrás, etiqueta…), con puntitos abajo. Con una sola foto, solo la foto.
+struct PhotoCarousel: View {
+    let product: Product
+    let photos: [URL]
+    @Binding var page: Int
+    @Environment(AppState.self) private var app
+
+    var body: some View {
+        if photos.count > 1 {
+            TabView(selection: $page) {
+                ForEach(photos.indices, id: \.self) { i in
+                    // Franja libre abajo: los puntitos van debajo de la tarjeta, sin tapar la foto
+                    ProductThumb(product: product, url: photos[i]).padding(.bottom, 18).tag(i)
+                }
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .overlay(alignment: .bottom) {
+                HStack(spacing: 6) {
+                    ForEach(photos.indices, id: \.self) { i in
+                        Capsule()
+                            .fill(i == page ? AnyShapeStyle(app.store.accent) : AnyShapeStyle(.quaternary))
+                            .frame(width: i == page ? 18 : 6, height: 6)
+                    }
+                }
+                .animation(Motion.snappy, value: page)
+                .accessibilityElement()
+                .accessibilityLabel("Foto \(page + 1) de \(photos.count)")
+            }
+        } else {
+            ProductThumb(product: product)
+        }
     }
 }

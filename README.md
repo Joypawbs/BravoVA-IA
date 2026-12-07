@@ -6,7 +6,7 @@
 ![IA](https://img.shields.io/badge/Brav%20IA-Gemini-4285F4?logo=googlegemini&logoColor=white)
 ![Arquitectura](https://img.shields.io/badge/arquitectura-hexagonal-6E40C9)
 
-App de compras para **Supermercados Bravo** y **El Arca Petshop** (República Dominicana): catálogo de 750 productos con fotos de estudio, carrito, listas, pedidos con seguimiento en vivo, tarjeta **Bravísima** con puntos que se canjean al pagar e historial de puntos, y el asistente **Brav IA**.
+App de compras para **Supermercados Bravo** y **El Arca Petshop** (República Dominicana): catálogo oficial completo (4,710 productos de Bravo y 1,140 de El Arca) con las fotos de la app oficial, carrito, listas, pedidos con seguimiento en vivo, tarjeta **Bravísima** con puntos que se canjean al pagar e historial de puntos, y el asistente **Brav IA**.
 
 Desde la **4.0** la app es **100 % Swift / SwiftUI** (iOS 26, Liquid Glass). Desde la **4.2** cada versión publica dos IPA: **BravoVa** y **BravDev**, la app para administrarla.
 
@@ -36,7 +36,7 @@ El asistente responde con Gemini y nunca inventa datos: el modelo solo elige pro
 
 | Qué hace | Cómo |
 |---|---|
-| Entiende sinónimos y dominicanismos ("guineítos", "pa' la gripe") | Gemini ve el **catálogo completo** de la tienda, no una preselección por palabras |
+| Entiende sinónimos y dominicanismos ("guineítos", "pa' la gripe") | Con miles de productos, cada mensaje lleva a Gemini los 250 que vienen al caso (sinónimos incluidos) y solo puede recomendar SKUs de esa lista |
 | Sigue la conversación ("¿y para 8?") | Historial real en turnos, con los SKUs ya recomendados |
 | Responde en ~1 s y se ve mientras escribe | Prefijo estable (caché implícita de Gemini), esquema con `respuesta` primero |
 | No se queda colgada | 10 s sin datos = siguiente modelo; reintento tras 503; tope de salida |
@@ -81,7 +81,7 @@ Desde la **4.3**, a partir de lo que más se repite en las reseñas de la app or
 
 ## Búsqueda
 
-Sin tildes ni mayúsculas y por todas las palabras ("arroz 5 lb", "leche evaporada"): el catálogo guarda un índice normalizado que se calcula una sola vez, así escribir no recalcula 750 nombres en cada tecla. Primero lo que empieza con lo buscado; se puede filtrar por pasillo, por **Marca Bravo** (solo sale cuando los resultados mezclan la marca propia con otras) y ordenar por precio.
+Sin tildes ni mayúsculas y por todas las palabras ("arroz 5 lb", "leche evaporada"): el catálogo guarda un índice normalizado que se calcula una sola vez, así escribir no recalcula miles de nombres en cada tecla. Primero lo que empieza con lo buscado; se puede filtrar por pasillo, por **Marca Bravo** (solo sale cuando los resultados mezclan la marca propia con otras) y ordenar por precio.
 
 ## Arquitectura
 
@@ -136,4 +136,6 @@ La clave de Gemini vive solo en el secreto `GEMINI_API_KEY` del repositorio; nun
 
 ## Fotos
 
-Las 750 fotos son de estudio, generadas sin marcas y recortadas con la herramienta de Apple que separa el sujeto del fondo; viven como PNG transparentes en la rama `fotos-ia`. `tools/preparar_fotos.sh` (en ambos workflows, antes de XcodeGen) y su versión Android `tools/preparar_fotos_android.sh` las baja a 512 px, las comprime con pngquant y las mete en la app, así se ven sin conexión desde el primer arranque. `ProductPhotos` busca en este orden: memoria → app → disco → internet (lo bajado queda en disco). Los datos de nutrición (Open Food Facts) usan el código de barras de la foto original del catálogo.
+Desde la **4.6** el catálogo es el **oficial**: 5,850 productos (4,710 de Bravo y 1,140 de El Arca) con nombre, precio, sección, venta por unidad o por libra y número de artículo de la app oficial (SKU `BRV-<número>` / `ARC-<número>`). Sus fotos (9,865: la principal y las del carrusel de la ficha, `<SKU>-2.jpg`…) viven en la rama `fotos-ia`, carpeta `oficial/`, como JPEG de 600 px con fondo blanco; `fotos.json` da la principal y `fotos_extra.json` las demás. La app les quita el fondo y las centra, con un umbral estricto (solo el blanco casi puro del borde, y los huecos grandes de ese mismo blanco) para no comerse los empaques blancos. Las tarjetas de Inicio miden 170 de ancho con foto de 170×150. Las descripciones (`descripciones.json`) se escriben solo con datos de la ficha oficial —nombre, presentación, sección, forma de venta y marca Bravo—, sin inventar ingredientes ni beneficios. Las recetas apuntan a productos reales; si el catálogo no tiene uno que corresponda (carne de res, chivo…), el ingrediente queda sin botón de compra.
+
+Las 750 fotos de estudio de antes (catálogo anterior a la 4.6), generadas sin marcas y recortadas con la herramienta de Apple que separa el sujeto del fondo; viven como PNG transparentes en la rama `fotos-ia`. `tools/preparar_fotos.sh` (en ambos workflows, antes de XcodeGen) y su versión Android `tools/preparar_fotos_android.sh` las baja a 512 px, las comprime con pngquant y las mete en la app, así se ven sin conexión desde el primer arranque. `ProductPhotos` busca en este orden: memoria → app → disco → internet (lo bajado queda en disco). Los datos de nutrición (Open Food Facts) usan el código de barras de la foto original del catálogo.

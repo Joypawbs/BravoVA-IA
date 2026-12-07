@@ -90,7 +90,7 @@ struct BravIaView: View {
         .bravo: [Starter(icon: "fork.knife", text: "¿Cómo hago un sancocho?"),
                  Starter(icon: "cart", text: "Desayuno para 4 personas con 1,500 pesos"),
                  Starter(icon: "leaf", text: "Algo para la gripe"),
-                 Starter(icon: "bubbles.and.sparkles", text: "Productos para limpiar el baño"),
+                 Starter(icon: "popcorn", text: "Picaderas para ver el juego"),
                  Starter(icon: "clock", text: "¿Qué horario tienen?")],
         .arca: [Starter(icon: "pawprint", text: "Mi perrito tiene pulgas"),
                 Starter(icon: "cat", text: "¿Qué comida le doy a un gato de 2 meses?"),

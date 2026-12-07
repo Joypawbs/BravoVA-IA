@@ -1,6 +1,20 @@
 package com.aistudio.bravova.ui.kit
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Shower
+import androidx.compose.material.icons.outlined.Redeem
+import androidx.compose.material.icons.outlined.Agriculture
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Opacity
+import androidx.compose.material.icons.outlined.KebabDining
+import androidx.compose.material.icons.outlined.Fastfood
+import androidx.compose.material.icons.outlined.RamenDining
+import androidx.compose.material.icons.outlined.LocalBar
+import androidx.compose.material.icons.outlined.Grain
+import androidx.compose.material.icons.outlined.Whatshot
+import androidx.compose.material.icons.outlined.TakeoutDining
+import androidx.compose.material.icons.outlined.Grass
+import androidx.compose.material.icons.outlined.Kitchen
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BakeryDining
 import androidx.compose.material.icons.outlined.BubbleChart
@@ -77,6 +91,14 @@ object SectionIcon {
         "litter_box" to Icons.Outlined.Inventory2, "leash" to Icons.Outlined.Link,
         "pet_toy" to Icons.Outlined.SportsBaseball, "exotic_pets" to Icons.Outlined.FlutterDash,
         "eggs" to Icons.Outlined.Egg, "bubbles" to Icons.Outlined.BubbleChart,
+        // Secciones del catálogo oficial
+        "jar" to Icons.Outlined.Kitchen, "cereal" to Icons.Outlined.Grass, "taco" to Icons.Outlined.LocalFireDepartment,
+        "disposable" to Icons.Outlined.TakeoutDining, "can" to Icons.Outlined.Inventory2, "spices" to Icons.Outlined.Whatshot,
+        "grains" to Icons.Outlined.Grain, "juice" to Icons.Outlined.LocalBar, "pasta" to Icons.Outlined.RamenDining,
+        "chips" to Icons.Outlined.Fastfood, "poultry" to Icons.Outlined.KebabDining, "sauce" to Icons.Outlined.Opacity,
+        "healthy" to Icons.Outlined.FavoriteBorder, "roots" to Icons.Outlined.Agriculture, "pet_food" to Icons.Outlined.Pets,
+        "gift" to Icons.Outlined.Redeem, "cat_food" to Icons.Outlined.Pets, "pet_hygiene" to Icons.Outlined.Shower,
+        "aquarium" to Icons.Outlined.SetMeal,
     )
 
     fun icon(type: String): ImageVector = icons[type]

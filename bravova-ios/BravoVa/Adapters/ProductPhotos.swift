@@ -36,7 +36,13 @@ final class ProductPhotos {
                 data = remote
             }
             guard let source = ProductCutout.downsample(data, maxSide: 640) else { return nil }
-            return UIImage(cgImage: ProductCutout.cutoutAndCenter(source) ?? source)
+            // Las oficiales traen fondo blanco puro: umbral estricto para no comerse los empaques blancos
+            // Oficiales: además sin huecos blancos y casi sin margen (la foto llena la tarjeta)
+            let official = PhotoFiles.isOfficial(url)
+            let cut = official
+                ? ProductCutout.cutoutAndCenter(source, padding: 0.02, lightThreshold: 24, holeThreshold: 12)
+                : ProductCutout.cutoutAndCenter(source)
+            return UIImage(cgImage: cut ?? source)
         }
         inFlight[url] = task
         let image = await task.value
@@ -66,6 +72,9 @@ enum PhotoFiles {
     private static func name(_ url: URL) -> String {
         isStudioPhoto(url) ? url.lastPathComponent : stableHash(url.absoluteString) + ".img"
     }
+
+    /// Foto de la app oficial (rama fotos-ia, carpeta oficial/): fondo blanco, ya recortada
+    static func isOfficial(_ url: URL) -> Bool { url.path.contains("/oficial/") }
 
     private static func isStudioPhoto(_ url: URL) -> Bool {
         url.lastPathComponent.range(of: #"^[A-Z]{3}-\d{3}\.png$"#, options: .regularExpression) != nil
@@ -112,7 +121,8 @@ enum ProductCutout {
     /// 1. Mira el borde: si es de un color parejo, ese es el fondo.
     /// 2. Rellena desde los bordes todo lo parecido y lo vuelve transparente.
     /// 3. Suaviza el contorno, recorta al producto y lo centra en un lienzo cuadrado.
-    nonisolated static func cutoutAndCenter(_ image: CGImage, padding: Double = 0.06) -> CGImage? {
+    /// lightThreshold: cuánto puede diferir un píxel del fondo claro para quitarlo (bajo = solo casi blanco exacto); holeThreshold > 0 también quita los huecos grandes del color del fondo
+    nonisolated static func cutoutAndCenter(_ image: CGImage, padding: Double = 0.06, lightThreshold: Int = 70, holeThreshold: Int = 0) -> CGImage? {
         let w = image.width, h = image.height
         guard w >= 8, h >= 8 else { return nil }
         let space = CGColorSpaceCreateDeviceRGB()
@@ -155,7 +165,7 @@ enum ProductCutout {
                     sceneMode = true
                 } else {
                     let bgR = Int(mr), bgG = Int(mg), bgB = Int(mb)
-                    let threshold = (bgR > 200 && bgG > 200 && bgB > 200) ? 70 : 48
+                    let threshold = (bgR > 200 && bgG > 200 && bgB > 200) ? lightThreshold : 48
                     func isBg(_ i: Int) -> Bool {
                         if alpha(i) < 32 { return true }
                         let (r, g, b) = rgb(i)
@@ -180,6 +190,37 @@ enum ProductCutout {
                         if x + 1 < w { push(x + 1, y) }
                         if y > 0 { push(x, y - 1) }
                         if y + 1 < h { push(x, y + 1) }
+                    }
+
+                    // Huecos encerrados (el asa de un galón, entre las patas…): zonas grandes del mismo
+                    // blanco que el fondo, con umbral aún más estricto. Las pequeñas (letras, brillos) se quedan.
+                    if holeThreshold > 0 {
+                        let minHole = max(40, w * h / 500)
+                        var seen = [Bool](repeating: false, count: w * h)
+                        var comp = [Int](repeating: 0, count: w * h)
+                        func isHole(_ i: Int) -> Bool {
+                            let (r, g, b) = rgb(i)
+                            return abs(r - bgR) + abs(g - bgG) + abs(b - bgB) <= holeThreshold
+                        }
+                        for start in 0..<(w * h) where !visited[start] && !seen[start] && isHole(start) {
+                            var n2 = 0, h2 = 0
+                            seen[start] = true; comp[n2] = start; n2 += 1
+                            while h2 < n2 {
+                                let i = comp[h2]; h2 += 1
+                                let x = i % w, y = i / w
+                                for nb in [x > 0 ? i - 1 : -1, x + 1 < w ? i + 1 : -1, y > 0 ? i - w : -1, y + 1 < h ? i + w : -1]
+                                where nb >= 0 && !visited[nb] && !seen[nb] && isHole(nb) {
+                                    seen[nb] = true; comp[n2] = nb; n2 += 1
+                                }
+                            }
+                            if n2 >= minHole {
+                                for k in 0..<n2 {
+                                    let i = comp[k]
+                                    visited[i] = true
+                                    px[i * 4] = 0; px[i * 4 + 1] = 0; px[i * 4 + 2] = 0; px[i * 4 + 3] = 0
+                                }
+                            }
+                        }
                     }
 
                     // Contorno suave (alfa premultiplicado: se escala también el color)

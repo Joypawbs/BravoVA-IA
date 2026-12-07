@@ -119,15 +119,18 @@ struct ProductThumb: View {
     @State private var image: UIImage?
     @State private var failed = false
 
-    init(product: Product) {
-        self.product = product
-        // Si ya está en caché se muestra de una vez, sin parpadeo al hacer scroll
-        _image = State(initialValue: Catalog.shared.photoURL(for: product).flatMap { ProductPhotos.shared.cached($0) })
-    }
-
     /// Las fotos de estudio vienen dentro de la app: se ven siempre, también sin conexión y con
     /// ahorro de datos (que solo evita bajar las que no están incluidas)
-    private var url: URL? { Catalog.shared.photoURL(for: product) }
+    private let url: URL?
+
+    /// `url`: otra foto del producto (carrusel de la ficha); si no, la principal
+    init(product: Product, url: URL? = nil) {
+        self.product = product
+        self.url = url ?? Catalog.shared.photoURL(for: product)
+        // Si ya está en caché se muestra de una vez, sin parpadeo al hacer scroll
+        _image = State(initialValue: self.url.flatMap { ProductPhotos.shared.cached($0) })
+    }
+
 
     var body: some View {
         let tint = Color(hexString: product.colorHex) ?? .gray

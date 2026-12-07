@@ -40,7 +40,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ListAlt
 import androidx.compose.material.icons.automirrored.outlined.Chat
-import androidx.compose.material.icons.outlined.CleaningServices
+import androidx.compose.material.icons.outlined.Fastfood
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Image
@@ -159,7 +159,7 @@ private val starters: Map<StoreMode, List<Starter>> = mapOf(
         Starter(Icons.Outlined.Restaurant, "¿Cómo hago un sancocho?"),
         Starter(Icons.Outlined.ShoppingCart, "Desayuno para 4 personas con 1,500 pesos"),
         Starter(Icons.Outlined.LocalFlorist, "Algo para la gripe"),
-        Starter(Icons.Outlined.CleaningServices, "Productos para limpiar el baño"),
+        Starter(Icons.Outlined.Fastfood, "Picaderas para ver el juego"),
         Starter(Icons.Outlined.Schedule, "¿Qué horario tienen?"),
     ),
     StoreMode.ARCA to listOf(

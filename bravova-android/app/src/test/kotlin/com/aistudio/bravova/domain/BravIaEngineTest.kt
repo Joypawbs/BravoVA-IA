@@ -27,6 +27,28 @@ class BravIaEngineTest {
         assertTrue("**Arroz**" in clean)
     }
 
+    @Test fun candidatesMatchOnlyAtWordStart() {
+        fun p(sku: String, name: String) = Product(sku, name, 100, "Frutas y vegetales", "Lb", false, "", "", "")
+        // Sin la regla, "Rabano" (primero en el catálogo) empataría con "Bano Limpiador" y saldría primero
+        val picked = BravIaEngine(emptyList()).selectCandidates("baño", listOf(p("BRV-1", "Rabano Rojo Lb"), p("BRV-2", "Bano Limpiador")), null)
+        assertEquals("BRV-2", picked.first().sku)
+    }
+
+    @Test fun fluFindsGingerTeaAndPlatesDoNot() {
+        fun p(sku: String, name: String, cat: String) = Product(sku, name, 100, cat, "Un", true, "", "", "")
+        val catalog = listOf(p("BRV-1", "Bravo Plato Papel #6 25/1", "Desechables"), p("BRV-2", "Bravo Te Jengibre Limon 24 Gr 20/1", "Vida sana"))
+        val picked = BravIaEngine(emptyList()).selectCandidates("algo pa' la gripe", catalog, null)
+        assertEquals("BRV-2", picked.first().sku)
+        assertTrue("jengibre" in BravIaText.searchWords("tengo gripe"))
+    }
+
+    @Test fun sanitizeRemovesOfficialLongSkus() {
+        val clean = BravIaEngine.sanitize("Lleva **Guacamole** (BRV-14701) y **Pan** [ARC-1008]")
+        assertFalse("BRV-14701" in clean)
+        assertFalse("ARC-1008" in clean)
+        assertTrue("**Guacamole**" in clean)
+    }
+
     @Test fun parsesJsonInsideFences() {
         val raw = "```json\n{\"respuesta\":\"Hola\",\"productos\":[{\"sku\":\" brv-001 \",\"cantidad\":\"2\"}],\"receta_id\":\"\",\"pregunta\":\"null\"}\n```"
         val r = BravIaEngine.parseReply(raw)!!

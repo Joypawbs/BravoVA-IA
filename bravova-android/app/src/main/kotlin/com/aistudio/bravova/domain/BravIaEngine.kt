@@ -105,9 +105,16 @@ class BravIaRequest(
     val people: Int? = BravIaEngine.peopleFromQuery(query)
     val prefix: String get() = store.skuPrefix
 
-    /** Gemini ve el catálogo COMPLETO de la tienda (no una preselección por palabras) */
-    val instruction: String get() = engine.systemInstruction(store.title, products, withRecipes = store == StoreMode.BRAVO)
-    val prompt: String get() = BravIaEngine.turnPrompt(query, recipe, budget, image != null)
+    /** Hasta [BravIaEngine.FULL_CATALOG_LIMIT] productos Gemini ve el catálogo COMPLETO en la instrucción.
+     *  Con más (el oficial tiene miles), cada mensaje lleva solo los más relevantes para la pregunta. */
+    private val large: Boolean get() = products.size > BravIaEngine.FULL_CATALOG_LIMIT
+    val instruction: String get() =
+        engine.systemInstruction(store.title, if (large) emptyList() else products, withRecipes = store == StoreMode.BRAVO)
+    val prompt: String get() {
+        val turn = BravIaEngine.turnPrompt(query, recipe, budget, image != null)
+        if (!large) return turn
+        return BravIaEngine.relevantCatalog(engine.selectCandidates(query, products, recipe, limit = BravIaEngine.RELEVANT_LIMIT)) + turn
+    }
 
     fun ground(reply: RawAiReply): GroundedReply = engine.ground(reply, lookup, prefix, recipe, budget, people)
     fun localReply(): GroundedReply = engine.localReply(query, products, lookup, prefix, budget, image != null)
@@ -145,6 +152,16 @@ class BravIaEngine(private val recipes: List<Recipe>) {
         val RESPONSE_SCHEMA = """{"type":"object","properties":{"respuesta":{"type":"string"},"productos":{"type":"array","maxItems":12,"items":{"type":"object","properties":{"sku":{"type":"string"},"cantidad":{"type":"integer","minimum":1,"maximum":$MAX_QTY}},"required":["sku","cantidad"]}},"receta_id":{"type":"string"},"pregunta":{"type":"string"}},"required":["respuesta","productos","receta_id","pregunta"]}"""
 
         private val instructionCache = HashMap<String, String>()
+
+        /** Hasta aquí el catálogo va completo en la instrucción; con más, por mensaje (límite de tokens por minuto) */
+        const val FULL_CATALOG_LIMIT = 1200
+        const val RELEVANT_LIMIT = 250
+
+        fun relevantCatalog(products: List<Product>): String = buildString {
+            append("CATÁLOGO RELEVANTE (SKU | nombre | categoría | presentación | precio):\n")
+            products.forEach { append("${it.sku} | ${it.name} | ${it.category} | ${it.unit} | RD$${it.price}\n") }
+            append("\n")
+        }
         private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
         private fun rx(pattern: String) = Regex(pattern, setOf(RegexOption.IGNORE_CASE, RegexOption.MULTILINE))
@@ -240,7 +257,7 @@ class BravIaEngine(private val recipes: List<Recipe>) {
 
         // 4. Limpiar el texto
 
-        private val skuRx = rx("""\s*[\[(]?\s*(?:SKU\s*:?\s*)?\b(?:BRV|ARC)-\d{3}\b\s*[\])]?""")
+        private val skuRx = rx("""\s*[\[(]?\s*(?:SKU\s*:?\s*)?\b(?:BRV|ARC)-\d+\b\s*[\])]?""")
         private val moneyRx = rx("""\s*[—–\-:]?\s*\(?\s*(?:RD\s?\$|\$|DOP\s?)\s*\d[\d.,]*(?:\s*(?:pesos|c/u|cada uno))?\s*\)?""")
         private val pesosRx = rx("""\s*\(?\b\d[\d.,]*\s*pesos\b\)?""")
         private val kcalRx = rx("""\s*[—–\-:]?\s*\(?\s*~?\d[\d.,]*\s*(?:kcal|calor[ií]as|cal\b)\s*\)?""")
@@ -323,7 +340,7 @@ class BravIaEngine(private val recipes: List<Recipe>) {
             listOf("danad", "vencid", "reembolso", "devolucion", "reclamo", "queja", "defectuos") to StoreFacts.SUPPORT,
         )
 
-        private val skuMention = rx("""\b(?:BRV|ARC)-\d{3}\b""")
+        private val skuMention = rx("""\b(?:BRV|ARC)-\d+\b""")
 
         /** Respuesta de un modelo que no devolvió JSON: se usa el texto y los SKUs que mencione */
         fun fromPlainText(raw: String): RawAiReply {
@@ -346,22 +363,27 @@ class BravIaEngine(private val recipes: List<Recipe>) {
             buildString {
                 append(RULES)
                 if (withRecipes) append("\n\nRECETARIO (ids válidos): ").append(recipes.joinToString(", ") { "${it.id}=${it.name}" })
-                append("\n\nCATÁLOGO DE ${storeTitle.uppercase()} (SKU | nombre | categoría | presentación | precio):\n")
-                append(products.sortedBy { it.sku }.joinToString("\n") { "${it.sku} | ${it.name} | ${it.category} | ${it.unit} | RD$${it.price}" })
+                if (products.isEmpty()) {
+                    append("\n\nCATÁLOGO: tiene miles de productos; cada mensaje trae los que vienen al caso en CATÁLOGO RELEVANTE. Recomienda solo SKUs de esa lista.")
+                } else {
+                    append("\n\nCATÁLOGO DE ${storeTitle.uppercase()} (SKU | nombre | categoría | presentación | precio):\n")
+                    append(products.sortedBy { it.sku }.joinToString("\n") { "${it.sku} | ${it.name} | ${it.category} | ${it.unit} | RD$${it.price}" })
+                }
             }
         }
 
     // 1. Qué productos coinciden (respuesta local)
 
     fun selectCandidates(query: String, storeProducts: List<Product>, recipe: Recipe?, extraSkus: List<String> = emptyList(), limit: Int = 60): List<Product> {
-        val keywords = BravIaText.keywords(BravIaText.normalize(query))
+        val keywords = BravIaText.searchWords(BravIaText.normalize(query))
         val recipeSkus = recipe?.ingredients?.flatMap { it.skus }.orEmpty().toSet()
         val extra = extraSkus.toSet()
         val scored = storeProducts.map { p ->
-            val name = BravIaText.normalize(p.name)
-            val hay = BravIaText.normalize(p.name + " " + p.category)
+            // Con espacio delante, cada palabra clave solo coincide al inicio de una palabra ("bano" no está en "rabano")
+            val name = " " + BravIaText.normalize(p.name)
+            val hay = " " + BravIaText.normalize(p.name + " " + p.category)
             var score = keywords.sumOf { k ->
-                val s = BravIaText.stem(k)
+                val s = " " + BravIaText.stem(k)
                 if (s in hay) (if (s in name) 10 else 4) else 0
             }
             if (p.sku in recipeSkus) score += 100
@@ -439,10 +461,10 @@ class BravIaEngine(private val recipes: List<Recipe>) {
         val fact = if (hasImage) OFFLINE_IMAGE else factTopics.firstOrNull { (words, _) -> words.any { it in n } }?.second
         if (fact != null) return GroundedReply(fact, emptyList(), null, null, 0, null)
 
-        val keywords = BravIaText.keywords(n)
+        val keywords = BravIaText.searchWords(n)
         val matches = if (keywords.isEmpty()) emptyList() else selectCandidates(query, storeProducts, null, limit = 6).filter { p ->
-            val h = BravIaText.normalize(p.name + " " + p.category)
-            keywords.any { BravIaText.stem(it) in h }
+            val h = " " + BravIaText.normalize(p.name + " " + p.category)
+            keywords.any { " " + BravIaText.stem(it) in h }
         }
         val similar = if (storePrefix == "BRV") similarRecipes(query) else emptyList()
         val q = query.trim().take(60)

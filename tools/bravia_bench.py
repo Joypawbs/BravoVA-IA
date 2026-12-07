@@ -65,7 +65,7 @@ def normalize(s):
 STOPWORDS = {"que", "como", "para", "con", "una", "uno", "unos", "unas", "los", "las", "del", "por",
              "hago", "hacer", "quiero", "dame", "tienes", "tienen", "necesito", "puedo", "receta",
              "recetas", "algo", "mas", "muy", "este", "esta", "esto", "mis", "tus", "sus", "hay",
-             "precio", "cuanto", "cuesta", "favor", "hola", "buenas", "brav", "bravo", "comprar"}
+             "precio", "cuanto", "cuesta", "favor", "hola", "buenas", "brav", "bravo", "comprar", "ver"}
 
 
 def keywords(n):
@@ -77,20 +77,37 @@ def keywords(n):
     return out
 
 
+# Igual que la app (BravIaText.searchWords): temas que no salen en el nombre del producto
+FLU = ["jengibre", "miel", "limon", "manzanilla", "sopa", "naranja", "vitamina"]
+SNACKS = ["chip", "nacho", "mani", "cheetos", "doritos", "platanito", "refresco"]
+TOPICS = [("grip", FLU), ("resfri", FLU), ("catarr", FLU),
+          ("picader", SNACKS), ("botan", SNACKS), ("partido", SNACKS), ("juego", SNACKS),
+          ("desayun", ["huevo", "pan", "leche", "cafe", "cereal", "avena", "mantequilla", "jugo"]),
+          ("panal", ["huggies", "pampers", "toallita"]),
+          ("pulga", ["shampoo"]), ("garrapat", ["shampoo"])]
+
+
+def search_words(n):
+    words = keywords(n)
+    extra = [x for w in words for key, xs in TOPICS if w.startswith(key) for x in xs]
+    return list(dict.fromkeys(words + extra))
+
+
 def stem(w):
     return w[:-1] if len(w) > 4 else w
 
 
 def select_candidates(query, store_products, recipe, limit=60):
-    kws = keywords(normalize(query))
+    kws = search_words(normalize(query))
     recipe_skus = {s for ing in (recipe or {}).get("ingredients", []) for s in ing["skus"]}
     scored = []
     for p in store_products:
-        name = normalize(p["name"])
-        hay = normalize(p["name"] + " " + p["category"])
+        # Igual que la app: solo coincide al inicio de una palabra ("bano" no está en "rabano")
+        name = " " + normalize(p["name"])
+        hay = " " + normalize(p["name"] + " " + p["category"])
         score = 0
         for k in kws:
-            s = stem(k)
+            s = " " + stem(k)
             if s in hay:
                 score += 10 if s in name else 4
         if p["sku"] in recipe_skus:
@@ -327,7 +344,7 @@ CASOS = [
     {"id": "fiesta", "store": "BRV", "turns": ["qué refresco llevo para una fiesta de 20 personas"], "expect": "refresco|cola|soda|agua|jugo|malta|hielo"},
     {"id": "semana1500", "store": "BRV", "turns": ["tengo 1,500 pesos, qué compro para la semana para 2 personas"], "expect": "arroz|habichuela|aceite|pollo|huevo|pasta|espagueti|salami|platano|leche|azucar"},
     {"id": "gripe", "store": "BRV", "turns": ["algo pa' la gripe"], "expect": "te|jengibre|miel|limon|naranja|sopa|caldo|jugo|vitamina"},
-    {"id": "bano", "store": "BRV", "turns": ["productos para limpiar el baño"], "expect": "cloro|desinfect|limpiador|esponja|guante|detergente|papel"},
+    {"id": "picaderas", "store": "BRV", "turns": ["picaderas para ver el juego"], "expect": "chip|snack|nacho|mani|papita|platanito|galleta|queso|refresco|salami"},
     {"id": "arroz_precio", "store": "BRV", "turns": ["¿cuánto cuesta el arroz?"], "expect": "arroz"},
     {"id": "panales", "store": "BRV", "turns": ["pañales para bebé de 6 meses"], "expect": "panal"},
     {"id": "espaguetis_seguimiento", "store": "BRV", "turns": ["quiero hacer espaguetis con pollo para 4", "¿y si somos 8?"], "expect": "espagueti|pasta|pollo|salsa|tomate|queso"},

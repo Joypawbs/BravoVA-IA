@@ -6,6 +6,8 @@ struct ProductDetailView: View {
     @Environment(AppState.self) private var app
     @Environment(\.dismiss) private var dismiss
     @State private var zoom = false
+    @State private var page = 0
+    private var photos: [URL] { Catalog.shared.photoURLs(for: product) }
 
     private var info: ProductDescription? { Catalog.shared.description(for: product.sku) }
 
@@ -13,8 +15,8 @@ struct ProductDetailView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    Button { zoom = true } label: {
-                        ProductThumb(product: product)
+                    Group {
+                        PhotoCarousel(product: product, photos: photos, page: $page)
                             .frame(maxWidth: .infinity)
                             .frame(height: 240)
                             // Escenario suave con el color del producto detrás de la foto de estudio
@@ -31,7 +33,10 @@ struct ProductDetailView: View {
                                     .padding(10)
                             }
                     }
-                    .buttonStyle(.plain)
+                    // Toque: ampliar la foto que se ve (deslizar cambia de foto)
+                    .contentShape(.rect)
+                    .onTapGesture { zoom = true }
+                    .accessibilityAddTraits(.isButton)
                     .accessibilityLabel("Ampliar foto")
 
                     VStack(alignment: .leading, spacing: 6) {
@@ -122,7 +127,7 @@ struct ProductDetailView: View {
                         .accessibilityLabel("Compartir")
                 }
             }
-            .fullScreenCover(isPresented: $zoom) { PhotoZoomView(product: product) }
+            .fullScreenCover(isPresented: $zoom) { PhotoZoomView(product: product, url: photos.indices.contains(page) ? photos[page] : nil) }
         }
         .presentationDragIndicator(.visible)
     }

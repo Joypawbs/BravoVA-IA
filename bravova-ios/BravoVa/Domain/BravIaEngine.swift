@@ -38,13 +38,33 @@ enum BravIaText {
         "que", "como", "para", "con", "una", "uno", "unos", "unas", "los", "las", "del", "por",
         "hago", "hacer", "quiero", "dame", "tienes", "tienen", "necesito", "puedo", "receta",
         "recetas", "algo", "mas", "muy", "este", "esta", "esto", "mis", "tus", "sus", "hay",
-        "precio", "cuanto", "cuesta", "favor", "hola", "buenas", "brav", "bravo", "comprar"
+        "precio", "cuanto", "cuesta", "favor", "hola", "buenas", "brav", "bravo", "comprar", "ver"
     ]
 
     static func keywords(_ normalized: String) -> [String] {
         var seen = Set<String>()
         return normalized.split(separator: " ").map(String.init)
             .filter { $0.count >= 3 && !stopwords.contains($0) && seen.insert($0).inserted }
+    }
+
+    /// Temas que no salen en el nombre del producto: "gripe" no aparece en un té de jengibre.
+    /// Clave = inicio de la palabra del cliente; valor = palabras que sí están en el catálogo oficial. Igual que en Android.
+    private static let flu = ["jengibre", "miel", "limon", "manzanilla", "sopa", "naranja", "vitamina"]
+    private static let snacks = ["chip", "nacho", "mani", "cheetos", "doritos", "platanito", "refresco"]
+    private static let topics: [(key: String, words: [String])] = [
+        ("grip", flu), ("resfri", flu), ("catarr", flu),
+        ("picader", snacks), ("botan", snacks), ("partido", snacks), ("juego", snacks),
+        ("desayun", ["huevo", "pan", "leche", "cafe", "cereal", "avena", "mantequilla", "jugo"]),
+        ("panal", ["huggies", "pampers", "toallita"]),
+        ("pulga", ["shampoo"]), ("garrapat", ["shampoo"]),
+    ]
+
+    /// Palabras clave más las del tema al que pertenecen, sin repetir
+    static func searchWords(_ normalized: String) -> [String] {
+        let words = keywords(normalized)
+        let extra = words.flatMap { w in topics.filter { w.hasPrefix($0.key) }.flatMap(\.words) }
+        var seen = Set<String>()
+        return (words + extra).filter { seen.insert($0).inserted }
     }
 
     /// "platanos" ≈ "platano"
@@ -105,13 +125,20 @@ struct BravIaRequest {
 
     var prefix: String { store.skuPrefix }
 
-    /// Gemini ve el catálogo COMPLETO de la tienda (no una preselección por palabras)
+    /// Hasta `fullCatalogLimit` productos Gemini ve el catálogo COMPLETO en la instrucción. Con más
+    /// (el oficial tiene miles), cada mensaje lleva solo los más relevantes para la pregunta.
+    private var large: Bool { products.count > BravIaEngine.fullCatalogLimit }
+
     var instruction: String {
-        BravIaEngine.systemInstruction(storeTitle: store.title, products: products, withRecipes: store == .bravo)
+        BravIaEngine.systemInstruction(storeTitle: store.title, products: large ? [] : products, withRecipes: store == .bravo)
     }
 
     var prompt: String {
-        BravIaEngine.turnPrompt(query: query, recipe: recipe, budget: budget, hasImage: image != nil)
+        let turn = BravIaEngine.turnPrompt(query: query, recipe: recipe, budget: budget, hasImage: image != nil)
+        guard large else { return turn }
+        let relevant = BravIaEngine.selectCandidates(query: query, storeProducts: products, recipe: recipe,
+                                                     limit: BravIaEngine.relevantLimit)
+        return BravIaEngine.relevantCatalog(relevant) + turn
     }
 
     func ground(_ reply: RawAiReply) -> GroundedReply {
@@ -161,6 +188,16 @@ enum BravIaEngine {
 
     private static var instructionCache: [String: String] = [:]
 
+    /// Hasta aquí el catálogo va completo en la instrucción; con más, por mensaje (límite de tokens por minuto)
+    static let fullCatalogLimit = 1200
+    static let relevantLimit = 250
+
+    static func relevantCatalog(_ products: [Product]) -> String {
+        "CATÁLOGO RELEVANTE (SKU | nombre | categoría | presentación | precio):\n"
+            + products.map { "\($0.sku) | \($0.name) | \($0.category) | \($0.unit) | RD$\($0.price)\n" }.joined()
+            + "\n"
+    }
+
     /// Instrucción de sistema con el CATÁLOGO COMPLETO de la tienda. Es idéntica en cada consulta
     /// (prefijo estable): Gemini la reutiliza de su caché y responde igual de rápido (banco de pruebas: ~1 s).
     static func systemInstruction(storeTitle: String, products: [Product], withRecipes: Bool) -> String {
@@ -169,10 +206,14 @@ enum BravIaEngine {
         if withRecipes {
             s += "\n\nRECETARIO (ids válidos): " + recipes.map { "\($0.id)=\($0.name)" }.joined(separator: ", ")
         }
-        s += "\n\nCATÁLOGO DE \(storeTitle.uppercased()) (SKU | nombre | categoría | presentación | precio):\n"
-        s += products.sorted { $0.sku < $1.sku }
-            .map { "\($0.sku) | \($0.name) | \($0.category) | \($0.unit) | RD$\($0.price)" }
-            .joined(separator: "\n")
+        if products.isEmpty {
+            s += "\n\nCATÁLOGO: tiene miles de productos; cada mensaje trae los que vienen al caso en CATÁLOGO RELEVANTE. Recomienda solo SKUs de esa lista."
+        } else {
+            s += "\n\nCATÁLOGO DE \(storeTitle.uppercased()) (SKU | nombre | categoría | presentación | precio):\n"
+            s += products.sorted { $0.sku < $1.sku }
+                .map { "\($0.sku) | \($0.name) | \($0.category) | \($0.unit) | RD$\($0.price)" }
+                .joined(separator: "\n")
+        }
         instructionCache[storeTitle] = s
         return s
     }
@@ -209,15 +250,16 @@ enum BravIaEngine {
 
     static func selectCandidates(query: String, storeProducts: [Product], recipe: Recipe?,
                                  extraSkus: [String] = [], limit: Int = 60) -> [Product] {
-        let keywords = BravIaText.keywords(BravIaText.normalize(query))
+        let keywords = BravIaText.searchWords(BravIaText.normalize(query))
         let recipeSkus = Set(recipe?.ingredients.flatMap(\.skus) ?? [])
         let extra = Set(extraSkus)
         let scored: [(Product, Int)] = storeProducts.map { p in
-            let name = BravIaText.normalize(p.name)
-            let hay = BravIaText.normalize(p.name + " " + p.category)
+            // Con espacio delante, cada palabra clave solo coincide al inicio de una palabra ("bano" no está en "rabano")
+            let name = " " + BravIaText.normalize(p.name)
+            let hay = " " + BravIaText.normalize(p.name + " " + p.category)
             var score = 0
             for k in keywords {
-                let s = BravIaText.stem(k)
+                let s = " " + BravIaText.stem(k)
                 if hay.contains(s) { score += name.contains(s) ? 10 : 4 }
             }
             if recipeSkus.contains(p.sku) { score += 100 }
@@ -320,7 +362,7 @@ enum BravIaEngine {
 
     // MARK: 4. Limpiar el texto
 
-    private static let skuRx = rx(#"\s*[\[(]?\s*(?:SKU\s*:?\s*)?\b(?:BRV|ARC)-\d{3}\b\s*[\])]?"#)
+    private static let skuRx = rx(#"\s*[\[(]?\s*(?:SKU\s*:?\s*)?\b(?:BRV|ARC)-\d+\b\s*[\])]?"#)
     private static let moneyRx = rx(#"\s*[—–\-:]?\s*\(?\s*(?:RD\s?\$|\$|DOP\s?)\s*\d[\d.,]*(?:\s*(?:pesos|c/u|cada uno))?\s*\)?"#)
     private static let pesosRx = rx(#"\s*\(?\b\d[\d.,]*\s*pesos\b\)?"#)
     private static let kcalRx = rx(#"\s*[—–\-:]?\s*\(?\s*~?\d[\d.,]*\s*(?:kcal|calor[ií]as|cal\b)\s*\)?"#)
@@ -496,11 +538,11 @@ enum BravIaEngine {
         let fact: String? = hasImage ? offlineImageNotice : factTopics.first { $0.words.contains { n.contains($0) } }?.fact
         if let fact { return GroundedReply(text: fact, items: [], recipe: nil, suggestion: nil, total: 0, budgetExceededBy: nil) }
 
-        let keywords = BravIaText.keywords(n)
+        let keywords = BravIaText.searchWords(n)
         let matches = keywords.isEmpty ? [] : selectCandidates(query: query, storeProducts: storeProducts, recipe: nil, limit: 6)
             .filter { p in
-                let h = BravIaText.normalize(p.name + " " + p.category)
-                return keywords.contains { h.contains(BravIaText.stem($0)) }
+                let h = " " + BravIaText.normalize(p.name + " " + p.category)
+                return keywords.contains { h.contains(" " + BravIaText.stem($0)) }
             }
         let similar = storePrefix == "BRV" ? similarRecipes(query) : []
         let q = String(query.trimmingCharacters(in: .whitespaces).prefix(60))
@@ -522,7 +564,7 @@ enum BravIaEngine {
 
     /// Respuesta de un modelo que no devolvió JSON: se usa el texto y los SKUs que mencione.
     static func fromPlainText(_ raw: String) -> RawAiReply {
-        let skus = rx(#"\b(?:BRV|ARC)-\d{3}\b"#).allMatches(raw).map { GroundedItem(sku: $0.uppercased(), qty: 1) }
+        let skus = rx(#"\b(?:BRV|ARC)-\d+\b"#).allMatches(raw).map { GroundedItem(sku: $0.uppercased(), qty: 1) }
         let text = raw.components(separatedBy: "\n")
             .filter { !$0.trimmingCharacters(in: .whitespaces).uppercased().hasPrefix("SKUS") }
             .joined(separator: "\n")
