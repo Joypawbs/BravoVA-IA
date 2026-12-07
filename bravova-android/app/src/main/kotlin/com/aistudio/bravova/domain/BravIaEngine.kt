@@ -257,7 +257,7 @@ class BravIaEngine(private val recipes: List<Recipe>) {
 
         // 4. Limpiar el texto
 
-        private val skuRx = rx("""\s*[\[(]?\s*(?:SKU\s*:?\s*)?\b(?:BRV|ARC)-\d{3}\b\s*[\])]?""")
+        private val skuRx = rx("""\s*[\[(]?\s*(?:SKU\s*:?\s*)?\b(?:BRV|ARC)-\d+\b\s*[\])]?""")
         private val moneyRx = rx("""\s*[—–\-:]?\s*\(?\s*(?:RD\s?\$|\$|DOP\s?)\s*\d[\d.,]*(?:\s*(?:pesos|c/u|cada uno))?\s*\)?""")
         private val pesosRx = rx("""\s*\(?\b\d[\d.,]*\s*pesos\b\)?""")
         private val kcalRx = rx("""\s*[—–\-:]?\s*\(?\s*~?\d[\d.,]*\s*(?:kcal|calor[ií]as|cal\b)\s*\)?""")
@@ -340,7 +340,7 @@ class BravIaEngine(private val recipes: List<Recipe>) {
             listOf("danad", "vencid", "reembolso", "devolucion", "reclamo", "queja", "defectuos") to StoreFacts.SUPPORT,
         )
 
-        private val skuMention = rx("""\b(?:BRV|ARC)-\d{3}\b""")
+        private val skuMention = rx("""\b(?:BRV|ARC)-\d+\b""")
 
         /** Respuesta de un modelo que no devolvió JSON: se usa el texto y los SKUs que mencione */
         fun fromPlainText(raw: String): RawAiReply {

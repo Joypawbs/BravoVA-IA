@@ -341,7 +341,7 @@ enum BravIaEngine {
 
     // MARK: 4. Limpiar el texto
 
-    private static let skuRx = rx(#"\s*[\[(]?\s*(?:SKU\s*:?\s*)?\b(?:BRV|ARC)-\d{3}\b\s*[\])]?"#)
+    private static let skuRx = rx(#"\s*[\[(]?\s*(?:SKU\s*:?\s*)?\b(?:BRV|ARC)-\d+\b\s*[\])]?"#)
     private static let moneyRx = rx(#"\s*[—–\-:]?\s*\(?\s*(?:RD\s?\$|\$|DOP\s?)\s*\d[\d.,]*(?:\s*(?:pesos|c/u|cada uno))?\s*\)?"#)
     private static let pesosRx = rx(#"\s*\(?\b\d[\d.,]*\s*pesos\b\)?"#)
     private static let kcalRx = rx(#"\s*[—–\-:]?\s*\(?\s*~?\d[\d.,]*\s*(?:kcal|calor[ií]as|cal\b)\s*\)?"#)
@@ -543,7 +543,7 @@ enum BravIaEngine {
 
     /// Respuesta de un modelo que no devolvió JSON: se usa el texto y los SKUs que mencione.
     static func fromPlainText(_ raw: String) -> RawAiReply {
-        let skus = rx(#"\b(?:BRV|ARC)-\d{3}\b"#).allMatches(raw).map { GroundedItem(sku: $0.uppercased(), qty: 1) }
+        let skus = rx(#"\b(?:BRV|ARC)-\d+\b"#).allMatches(raw).map { GroundedItem(sku: $0.uppercased(), qty: 1) }
         let text = raw.components(separatedBy: "\n")
             .filter { !$0.trimmingCharacters(in: .whitespaces).uppercased().hasPrefix("SKUS") }
             .joined(separator: "\n")

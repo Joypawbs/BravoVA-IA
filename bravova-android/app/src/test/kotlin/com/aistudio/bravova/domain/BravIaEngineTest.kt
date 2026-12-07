@@ -27,6 +27,13 @@ class BravIaEngineTest {
         assertTrue("**Arroz**" in clean)
     }
 
+    @Test fun sanitizeRemovesOfficialLongSkus() {
+        val clean = BravIaEngine.sanitize("Lleva **Guacamole** (BRV-14701) y **Pan** [ARC-1008]")
+        assertFalse("BRV-14701" in clean)
+        assertFalse("ARC-1008" in clean)
+        assertTrue("**Guacamole**" in clean)
+    }
+
     @Test fun parsesJsonInsideFences() {
         val raw = "```json\n{\"respuesta\":\"Hola\",\"productos\":[{\"sku\":\" brv-001 \",\"cantidad\":\"2\"}],\"receta_id\":\"\",\"pregunta\":\"null\"}\n```"
         val r = BravIaEngine.parseReply(raw)!!
