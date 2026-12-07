@@ -1,7 +1,10 @@
 package com.aistudio.bravova.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -106,6 +109,8 @@ fun ProductDetailScreen(product: Product) {
     val palette = LocalPalette.current
     val dismiss = LocalDismiss.current
     var zoom by remember(product.sku) { mutableStateOf(false) }
+    val photos = remember(product.sku) { Catalog.shared.photoUrls(product).ifEmpty { listOf<String?>(null) } }
+    val pager = rememberPagerState(pageCount = { photos.size })
     val info = Catalog.shared.description(product.sku)
     val fav = app.favorites.contains(product.sku)
 
@@ -133,7 +138,9 @@ fun ProductDetailScreen(product: Product) {
                     .background(Brush.radialGradient(listOf(stage.copy(alpha = 0.16f), Color.Transparent), radius = 330f))
                     .pressable(label = "Ampliar foto") { zoom = true },
             ) {
-                ProductThumb(product, Modifier.fillMaxSize())
+                // Carrusel: la principal y las demás de la ficha oficial (atrás, etiqueta…), con puntitos
+                HorizontalPager(pager, Modifier.fillMaxSize()) { page -> ProductThumb(product, Modifier.fillMaxSize(), url = photos[page]) }
+                if (photos.size > 1) PagerDots(photos.size, pager.currentPage, Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp))
                 Box(
                     Modifier.align(Alignment.BottomEnd).padding(10.dp).size(32.dp).background(palette.fill, CircleShape),
                     contentAlignment = Alignment.Center,
@@ -186,7 +193,7 @@ fun ProductDetailScreen(product: Product) {
             }
         }
     }
-    if (zoom) PhotoZoom(product) { zoom = false }
+    if (zoom) PhotoZoom(product, photos[pager.currentPage]) { zoom = false }
 }
 
 @Composable
@@ -228,9 +235,21 @@ private fun PurchaseBar(product: Product) {
     }
 }
 
-/** Foto a pantalla completa: pellizcar para acercar y doble toque */
+/** Puntitos del carrusel: el de la foto actual, alargado y del color de la tienda */
 @Composable
-private fun PhotoZoom(product: Product, onDismiss: () -> Unit) {
+private fun PagerDots(count: Int, current: Int, modifier: Modifier = Modifier) {
+    val palette = LocalPalette.current
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        repeat(count) { i ->
+            val width by animateDpAsState(if (i == current) 18.dp else 6.dp, Motion.snappy(), label = "punto")
+            Box(Modifier.height(6.dp).width(width).background(if (i == current) accent else palette.fill, CircleShape))
+        }
+    }
+}
+
+/** Foto a pantalla completa (la que se veía en el carrusel): pellizcar para acercar y doble toque */
+@Composable
+private fun PhotoZoom(product: Product, url: String?, onDismiss: () -> Unit) {
     val palette = LocalPalette.current
     var scale by remember { mutableFloatStateOf(1f) }
     val shown by animateFloatAsState(scale, Motion.smooth(), label = "zoom")
@@ -238,7 +257,8 @@ private fun PhotoZoom(product: Product, onDismiss: () -> Unit) {
         Box(Modifier.fillMaxSize().background(palette.background)) {
             ProductThumb(
                 product,
-                Modifier.align(Alignment.Center).fillMaxWidth().aspectRatio(1f).padding(Space.l)
+                url = url,
+                modifier = Modifier.align(Alignment.Center).fillMaxWidth().aspectRatio(1f).padding(Space.l)
                     .graphicsLayer { scaleX = shown; scaleY = shown }
                     .pointerInput(Unit) { detectTransformGestures { _, _, zoom, _ -> scale = (scale * zoom).coerceIn(1f, 4f) } }
                     .pointerInput(Unit) { detectTapGestures(onDoubleTap = { scale = if (scale > 1f) 1f else 2.5f }) },

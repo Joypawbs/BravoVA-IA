@@ -113,16 +113,21 @@ internal val accent: Color @Composable get() = MaterialTheme.colorScheme.primary
 /**
  * Foto del producto sin fondo, recortada y centrada (ProductPhotos). Si no hay foto o falla, el
  * ícono del pasillo sobre un tono suave (sin inventar fotos). Mientras carga: mancha suave y quieta.
+ * Las fotos oficiales traen fondo blanco: van en una tarjeta clara redondeada (también en modo oscuro).
  */
 @Composable
-fun ProductThumb(product: Product, modifier: Modifier = Modifier) {
+fun ProductThumb(product: Product, modifier: Modifier = Modifier, url: String? = Catalog.shared.photoUrl(product)) {
     val app = LocalApp.current
     val context = LocalContext.current
-    val url = Catalog.shared.photoUrl(product)
     val tint = colorFromHex(product.colorHex) ?: Color.Gray
     var state by remember(url, app.dataSaver) { mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty) }
     val failed = url == null || state is AsyncImagePainter.State.Error
-    Box(modifier.semantics { }, contentAlignment = Alignment.Center) {
+    val card = url != null && !failed && ProductPhotos.isOfficial(url)
+    val shape = RoundedCornerShape(Radius.small)
+    Box(
+        modifier.semantics { }.then(if (card) Modifier.clip(shape).background(Color.White, shape).padding(4.dp) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
         when {
             failed -> {
                 Box(Modifier.fillMaxSize().clip(RoundedCornerShape(Radius.small)).background(tint.copy(alpha = 0.10f)))

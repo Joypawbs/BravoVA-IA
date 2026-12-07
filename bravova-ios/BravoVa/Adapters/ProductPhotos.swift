@@ -36,6 +36,9 @@ final class ProductPhotos {
                 data = remote
             }
             guard let source = ProductCutout.downsample(data, maxSide: 640) else { return nil }
+            // Las fotos oficiales ya vienen recortadas y van sobre una tarjeta clara: no se les quita
+            // el fondo (el recorte automático se come los empaques blancos)
+            if PhotoFiles.isOfficial(url) { return UIImage(cgImage: source) }
             return UIImage(cgImage: ProductCutout.cutoutAndCenter(source) ?? source)
         }
         inFlight[url] = task
@@ -66,6 +69,9 @@ enum PhotoFiles {
     private static func name(_ url: URL) -> String {
         isStudioPhoto(url) ? url.lastPathComponent : stableHash(url.absoluteString) + ".img"
     }
+
+    /// Foto de la app oficial (rama fotos-ia, carpeta oficial/): fondo blanco, ya recortada
+    static func isOfficial(_ url: URL) -> Bool { url.path.contains("/oficial/") }
 
     private static func isStudioPhoto(_ url: URL) -> Bool {
         url.lastPathComponent.range(of: #"^[A-Z]{3}-\d{3}\.png$"#, options: .regularExpression) != nil

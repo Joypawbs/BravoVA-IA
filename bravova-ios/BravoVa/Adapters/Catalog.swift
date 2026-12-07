@@ -39,6 +39,8 @@ final class Catalog {
         // Fotos corregidas (fotos.json: sku → url o null). Si falla, se queda el catálogo tal cual.
         let overrides: [String: String?] = Catalog.load("fotos") ?? [:]
         photoOverrides = overrides
+        // Fotos del carrusel de la ficha (fotos_extra.json: sku → [urls]), después de la principal
+        extraPhotos = Catalog.load("fotos_extra") ?? [:]
         let withPhoto = (baseBravo + baseArca).filter { Catalog.photoURL(for: $0, overrides: overrides) != nil }.count
         // Control del CI: el catálogo completo debe cargar (ver ios-swift.yml y release.yml)
         print("CATALOGO bravo=\(baseBravo.count) arca=\(baseArca.count) conFoto=\(withPhoto)")
@@ -65,6 +67,13 @@ final class Catalog {
 
     /// URL de la foto del producto, con la corrección aplicada si existe.
     func photoURL(for product: Product) -> URL? { Catalog.photoURL(for: product, overrides: photoOverrides) }
+
+    private let extraPhotos: [String: [String]]
+
+    /// Todas las fotos del producto para el carrusel de la ficha: la principal y las de atrás, etiqueta…
+    func photoURLs(for product: Product) -> [URL] {
+        [photoURL(for: product)].compactMap { $0 } + (extraPhotos[product.sku] ?? []).compactMap(URL.init(string:))
+    }
 
     private static func photoURL(for product: Product, overrides: [String: String?]) -> URL? {
         let raw: String?

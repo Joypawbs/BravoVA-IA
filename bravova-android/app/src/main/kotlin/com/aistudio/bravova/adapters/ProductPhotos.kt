@@ -42,6 +42,9 @@ object ProductPhotos {
         return if (studio.matches(name) && name in bundled) "file:///android_asset/fotos/$name" else null
     }
 
+    /** Foto de la app oficial (rama fotos-ia, carpeta oficial/): fondo blanco, ya recortada */
+    fun isOfficial(url: String): Boolean = "/oficial/" in url
+
     /** Pedido de la foto. Con ahorro de datos solo se usan las incluidas y las ya guardadas. */
     fun request(context: Context, url: String, dataSaver: Boolean): ImageRequest {
         val local = bundledAsset(url)
@@ -49,7 +52,8 @@ object ProductPhotos {
             .data(local ?: url)
             .memoryCacheKey("$url#recorte")
             .networkCachePolicy(if (dataSaver && local == null) CachePolicy.DISABLED else CachePolicy.ENABLED)
-            .transformations(CutoutTransformation)
+            // Las fotos oficiales ya vienen recortadas (van sobre una tarjeta clara): sin quitar el fondo
+            .apply { if (!isOfficial(url)) transformations(CutoutTransformation) }
             // El recorte lee píxeles: hace falta un mapa de bits en memoria normal
             .allowHardware(false)
             .build()

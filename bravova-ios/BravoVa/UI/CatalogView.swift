@@ -119,19 +119,25 @@ struct ProductThumb: View {
     @State private var image: UIImage?
     @State private var failed = false
 
-    init(product: Product) {
-        self.product = product
-        // Si ya está en caché se muestra de una vez, sin parpadeo al hacer scroll
-        _image = State(initialValue: Catalog.shared.photoURL(for: product).flatMap { ProductPhotos.shared.cached($0) })
-    }
-
     /// Las fotos de estudio vienen dentro de la app: se ven siempre, también sin conexión y con
     /// ahorro de datos (que solo evita bajar las que no están incluidas)
-    private var url: URL? { Catalog.shared.photoURL(for: product) }
+    private let url: URL?
+
+    /// `url`: otra foto del producto (carrusel de la ficha); si no, la principal
+    init(product: Product, url: URL? = nil) {
+        self.product = product
+        self.url = url ?? Catalog.shared.photoURL(for: product)
+        // Si ya está en caché se muestra de una vez, sin parpadeo al hacer scroll
+        _image = State(initialValue: self.url.flatMap { ProductPhotos.shared.cached($0) })
+    }
+
+    /// Las fotos oficiales traen fondo blanco: van en una tarjeta clara redondeada (también en modo oscuro)
+    private var card: Bool { image != nil && !failed && url.map(PhotoFiles.isOfficial) == true }
 
     var body: some View {
         let tint = Color(hexString: product.colorHex) ?? .gray
         ZStack {
+            if card { RoundedRectangle(cornerRadius: Radius.small, style: .continuous).fill(.white) }
             if url == nil || failed {
                 RoundedRectangle(cornerRadius: Radius.small, style: .continuous).fill(tint.opacity(0.10))
                 Image(systemName: SectionIcon.symbol(for: product.artType))
@@ -141,6 +147,7 @@ struct ProductThumb: View {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFit()
+                    .padding(card ? 4 : 0)
                     .transition(.opacity)
             } else {
                 // Mientras carga: mancha suave y quieta del color del producto

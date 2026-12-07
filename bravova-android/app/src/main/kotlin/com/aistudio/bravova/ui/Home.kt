@@ -485,13 +485,13 @@ private class SeasonalCombo(val id: String, val title: String, val subtitle: Str
 
     companion object {
         val all = listOf(
-            SeasonalCombo("sancocho", "Todo para el sancocho", "Carnes, víveres y sazón",
-                listOf("BRV-075", "BRV-324", "BRV-085", "BRV-381", "BRV-083", "BRV-087", "BRV-062", "BRV-175")),
+            SeasonalCombo("sancocho", "Todo para el sancocho", "Pollo, víveres y sazón",
+                listOf("BRV-6607", "BRV-2441", "BRV-2060", "BRV-8481", "BRV-32304", "BRV-5206", "BRV-25300")),
             SeasonalCombo("habichuelas_dulce", "Habichuelas con dulce", "Para Semana Santa",
-                listOf("BRV-055", "BRV-099", "BRV-361", "BRV-165", "BRV-060", "BRV-246", "BRV-013")),
-            SeasonalCombo("nochebuena", "La cena de Nochebuena", "Cerdo, telera y ensalada rusa",
-                listOf("BRV-319", "BRV-433", "BRV-192", "BRV-191", "BRV-119", "BRV-185", "BRV-184", "BRV-073")),
-            SeasonalCombo("desayuno", "Mangú completo", "Los tres golpes", listOf("BRV-083", "BRV-001", "BRV-093", "BRV-096", "BRV-089")),
+                listOf("BRV-32620", "BRV-28363", "BRV-31186", "BRV-4717", "BRV-29866", "BRV-2210", "BRV-4555")),
+            SeasonalCombo("nochebuena", "La cena de Nochebuena", "Telera, ensalada rusa, uvas y sidra",
+                listOf("BRV-32656", "BRV-4787", "BRV-2860", "BRV-27306", "BRV-5787", "BRV-14198", "BRV-2827")),
+            SeasonalCombo("desayuno", "Mangú completo", "Los tres golpes", listOf("BRV-8481", "BRV-1389", "BRV-2617", "BRV-30158", "BRV-7556")),
         )
     }
 }

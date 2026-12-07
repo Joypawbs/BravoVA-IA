@@ -105,9 +105,16 @@ class BravIaRequest(
     val people: Int? = BravIaEngine.peopleFromQuery(query)
     val prefix: String get() = store.skuPrefix
 
-    /** Gemini ve el catálogo COMPLETO de la tienda (no una preselección por palabras) */
-    val instruction: String get() = engine.systemInstruction(store.title, products, withRecipes = store == StoreMode.BRAVO)
-    val prompt: String get() = BravIaEngine.turnPrompt(query, recipe, budget, image != null)
+    /** Hasta [BravIaEngine.FULL_CATALOG_LIMIT] productos Gemini ve el catálogo COMPLETO en la instrucción.
+     *  Con más (el oficial tiene miles), cada mensaje lleva solo los más relevantes para la pregunta. */
+    private val large: Boolean get() = products.size > BravIaEngine.FULL_CATALOG_LIMIT
+    val instruction: String get() =
+        engine.systemInstruction(store.title, if (large) emptyList() else products, withRecipes = store == StoreMode.BRAVO)
+    val prompt: String get() {
+        val turn = BravIaEngine.turnPrompt(query, recipe, budget, image != null)
+        if (!large) return turn
+        return BravIaEngine.relevantCatalog(engine.selectCandidates(query, products, recipe, limit = BravIaEngine.RELEVANT_LIMIT)) + turn
+    }
 
     fun ground(reply: RawAiReply): GroundedReply = engine.ground(reply, lookup, prefix, recipe, budget, people)
     fun localReply(): GroundedReply = engine.localReply(query, products, lookup, prefix, budget, image != null)
@@ -145,6 +152,16 @@ class BravIaEngine(private val recipes: List<Recipe>) {
         val RESPONSE_SCHEMA = """{"type":"object","properties":{"respuesta":{"type":"string"},"productos":{"type":"array","maxItems":12,"items":{"type":"object","properties":{"sku":{"type":"string"},"cantidad":{"type":"integer","minimum":1,"maximum":$MAX_QTY}},"required":["sku","cantidad"]}},"receta_id":{"type":"string"},"pregunta":{"type":"string"}},"required":["respuesta","productos","receta_id","pregunta"]}"""
 
         private val instructionCache = HashMap<String, String>()
+
+        /** Hasta aquí el catálogo va completo en la instrucción; con más, por mensaje (límite de tokens por minuto) */
+        const val FULL_CATALOG_LIMIT = 1200
+        const val RELEVANT_LIMIT = 250
+
+        fun relevantCatalog(products: List<Product>): String = buildString {
+            append("CATÁLOGO RELEVANTE (SKU | nombre | categoría | presentación | precio):\n")
+            products.forEach { append("${it.sku} | ${it.name} | ${it.category} | ${it.unit} | RD$${it.price}\n") }
+            append("\n")
+        }
         private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
         private fun rx(pattern: String) = Regex(pattern, setOf(RegexOption.IGNORE_CASE, RegexOption.MULTILINE))
@@ -346,8 +363,12 @@ class BravIaEngine(private val recipes: List<Recipe>) {
             buildString {
                 append(RULES)
                 if (withRecipes) append("\n\nRECETARIO (ids válidos): ").append(recipes.joinToString(", ") { "${it.id}=${it.name}" })
-                append("\n\nCATÁLOGO DE ${storeTitle.uppercase()} (SKU | nombre | categoría | presentación | precio):\n")
-                append(products.sortedBy { it.sku }.joinToString("\n") { "${it.sku} | ${it.name} | ${it.category} | ${it.unit} | RD$${it.price}" })
+                if (products.isEmpty()) {
+                    append("\n\nCATÁLOGO: tiene miles de productos; cada mensaje trae los que vienen al caso en CATÁLOGO RELEVANTE. Recomienda solo SKUs de esa lista.")
+                } else {
+                    append("\n\nCATÁLOGO DE ${storeTitle.uppercase()} (SKU | nombre | categoría | presentación | precio):\n")
+                    append(products.sortedBy { it.sku }.joinToString("\n") { "${it.sku} | ${it.name} | ${it.category} | ${it.unit} | RD$${it.price}" })
+                }
             }
         }
 

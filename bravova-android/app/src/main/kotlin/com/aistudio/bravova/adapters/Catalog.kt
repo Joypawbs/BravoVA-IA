@@ -35,6 +35,7 @@ class Catalog private constructor(read: (String) -> String?) {
     private val baseBravo: List<Product>
     private val baseArca: List<Product>
     private val photoOverrides: Map<String, String?>
+    private val extraPhotos: Map<String, List<String>>
 
     /** Lo publicado que está aplicado ahora mismo */
     var content: RemoteContent = RemoteContent.EMPTY
@@ -58,6 +59,8 @@ class Catalog private constructor(read: (String) -> String?) {
         bySku = (baseBravo + baseArca).associateBy { it.sku }
         // Fotos corregidas (fotos.json: sku → url o null). Si falla, se queda el catálogo tal cual.
         photoOverrides = load(read, "fotos", MapSerializer(String.serializer(), String.serializer().nullable)).orEmpty()
+        // Fotos del carrusel de la ficha (fotos_extra.json: sku → [urls]), después de la principal
+        extraPhotos = load(read, "fotos_extra", MapSerializer(String.serializer(), ListSerializer(String.serializer()))).orEmpty()
         val withPhoto = (baseBravo + baseArca).count { photoUrl(it) != null }
         // Control del CI: el catálogo completo debe cargar
         Log.i("BravoVa", "CATALOGO bravo=${baseBravo.size} arca=${baseArca.size} conFoto=$withPhoto")
@@ -86,6 +89,9 @@ class Catalog private constructor(read: (String) -> String?) {
         val raw = if (photoOverrides.containsKey(product.sku)) photoOverrides[product.sku] else product.imageUrl
         return raw?.takeIf { it.isNotEmpty() }
     }
+
+    /** Todas las fotos del producto para el carrusel de la ficha: la principal y las de atrás, etiqueta… */
+    fun photoUrls(product: Product): List<String> = listOfNotNull(photoUrl(product)) + extraPhotos[product.sku].orEmpty()
 
     fun products(store: StoreMode): List<Product> = if (store == StoreMode.BRAVO) bravoProducts else arcaProducts
 

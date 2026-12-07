@@ -105,13 +105,20 @@ struct BravIaRequest {
 
     var prefix: String { store.skuPrefix }
 
-    /// Gemini ve el catálogo COMPLETO de la tienda (no una preselección por palabras)
+    /// Hasta `fullCatalogLimit` productos Gemini ve el catálogo COMPLETO en la instrucción. Con más
+    /// (el oficial tiene miles), cada mensaje lleva solo los más relevantes para la pregunta.
+    private var large: Bool { products.count > BravIaEngine.fullCatalogLimit }
+
     var instruction: String {
-        BravIaEngine.systemInstruction(storeTitle: store.title, products: products, withRecipes: store == .bravo)
+        BravIaEngine.systemInstruction(storeTitle: store.title, products: large ? [] : products, withRecipes: store == .bravo)
     }
 
     var prompt: String {
-        BravIaEngine.turnPrompt(query: query, recipe: recipe, budget: budget, hasImage: image != nil)
+        let turn = BravIaEngine.turnPrompt(query: query, recipe: recipe, budget: budget, hasImage: image != nil)
+        guard large else { return turn }
+        let relevant = BravIaEngine.selectCandidates(query: query, storeProducts: products, recipe: recipe,
+                                                     limit: BravIaEngine.relevantLimit)
+        return BravIaEngine.relevantCatalog(relevant) + turn
     }
 
     func ground(_ reply: RawAiReply) -> GroundedReply {
@@ -161,6 +168,16 @@ enum BravIaEngine {
 
     private static var instructionCache: [String: String] = [:]
 
+    /// Hasta aquí el catálogo va completo en la instrucción; con más, por mensaje (límite de tokens por minuto)
+    static let fullCatalogLimit = 1200
+    static let relevantLimit = 250
+
+    static func relevantCatalog(_ products: [Product]) -> String {
+        "CATÁLOGO RELEVANTE (SKU | nombre | categoría | presentación | precio):\n"
+            + products.map { "\($0.sku) | \($0.name) | \($0.category) | \($0.unit) | RD$\($0.price)\n" }.joined()
+            + "\n"
+    }
+
     /// Instrucción de sistema con el CATÁLOGO COMPLETO de la tienda. Es idéntica en cada consulta
     /// (prefijo estable): Gemini la reutiliza de su caché y responde igual de rápido (banco de pruebas: ~1 s).
     static func systemInstruction(storeTitle: String, products: [Product], withRecipes: Bool) -> String {
@@ -169,10 +186,14 @@ enum BravIaEngine {
         if withRecipes {
             s += "\n\nRECETARIO (ids válidos): " + recipes.map { "\($0.id)=\($0.name)" }.joined(separator: ", ")
         }
-        s += "\n\nCATÁLOGO DE \(storeTitle.uppercased()) (SKU | nombre | categoría | presentación | precio):\n"
-        s += products.sorted { $0.sku < $1.sku }
-            .map { "\($0.sku) | \($0.name) | \($0.category) | \($0.unit) | RD$\($0.price)" }
-            .joined(separator: "\n")
+        if products.isEmpty {
+            s += "\n\nCATÁLOGO: tiene miles de productos; cada mensaje trae los que vienen al caso en CATÁLOGO RELEVANTE. Recomienda solo SKUs de esa lista."
+        } else {
+            s += "\n\nCATÁLOGO DE \(storeTitle.uppercased()) (SKU | nombre | categoría | presentación | precio):\n"
+            s += products.sorted { $0.sku < $1.sku }
+                .map { "\($0.sku) | \($0.name) | \($0.category) | \($0.unit) | RD$\($0.price)" }
+                .joined(separator: "\n")
+        }
         instructionCache[storeTitle] = s
         return s
     }
