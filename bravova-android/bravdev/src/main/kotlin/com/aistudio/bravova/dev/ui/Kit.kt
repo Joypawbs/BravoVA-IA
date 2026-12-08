@@ -62,7 +62,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 import coil3.compose.SubcomposeAsyncImage
+import com.aistudio.bravova.dev.adapters.PhotoReader
 import com.aistudio.bravova.ui.kit.Brand
 
 /*
@@ -336,7 +338,7 @@ fun Tag(text: String, color: Color, icon: ImageVector? = null) {
     }
 }
 
-/** Foto de estudio del producto (la misma de BravoVa, desde la rama de fotos) */
+/** Foto del producto: la misma que muestra BravoVa (fotos.json) */
 @Composable
 fun ProductPhoto(sku: String, size: Dp, modifier: Modifier = Modifier, plain: Boolean = false) {
     val palette = LocalDevPalette.current
@@ -345,7 +347,7 @@ fun ProductPhoto(sku: String, size: Dp, modifier: Modifier = Modifier, plain: Bo
         contentAlignment = Alignment.Center,
     ) {
         SubcomposeAsyncImage(
-            model = "https://raw.githubusercontent.com/Joypawbs/BravoVA-IA/fotos-ia/ia-png/$sku.png",
+            model = PhotoReader.url(LocalContext.current, sku),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier.size(size),

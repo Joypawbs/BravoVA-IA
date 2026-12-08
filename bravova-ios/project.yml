@@ -136,6 +136,8 @@ targets:
       - path: BravoVa/UI/Kit/Keyboard.swift
       - path: BravoVa/Resources/Datos/catalogo.json
         buildPhase: resources
+      - path: BravoVa/Resources/Datos/fotos.json
+        buildPhase: resources
     info:
       path: BravDev/Info.plist
       properties:
