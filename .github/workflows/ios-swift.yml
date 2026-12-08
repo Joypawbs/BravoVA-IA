@@ -25,24 +25,12 @@ jobs:
       run:
         working-directory: bravova-ios
     env:
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      # App Check del simulador: el token de depuración llega al abrir la app (simctl pasa las
+      # variables SIMCTL_CHILD_*), nunca queda dentro de la app. Sin el secreto, Bravo IA responde
+      # igual mientras el servidor esté en modo "vigilar".
+      SIMCTL_CHILD_FIRAAppCheckDebugToken: ${{ secrets.APPCHECK_DEBUG_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-      - name: Revisar la clave de Gemini (sin mostrarla)
-        run: |
-          K="$GEMINI_API_KEY"
-          echo "largo=${#K}"
-          [[ "$K" == AIza* ]] && echo "empieza con AIza: sí" || echo "empieza con AIza: no"
-          [[ "$K" =~ [[:space:]] ]] && echo "tiene espacios o saltos de línea: sí" || echo "tiene espacios o saltos de línea: no"
-          [[ "$K" == *'"'* || "$K" == *"'"* ]] && echo "tiene comillas: sí" || echo "tiene comillas: no"
-          [[ "$K" == *=* ]] && echo "tiene '=': sí" || echo "tiene '=': no"
-          M=$(printf '%s' "$K" | grep -oE 'AIza[0-9A-Za-z_-]{35}' | head -1)
-          echo "contiene una clave con forma de Gemini: $([ -n "$M" ] && echo sí || echo no)"
-          # Qué dice Google de la clave (solo el estado y el motivo, nunca la clave)
-          T="${M:-$K}"
-          curl -s -o /tmp/r.json -w "HTTP %{http_code}\n" -H "x-goog-api-key: $T" \
-            "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1"
-          python3 -c 'import json;d=json.load(open("/tmp/r.json"));e=d.get("error",{});print("motivo:",e.get("status"),"|",(e.get("message") or "ok")[:200]);[print("detalle:",x.get("reason"),x.get("metadata",{}).get("service","")) for x in e.get("details",[]) if x.get("reason")]' || true
       - name: Generar el proyecto
         run: |
           bash ../tools/preparar_fotos.sh
@@ -73,9 +61,11 @@ jobs:
           echo "== Avisos BravDev =="; grep -E "warning:" build-dev.log | grep -v SourcePackages | sed 's|.*/bravova-ios/||' | sort -u | head -30
           [ $DEV -eq 0 ] || { tail -n 30 build-dev.log; exit 1; }
           echo "DEVAPP=$PWD/build/dd/Build/Products/Debug-iphonesimulator/BravDev.app" >> "$GITHUB_ENV"
-          # Solo el largo de la clave, nunca la clave
-          LEN=$(/usr/libexec/PlistBuddy -c "Print :BravIAGeminiKey" "$APP/Info.plist" 2>/dev/null | tr -d '\n' | wc -c | tr -d ' ')
-          echo "Bravo IA: clave de Gemini en la app: $LEN caracteres"
+          # Ninguna clave de Google dentro de la app salvo la pública de Firebase (GoogleService-Info.plist):
+          # la de Gemini vive solo en el servidor
+          FB=$(/usr/libexec/PlistBuddy -c "Print :API_KEY" BravoVa/GoogleService-Info.plist)
+          OTRAS=$( { grep -rhoaE 'AIza[0-9A-Za-z_-]{35}' "$APP" || true; } | sort -u | { grep -vxF "$FB" || true; } | wc -l | tr -d ' ')
+          [ "$OTRAS" = "0" ] || { echo "::error::La app lleva $OTRAS clave(s) de Google además de la de Firebase"; exit 1; }
       - name: Capturas de cada pestaña
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c '

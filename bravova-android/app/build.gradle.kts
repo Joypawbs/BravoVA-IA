@@ -8,17 +8,19 @@ plugins {
     alias(libs.plugins.google.services)
 }
 
-// Clave de Gemini: solo de la variable de entorno GEMINI_API_KEY (secreto del CI) o de
-// local.properties, que no se sube. Nunca en el repo ni en la línea de comandos. Si el secreto
-// trae algo alrededor (comillas, "GEMINI_API_KEY=", espacios) se toma solo la parte con forma de clave.
+// La app ya no lleva clave de Gemini: Bravo IA pasa por el servidor (servidor/ en el repo).
+// Su dirección no es secreta; se puede cambiar con -PbraviaServidor=https://… para pruebas.
 val local = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
+val braviaServer: String = (findProperty("braviaServidor") as String?)
+    ?: "https://us-east1-gen-lang-client-0590253686.cloudfunctions.net/bravia"
 
-val geminiKey: String = run {
-    val raw = (System.getenv("GEMINI_API_KEY") ?: local.getProperty("GEMINI_API_KEY") ?: "").trim()
-    Regex("AIza[0-9A-Za-z_-]{35}").find(raw)?.value ?: raw.trim('"', '\'', ' ')
-}
+// Token de depuración de App Check (solo versión de prueba en TU emulador), de local.properties o
+// de la variable APPCHECK_DEBUG_TOKEN. No se pone en el CI: quedaría dentro del APK de prueba,
+// que se puede descargar de los artefactos de un repo público.
+val appCheckDebugToken: String =
+    (System.getenv("APPCHECK_DEBUG_TOKEN") ?: local.getProperty("APPCHECK_DEBUG_TOKEN") ?: "").trim()
 
 // vX.Y.Z → X*10000 + Y*100 + Z, igual que la IPA (el CI pasa -PappVersion=4.3.0)
 val appVersion = (findProperty("appVersion") as String?) ?: "4.3.0"
@@ -38,7 +40,7 @@ android {
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersion
-        buildConfigField("String", "GEMINI_API_KEY", "\"$geminiKey\"")
+        buildConfigField("String", "BRAVIA_SERVER", "\"$braviaServer\"")
     }
 
     // Firma de lanzamiento: la resuelve el build.gradle.kts de la raíz (compartida con BravDev).
@@ -57,6 +59,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // La librería de depuración de App Check lo lee (y lo ignora en versiones no depurables)
+            if (appCheckDebugToken.isNotEmpty()) resValue("string", "firebase_app_check_debug_token", appCheckDebugToken)
+        }
         release {
             // R8: la versión que se publica va optimizada (Compose sin depuración es mucho más fluido)
             isMinifyEnabled = true
@@ -114,6 +120,8 @@ dependencies {
     implementation(libs.osmdroid)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
+    implementation(libs.firebase.appcheck.playintegrity)
+    debugImplementation(libs.firebase.appcheck.debug)
     implementation(libs.credentials)
     implementation(libs.credentials.play.services)
     implementation(libs.googleid)

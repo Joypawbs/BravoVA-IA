@@ -10,7 +10,7 @@ App nativa en Kotlin y Jetpack Compose (`bravova-android/`). Es el mismo diseño
 | Domain/BravIaEngine | domain/BravIaEngine.kt (con pruebas) | Hecho |
 | Nube/RemoteContent, ProductPatching | domain/RemoteContent.kt, app/RemoteUpdates.kt | Hecho |
 | Adapters/Catalog, UserDefaultsStore, RemoteContentReader, Connectivity | adapters/Catalog.kt, Storage.kt, Connectivity.kt | Hecho |
-| Adapters/GeminiClient | adapters/GeminiClient.kt | Hecho |
+| Adapters/BraviaServer | adapters/BraviaServer.kt (+ AppCheckProviders en debug/ y release/) | Hecho |
 | Adapters/ProductPhotos (fotos y recorte) | adapters/ProductPhotos.kt, ProductCutout.kt | Hecho |
 | Adapters/Haptics (Core Haptics) | adapters/Haptics.kt (composiciones de vibración) | Hecho |
 | Adapters/Notifier + Live Activity | adapters/Notifier.kt (avisos con AlarmManager y notificación en curso) | Hecho |
@@ -74,5 +74,7 @@ cd bravova-android
 La firma de lanzamiento sale de los secretos `BRAVOVA_KEYSTORE_BASE64` y `BRAVOVA_KEYSTORE_PASSWORD` (CI) o de
 `local.properties` (`BRAVOVA_KEYSTORE_FILE` y `BRAVOVA_KEYSTORE_PASSWORD_FILE`, fuera del repo).
 
-La clave de Gemini se lee del secreto `GEMINI_API_KEY` o de `bravova-android/local.properties`
-(que no se sube). Sin clave, Bravo IA responde con el motor local y lo dice en cada respuesta.
+La app ya no lleva clave de Gemini: Bravo IA pasa por el servidor (`servidor/`). La versión publicada
+se identifica con Play Integrity (App Check); la de prueba, con el token de depuración que pongas en
+`bravova-android/local.properties` (`APPCHECK_DEBUG_TOKEN`, que no se sube). Si el servidor no responde,
+Bravo IA responde con el motor local y lo dice en cada respuesta.

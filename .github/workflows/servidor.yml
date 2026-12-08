@@ -1,0 +1,26 @@
+name: Servidor de Bravo IA (pruebas)
+
+# Pruebas del servidor de Bravo IA (servidor/functions): validación de consultas, cambio de modelo,
+# reglas de Remote Config, App Check y límites. No despliega nada ni usa la clave de Gemini.
+
+on:
+  pull_request:
+    paths: ["servidor/**", ".github/workflows/servidor.yml"]
+  workflow_dispatch:
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: servidor/functions
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: servidor/functions/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm test

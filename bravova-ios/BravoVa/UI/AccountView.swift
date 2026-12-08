@@ -89,7 +89,7 @@ struct AccountView: View {
 
                 Section {
                     LabeledContent("Versión", value: Self.version)
-                    LabeledContent("Bravo IA", value: GeminiClient.isAvailable ? "Conectada" : "Sin conexión")
+                    LabeledContent("Bravo IA", value: BraviaServer.isAvailable ? "Conectada" : "Sin conexión")
                 }
             }
             .navigationTitle("Cuenta")

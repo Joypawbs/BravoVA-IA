@@ -100,7 +100,7 @@ bravova-ios/
 ├── BravoVa/
 │   ├── App/              Arranque, estado global, enlaces bravova:// y atajos
 │   ├── Domain/           Modelos, carrito, listas, pedidos, motor de Bravo IA y Ports.swift
-│   ├── Adapters/         Gemini, Firebase Auth, catálogo JSON, fotos, avisos, dictado, almacenamiento
+│   ├── Adapters/         servidor de Bravo IA, Firebase Auth y App Check, catálogo JSON, fotos, avisos, dictado, almacenamiento
 │   ├── UI/               Pantallas (UI/Kit: componentes y marca)
 │   └── Resources/Datos/  catálogo, recetas, descripciones y fotos (JSON)
 ├── BravoWidgets/         Widgets y Live Activity del pedido
@@ -132,7 +132,9 @@ legacy/                   Código anterior solo como referencia (no se compila)
 | `recortar-fotos.yml` | A mano: quita el fondo de las fotos de estudio con Vision (rama `fotos-ia`) |
 | `bravia-bench.yml` | Banco de pruebas de Bravo IA: a mano y en PRs que tocan el motor o el banco |
 
-La clave de Gemini vive solo en el secreto `GEMINI_API_KEY` del repositorio; nunca en el código.
+| `servidor.yml` | En cada PR que toque `servidor/`: pruebas del servidor de Bravo IA |
+
+**Bravo IA pasa por un servidor propio** (`servidor/`, Cloud Functions de Firebase): la clave de Gemini vive solo ahí, como secreto, y ya no va dentro de la IPA ni del APK. El servidor elige el modelo (con respaldo), puede cambiar las reglas de la asistente y comprueba App Check, todo desde Remote Config sin publicar la app. Ver [`servidor/README.md`](servidor/README.md). El secreto `GEMINI_API_KEY` del repositorio queda solo para el banco de pruebas.
 
 ## Fotos
 

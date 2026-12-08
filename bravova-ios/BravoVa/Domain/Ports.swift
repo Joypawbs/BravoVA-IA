@@ -38,6 +38,6 @@ protocol RemoteContentPort {
 /// Punto de inyección: la app usa el adaptador real; las vistas previas o pruebas pueden cambiarlo.
 enum Ports {
     static var persistence: PersistencePort = UserDefaultsStore()
-    static var assistant: AssistantPort = GeminiAssistant()
+    static var assistant: AssistantPort = BraviaServerAssistant()
     static var remoteContent: RemoteContentPort = GitHubContentReader()
 }
