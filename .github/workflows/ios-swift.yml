@@ -12,6 +12,10 @@ on:
       apariencia:
         description: "light o dark"
         default: light
+      video:
+        description: "Grabar un video corto de demostración"
+        type: boolean
+        default: false
 
 concurrency:
   group: ios-swift-${{ github.ref }}
@@ -170,6 +174,33 @@ jobs:
           xcrun simctl io "$UDID" screenshot "../capturas/bravdev_desbloqueo.png"
           # Cierres inesperados durante las capturas
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -iE "bravova|bravdev" && echo "::warning::Una app se cerró (ver .ips)" || echo "Sin cierres"
+      - name: Video corto de demostración (solo si se pide)
+        if: ${{ inputs.video == true }}
+        continue-on-error: true
+        run: |
+          UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for r in json.load(sys.stdin)["devices"].values() for d in r][0])')
+          APPID=com.aistudio.bravova.rdshop
+          VIDEO="$GITHUB_WORKSPACE/capturas/demo.mp4"
+          abrir() { xcrun simctl openurl "$UDID" "$1"; sleep "$2"; }
+          xcrun simctl terminate "$UDID" $APPID 2>/dev/null || true
+          # Empieza en la pantalla de inicio de iOS (se ve el ícono) y abre la app
+          xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$VIDEO" & REC=$!
+          sleep 3
+          xcrun simctl launch "$UDID" $APPID -tab home >/dev/null; sleep 6
+          abrir "bravova://producto/BRV-001" 5
+          abrir "bravova://carrito?c=BRV-001*2,BRV-085*1.5,BRV-003*1" 5
+          xcrun simctl terminate "$UDID" $APPID; sleep 1
+          xcrun simctl launch "$UDID" $APPID -tab catalog >/dev/null; sleep 5
+          abrir "bravova://bravisima" 5
+          abrir "bravova://bravia?q=Picaderas%20para%20ver%20el%20juego" 16
+          kill -INT $REC; wait $REC || true
+          ls -l "$VIDEO"
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.video == true }}
+        with:
+          name: video-demo
+          path: capturas/demo.mp4
+          retention-days: 7
       - name: Ícono renderizado por Icon Composer (claro, oscuro, transparente y tintado)
         if: always()
         continue-on-error: true
