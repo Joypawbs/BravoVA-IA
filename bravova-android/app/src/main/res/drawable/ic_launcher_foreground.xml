@@ -1,44 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  El ícono de BravoVa: la "b" con ruedas, la hoja y tres destellos blancos que no tocan la b.
-  Mismos trazos que el ícono de iOS (AppIcon.icon), con sombra suave para darle relieve.
--->
+<!-- El ícono de BravoVa (Material 3 Expressive): la b con ruedas, la hoja y tres destellos naranjas; mismos trazos que el ícono de iOS -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.78" android:scaleY="0.78">
-        <group android:translateY="1.5">
-            <!-- Sombra -->
-            <group android:translateX="0.6" android:translateY="1.4">
-                <path android:fillColor="#38000000" android:fillType="evenOdd"
-                    android:pathData="M42.5,24 L50.5,24 L50.5,45.2 C53.4,43.1 57.0,42.0 61.0,42.0 C71.2,42.0 79.0,50.0 79.0,60.2 C79.0,70.4 71.2,78.4 60.8,78.4 C50.4,78.4 42.5,70.4 42.5,60.2 Z M60.8,50.2 C55.4,50.2 51.0,54.6 51.0,60.2 C51.0,65.8 55.4,70.2 60.8,70.2 C66.2,70.2 70.6,65.8 70.6,60.2 C70.6,54.6 66.2,50.2 60.8,50.2 Z" />
+    <group android:scaleX="0.059" android:scaleY="0.059" android:translateX="15.77" android:translateY="18.60">
+        <group android:translateX="10" android:translateY="22">
+                <path android:fillColor="#40000000" android:fillType="evenOdd"
+                    android:pathData="M448,190 L559,190 L559,514.2 A243.5,243.5 0 1,1 448,718.5 Z M691.5,581 A137.5,137.5 0 1,0 691.6,581 Z" />
                 <path android:fillColor="#30000000"
-                    android:pathData="M46.5,84.0m-4.6,0a4.6,4.6 0,1 1,9.2 0a4.6,4.6 0,1 1,-9.2 0" />
+                    android:pathData="M445,1031 a62,62 0 1,1 124,0 a62,62 0 1,1 -124,0 Z" />
                 <path android:fillColor="#30000000"
-                    android:pathData="M71.5,84.0m-4.6,0a4.6,4.6 0,1 1,9.2 0a4.6,4.6 0,1 1,-9.2 0" />
+                    android:pathData="M810,1028 a62,62 0 1,1 124,0 a62,62 0 1,1 -124,0 Z" />
                 <path android:fillColor="#30000000"
-                    android:pathData="M24.0,39.0 C33.5,41.2 39.8,45.8 40.6,53.8 C37.2,50.5 34.5,49.2 34.5,49.2 C37.4,52.0 39.4,55.2 40.5,58.8 C31.0,55.5 23.2,49.8 24.0,39.0 Z" />
-            </group>
-            <!-- La b -->
-            <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
-                android:pathData="M42.5,24 L50.5,24 L50.5,45.2 C53.4,43.1 57.0,42.0 61.0,42.0 C71.2,42.0 79.0,50.0 79.0,60.2 C79.0,70.4 71.2,78.4 60.8,78.4 C50.4,78.4 42.5,70.4 42.5,60.2 Z M60.8,50.2 C55.4,50.2 51.0,54.6 51.0,60.2 C51.0,65.8 55.4,70.2 60.8,70.2 C66.2,70.2 70.6,65.8 70.6,60.2 C70.6,54.6 66.2,50.2 60.8,50.2 Z" />
-            <!-- Ruedas -->
-            <path android:fillColor="#FFF5A623"
-                android:pathData="M46.5,84.0m-4.6,0a4.6,4.6 0,1 1,9.2 0a4.6,4.6 0,1 1,-9.2 0" />
-            <path android:fillColor="#FFF5A623"
-                android:pathData="M71.5,84.0m-4.6,0a4.6,4.6 0,1 1,9.2 0a4.6,4.6 0,1 1,-9.2 0" />
-            <!-- Hoja -->
-            <path android:fillColor="#FFF5A623"
-                android:pathData="M24.0,39.0 C33.5,41.2 39.8,45.8 40.6,53.8 C37.2,50.5 34.5,49.2 34.5,49.2 C37.4,52.0 39.4,55.2 40.5,58.8 C31.0,55.5 23.2,49.8 24.0,39.0 Z" />
-            <!-- Destellos -->
-            <path android:fillColor="#FFFFFFFF"
-                android:pathData="M57.5,12.5 L59.1,16.9 L63.5,18.5 L59.1,20.1 L57.5,24.5 L55.9,20.1 L51.5,18.5 L55.9,16.9 Z" />
-            <path android:fillColor="#FFFFFFFF"
-                android:pathData="M35.5,32.0 L36.7,35.3 L40.0,36.5 L36.7,37.7 L35.5,41.0 L34.3,37.7 L31.0,36.5 L34.3,35.3 Z" />
-            <path android:fillColor="#FFFFFFFF"
-                android:pathData="M87.0,58.5 L88.1,61.4 L91.0,62.5 L88.1,63.6 L87.0,66.5 L85.9,63.6 L83.0,62.5 L85.9,61.4 Z" />
+                    android:pathData="M181,398 C215,420 250,426 290,433 C360,446 405,480 418,530 C425,560 428,590 427,612 C415,588 395,566 335,546 C375,572 400,600 415,640 C420,655 427,672 430,690 C415,665 390,648 363,640 C320,628 280,615 257,600 C235,588 220,575 212,560 C198,540 192,525 190,520 C183,500 181,470 181,398 Z" />
+                <path android:fillColor="#30000000"
+                    android:pathData="M700,87 Q715.6,149.4 778,165 Q715.6,180.6 700,243 Q684.4,180.6 622,165 Q684.4,149.4 700,87 Z" />
+                <path android:fillColor="#30000000"
+                    android:pathData="M300,245 Q311,289 355,300 Q311,311 300,355 Q289,311 245,300 Q289,289 300,245 Z" />
+                <path android:fillColor="#30000000"
+                    android:pathData="M1065,590 Q1075,630 1115,640 Q1075,650 1065,690 Q1055,650 1015,640 Q1055,630 1065,590 Z" />
         </group>
+            <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+                android:pathData="M448,190 L559,190 L559,514.2 A243.5,243.5 0 1,1 448,718.5 Z M691.5,581 A137.5,137.5 0 1,0 691.6,581 Z" />
+            <path android:fillColor="#FFF5B335"
+                android:pathData="M445,1031 a62,62 0 1,1 124,0 a62,62 0 1,1 -124,0 Z" />
+            <path android:fillColor="#FFF5B335"
+                android:pathData="M810,1028 a62,62 0 1,1 124,0 a62,62 0 1,1 -124,0 Z" />
+            <path android:fillColor="#FFF5B335"
+                android:pathData="M181,398 C215,420 250,426 290,433 C360,446 405,480 418,530 C425,560 428,590 427,612 C415,588 395,566 335,546 C375,572 400,600 415,640 C420,655 427,672 430,690 C415,665 390,648 363,640 C320,628 280,615 257,600 C235,588 220,575 212,560 C198,540 192,525 190,520 C183,500 181,470 181,398 Z" />
+            <path android:fillColor="#FFF5B335"
+                android:pathData="M700,87 Q715.6,149.4 778,165 Q715.6,180.6 700,243 Q684.4,180.6 622,165 Q684.4,149.4 700,87 Z" />
+            <path android:fillColor="#FFF5B335"
+                android:pathData="M300,245 Q311,289 355,300 Q311,311 300,355 Q289,311 245,300 Q289,289 300,245 Z" />
+            <path android:fillColor="#FFF5B335"
+                android:pathData="M1065,590 Q1075,630 1115,640 Q1075,650 1065,690 Q1055,650 1015,640 Q1055,630 1065,590 Z" />
     </group>
 </vector>
