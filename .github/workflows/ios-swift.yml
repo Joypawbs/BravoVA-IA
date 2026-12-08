@@ -177,7 +177,7 @@ jobs:
           ICTOOL=$(find /Applications/Xcode*.app/Contents/Applications -name ictool -type f 2>/dev/null | head -1)
           echo "ictool: $ICTOOL"
           for R in Default Dark ClearLight TintedLight; do
-            "$ICTOOL" bravova-ios/BravoVa/AppIcon.icon --export-image --output-file "capturas/icono_$R.png" \
+            "$ICTOOL" "$GITHUB_WORKSPACE/bravova-ios/BravoVa/AppIcon.icon" --export-image --output-file "$GITHUB_WORKSPACE/capturas/icono_$R.png" \
               --platform iOS --rendition "$R" --width 1024 --height 1024 --scale 1 || echo "::warning::sin $R"
           done
       - uses: actions/upload-artifact@v4
