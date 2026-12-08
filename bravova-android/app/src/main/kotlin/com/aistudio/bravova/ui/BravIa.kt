@@ -1,5 +1,6 @@
 package com.aistudio.bravova.ui
 
+import com.aistudio.bravova.app.BravIaModel
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import android.content.ClipData
 import android.content.Intent

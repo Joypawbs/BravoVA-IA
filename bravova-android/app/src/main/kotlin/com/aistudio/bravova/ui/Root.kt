@@ -1,5 +1,6 @@
 package com.aistudio.bravova.ui
 
+import com.aistudio.bravova.app.BravIaModel
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import androidx.compose.animation.AnimatedVisibility
