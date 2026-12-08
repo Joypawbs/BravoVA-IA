@@ -1,5 +1,6 @@
 package com.aistudio.bravova.app
 
+import com.aistudio.bravova.adapters.FirestoreOrderCloud
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +52,8 @@ class AppState(val prefs: PreferencesStore, val connectivity: Connectivity, val 
 
     val cart = Cart(prefs)
     val orders = OrderHistory(prefs)
+    /** Pedidos (y con ellos los puntos) iguales en iOS y Android con la misma cuenta */
+    val orderSync = OrderCloudSync(orders, FirestoreOrderCloud(auth::idToken))
     val lists = ShoppingLists(prefs)
     val favorites = Favorites(prefs)
     val searches = SearchHistory(prefs)
@@ -80,7 +83,7 @@ class AppState(val prefs: PreferencesStore, val connectivity: Connectivity, val 
     var showCart by mutableStateOf(false)
     /** Pedir el foco en la búsqueda de Inicio (atajo "Buscar") */
     var focusSearch by mutableStateOf(false)
-    /** Pregunta que llega por enlace bravova://bravia?q=… para enviarla a Brav IA */
+    /** Pregunta que llega por enlace bravova://bravia?q=… para enviarla a Bravo IA */
     var braviaPrompt by mutableStateOf<String?>(null)
     /** Pedido cuyo seguimiento se muestra en hoja (desde un enlace o un aviso) */
     var trackingOrder by mutableStateOf<Order?>(null)
@@ -110,6 +113,12 @@ class AppState(val prefs: PreferencesStore, val connectivity: Connectivity, val 
     fun open(product: Product?) {
         selectedProduct = product
         if (product != null) rememberViewed(product.sku)
+    }
+
+    /** Cierra la sesión; si todo ya está en la nube, los pedidos de la cuenta salen del teléfono */
+    fun signOut() {
+        auth.user?.uid?.let(orderSync::signedOut)
+        auth.signOut()
     }
 
     fun finishWelcome() {

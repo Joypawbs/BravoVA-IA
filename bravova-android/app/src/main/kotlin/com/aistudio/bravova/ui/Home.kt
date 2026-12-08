@@ -108,7 +108,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /**
- * Inicio: búsqueda, acceso a todas las categorías, carruseles por pasillo y Brav IA.
+ * Inicio: búsqueda, acceso a todas las categorías, carruseles por pasillo y Bravo IA.
  * Todo sale del catálogo real; no hay ofertas ni descuentos inventados.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -191,7 +191,7 @@ private fun HomeContent(padding: PaddingValues, refreshKey: Int, push: (@Composa
     }
 }
 
-private val SECTION_GAP = 24.dp
+private val SECTION_GAP = 36.dp
 
 /** Sección de Inicio: deja el espacio de arriba solo si la tarjeta se dibuja (las vacías no ocupan nada) */
 private fun LazyListScope.section(key: String, content: @Composable () -> Unit) =
@@ -225,7 +225,7 @@ private fun AllCategoriesButton(onClick: () -> Unit) {
     }
 }
 
-/** Brav IA, la asistente: banner de vidrio al final de Inicio */
+/** Bravo IA, la asistente: banner de vidrio al final de Inicio */
 @Composable
 private fun BravIaBanner() {
     val app = LocalApp.current

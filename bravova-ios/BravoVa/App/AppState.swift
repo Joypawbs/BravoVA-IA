@@ -27,11 +27,11 @@ enum StoreMode: String, CaseIterable, Identifiable {
         .bravo: Profile(title: "Supermercados Bravo", shortName: "Bravo", subtitle: "Los expertos en vender barato",
                         logo: "logo_bravo", logoSize: CGSize(width: 118, height: 31), accent: Brand.bravoRed,
                         skuPrefix: "BRV", searchPrompt: "Buscar productos o marcas",
-                        braviaTitle: "Compra con Brav IA", braviaPitch: "Pídele recetas o una compra con tu presupuesto."),
+                        braviaTitle: "Compra con Bravo IA", braviaPitch: "Pídele recetas o una compra con tu presupuesto."),
         .arca: Profile(title: "El Arca Petshop", shortName: "El Arca", subtitle: "Nutrición y cuidado de mascotas",
                        logo: "logo_arca", logoSize: CGSize(width: 80, height: 34), accent: Brand.arcaTeal,
                        skuPrefix: "ARC", searchPrompt: "Buscar productos o mascotas",
-                       braviaTitle: "Asesoría con Brav IA", braviaPitch: "Pregunta por alimento y cuidado de tu mascota."),
+                       braviaTitle: "Asesoría con Bravo IA", braviaPitch: "Pregunta por alimento y cuidado de tu mascota."),
     ]
 
     /// Tienda guardada como texto en pedidos y conversaciones ("bravo"/"arca")
@@ -68,6 +68,8 @@ final class AppState {
     let orders = OrderHistory()
     let lists = ShoppingLists()
     let auth = AuthService()
+    /// Pedidos (y con ellos los puntos) iguales en iOS y Android con la misma cuenta
+    @ObservationIgnored private(set) lazy var orderSync = OrderCloudSync(orders: orders, cloud: FirestoreOrderCloud { [auth] in await auth.idToken() })
     let favorites = Favorites()
     let searches = SearchHistory()
     let priceAlerts = PriceAlerts()
@@ -84,6 +86,12 @@ final class AppState {
     var zoomSource: String?
 
     /// Abre la ficha creciendo desde la tarjeta tocada
+    /// Cierra la sesión; si todo ya está en la nube, los pedidos de la cuenta salen del teléfono
+    func signOut() {
+        if let uid = auth.user?.uid { orderSync.signedOut(uid: uid) }
+        auth.signOut()
+    }
+
     func open(_ product: Product, from source: String) {
         zoomSource = source
         selectedProduct = product
@@ -93,7 +101,7 @@ final class AppState {
     var showCart = false
     /// Pedir el foco en la búsqueda de Inicio (atajo "Buscar")
     var focusSearch = false
-    /// Pregunta que llega por enlace bravova://bravia?q=… para enviarla a Brav IA
+    /// Pregunta que llega por enlace bravova://bravia?q=… para enviarla a Bravo IA
     var braviaPrompt: String?
     /// Pedido cuyo seguimiento se muestra en hoja (desde un enlace o la Live Activity)
     var trackingOrder: Order?

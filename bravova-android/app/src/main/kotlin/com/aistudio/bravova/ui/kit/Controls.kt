@@ -1,5 +1,7 @@
 package com.aistudio.bravova.ui.kit
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalDensity
 import com.aistudio.bravova.adapters.HapticEvent
 import androidx.compose.animation.animateColorAsState
@@ -27,6 +29,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -204,20 +209,41 @@ fun GroupSection(
     Column(modifier.fillMaxWidth().padding(horizontal = Space.l)) {
         if (header != null || headerTrailing != null) {
             Row(Modifier.fillMaxWidth().padding(start = Space.l, end = 4.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(header.orEmpty(), style = Type.headline, color = palette.secondaryLabel, modifier = Modifier.weight(1f))
+                // Como los encabezados de lista de Android: en el color de la tienda, más chicos y firmes
+                Text(header.orEmpty(), style = Type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = accent, modifier = Modifier.weight(1f))
                 headerTrailing?.invoke()
             }
         }
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.small + 2.dp)).background(palette.cell), content = content)
+        CompositionLocalProvider(LocalInGroup provides true) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.card)).background(palette.cell), content = content)
+        }
         if (footer != null) {
             Text(footer, style = Type.footnote, color = palette.secondaryLabel, modifier = Modifier.padding(start = Space.l, end = Space.l, top = 6.dp))
         }
     }
 }
 
-/** Separador entre filas (empieza donde empieza el texto) */
+/** Dentro de un GroupSection: las filas se separan con un hueco, no con una línea */
+private val LocalInGroup = staticCompositionLocalOf { false }
+
+/** Hueco entre filas de un grupo, como las listas de ajustes de Android 16 */
+private val GROUP_GAP = 3.dp
+
+/** Círculo detrás del ícono de una fila */
+private val ROW_ICON_CIRCLE = 36.dp
+/** Alto de cada fila de lista: holgado, como los ajustes de Android 16 */
+private val ROW_VERTICAL_PADDING = 15.dp
+
+/**
+ * Separador entre filas. En un grupo es un hueco del color del fondo (cada fila queda como su propia
+ * pieza); fuera de un grupo, una línea fina que empieza donde empieza el texto.
+ */
 @Composable
 fun RowDivider(inset: Dp = Space.l) {
+    if (LocalInGroup.current) {
+        Spacer(Modifier.fillMaxWidth().height(GROUP_GAP).background(LocalScreenBackground.current ?: LocalPalette.current.groupedBackground))
+        return
+    }
     // Un píxel exacto del teléfono: nítido en cualquier pantalla
     HorizontalDivider(Modifier.padding(start = inset), thickness = with(LocalDensity.current) { 1.toDp() }, color = LocalPalette.current.separator)
 }
@@ -243,11 +269,15 @@ fun GroupRow(
         modifier.fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .defaultMinSize(minHeight = 44.dp)
-            .padding(horizontal = Space.l, vertical = 10.dp),
+            .padding(horizontal = Space.l, vertical = ROW_VERTICAL_PADDING),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(icon, null, tint = iconTint ?: accent, modifier = Modifier.size(22.dp))
+            // Ícono dentro de un círculo tonal de su mismo color, como en los ajustes de Android 16
+            val tint = iconTint ?: accent
+            Box(Modifier.size(ROW_ICON_CIRCLE).clip(CircleShape).background(tint.copy(alpha = if (palette.dark) 0.2f else 0.11f)), contentAlignment = Alignment.Center) {
+                Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp))
+            }
             Spacer(Modifier.width(Space.m + 2.dp))
         }
         Column(Modifier.weight(1f)) {
@@ -268,13 +298,16 @@ fun GroupRow(
 @Composable
 fun AccentSwitch(checked: Boolean, onChange: (Boolean) -> Unit, label: String? = null) {
     val haptic = LocalHaptic.current
+    val palette = LocalPalette.current
     Switch(
         checked = checked, onCheckedChange = { haptic(HapticEvent.TOGGLE); onChange(it) },
-        // Como el interruptor de iOS: apagado gris sin borde, y la bola blanca y grande en los dos estados
-        thumbContent = {},
+        // Interruptor de Material 3 en el color de la tienda: encendido lleva la marca dentro de la bola
+        thumbContent = if (checked) {
+            { Icon(Icons.Rounded.Check, null, tint = accent, modifier = Modifier.size(SwitchDefaults.IconSize)) }
+        } else null,
         colors = SwitchDefaults.colors(
-            checkedTrackColor = Brand.positive, checkedThumbColor = Color.White, checkedBorderColor = Color.Transparent,
-            uncheckedTrackColor = LocalPalette.current.fill, uncheckedThumbColor = Color.White, uncheckedBorderColor = Color.Transparent,
+            checkedTrackColor = accent, checkedThumbColor = Color.White, checkedBorderColor = Color.Transparent,
+            uncheckedTrackColor = palette.fill, uncheckedThumbColor = palette.secondaryLabel, uncheckedBorderColor = palette.tertiaryLabel,
         ),
         modifier = if (label != null) Modifier.semantics { contentDescription = label } else Modifier,
     )
@@ -360,22 +393,26 @@ fun ValueRow(title: String, value: String, bold: Boolean = false, icon: ImageVec
     }
 }
 
-/** Selector segmentado (como el de iOS) */
+/** Selector segmentado de Material 3: la opción elegida se tiñe del color de la tienda y lleva su marca */
 @Composable
 fun <T> Segmented(options: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
     val palette = LocalPalette.current
-    Row(
-        modifier.fillMaxWidth().height(34.dp).clip(RoundedCornerShape(9.dp)).background(palette.fill).padding(2.dp),
-    ) {
-        options.forEach { (value, label) ->
-            val on = value == selected
-            val bg by animateColorAsState(if (on) palette.cell else Color.Transparent, Motion.fade(), label = "segment")
-            Box(
-                Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(7.dp)).background(bg)
-                    .clickable(role = Role.Tab) { onSelect(value) },
-                contentAlignment = Alignment.Center,
+    val haptic = LocalHaptic.current
+    SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
+        options.forEachIndexed { index, (value, label) ->
+            SegmentedButton(
+                selected = value == selected,
+                onClick = { if (value != selected) haptic(HapticEvent.SELECTION); onSelect(value) },
+                shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                colors = SegmentedButtonDefaults.colors(
+                    activeContainerColor = accent.copy(alpha = if (palette.dark) 0.26f else 0.13f), activeContentColor = palette.label,
+                    activeBorderColor = palette.separator, inactiveContainerColor = Color.Transparent,
+                    inactiveContentColor = palette.label, inactiveBorderColor = palette.separator,
+                ),
+                // Con más de 3 opciones no cabe la marca: el tinte basta
+                icon = { if (options.size <= 3) SegmentedButtonDefaults.Icon(value == selected, activeContent = { Icon(Icons.Rounded.Check, null, tint = accent, modifier = Modifier.size(SegmentedButtonDefaults.IconSize)) }) },
             ) {
-                Text(label, style = Type.footnote.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium), color = palette.label, maxLines = 1)
+                Text(label, style = Type.footnote.copy(fontWeight = if (value == selected) FontWeight.SemiBold else FontWeight.Medium), maxLines = 1)
             }
         }
     }
@@ -390,7 +427,11 @@ fun EmptyState(icon: ImageVector, title: String, message: String? = null, modifi
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.s),
     ) {
-        Icon(icon, null, tint = palette.secondaryLabel, modifier = Modifier.size(48.dp))
+        // El ícono en un círculo tonal grande del color de la tienda: el vacío se ve cuidado, no roto
+        Box(Modifier.size(96.dp).clip(CircleShape).background(accent.copy(alpha = if (palette.dark) 0.2f else 0.1f)), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = accent, modifier = Modifier.size(44.dp))
+        }
+        Spacer(Modifier.height(Space.s))
         Text(title, style = Type.title2, color = palette.label, textAlign = TextAlign.Center)
         if (message != null) Text(message, style = Type.subheadline, color = palette.secondaryLabel, textAlign = TextAlign.Center)
         if (action != null) {

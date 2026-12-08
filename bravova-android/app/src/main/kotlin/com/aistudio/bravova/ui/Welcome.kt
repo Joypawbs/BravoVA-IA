@@ -61,7 +61,7 @@ fun WelcomeScreen(onDone: () -> Unit) {
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Bienvenido a BravoVa", style = Type.largeTitle, color = palette.label)
-            Text("Tu súper y tu tienda de mascotas, con Brav IA para armar la compra.", style = Type.body, color = palette.secondaryLabel)
+            Text("Tu súper y tu tienda de mascotas, con Bravo IA para armar la compra.", style = Type.body, color = palette.secondaryLabel)
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("¿Dónde compras?", style = Type.headline, color = palette.label)
@@ -83,7 +83,7 @@ fun WelcomeScreen(onDone: () -> Unit) {
             SignInError(app.auth)
         }
         Text(
-            "Tus pedidos, listas y conversaciones se guardan en este teléfono, con o sin cuenta.",
+            "Con tu cuenta, tus pedidos y puntos te siguen entre Android y iPhone. Tus listas y conversaciones se guardan en este teléfono.",
             style = Type.footnote, color = palette.secondaryLabel,
         )
     }

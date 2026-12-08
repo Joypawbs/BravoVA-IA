@@ -221,7 +221,9 @@ fun FavoriteButton(sku: String, modifier: Modifier = Modifier) {
     val on = app.favorites.contains(sku)
     val beat by animateFloatAsState(if (on) 1f else 0f, Motion.bouncy(), label = "latido")
     Box(
-        modifier.size(30.dp).clip(CircleShape).background(LocalPalette.current.fill)
+        // Círculo sólido con sombra suave: se distingue sobre cualquier foto, clara u oscura
+        modifier.size(32.dp).shadow(3.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.06f), spotColor = Color.Black.copy(alpha = 0.16f))
+            .clip(CircleShape).background(LocalPalette.current.cell)
             .clickable(role = Role.Button) {
                 app.favorites.toggle(sku)
                 if (!on) app.haptics.play(HapticEvent.FAVORITE)

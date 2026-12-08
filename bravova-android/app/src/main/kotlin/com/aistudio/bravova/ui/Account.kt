@@ -150,7 +150,7 @@ fun AccountScreen() {
                 GroupSection {
                     ValueRow("Versión", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
                     RowDivider()
-                    ValueRow("Brav IA", if (Ports.assistant.isAvailable) "Conectada" else "Sin conexión")
+                    ValueRow("Bravo IA", if (Ports.assistant.isAvailable) "Conectada" else "Sin conexión")
                 }
             }
         }
@@ -490,7 +490,7 @@ fun SettingsScreen() {
                 }
             }
             item("vibrar") {
-                GroupSection(footer = "Cada momento se siente distinto: agregar al carrito, cambiar de tienda, confirmar el pedido, cuando Brav IA termina de responder.") {
+                GroupSection(footer = "Cada momento se siente distinto: agregar al carrito, cambiar de tienda, confirmar el pedido, cuando Bravo IA termina de responder.") {
                     ToggleRow("Vibraciones", app.hapticsOn, icon = Icons.Outlined.Vibration) { app.changeHaptics(it) }
                 }
             }
@@ -506,7 +506,7 @@ fun HelpScreen() {
     val sections = listOf(
         "Horario" to "El horario cambia según la sucursal. Consúltalo en superbravo.com.do o llamando a tu sucursal.",
         "Comprobante fiscal (NCF)" to "Al confirmar el pedido eliges consumidor final (B02) o crédito fiscal (B01). Para B01 escribe tu RNC (9 dígitos) o cédula (11 dígitos); el comprobante lo emite la tienda al cobrar.",
-        "Pedidos en BravoVa" to "BravoVa guarda tu pedido en el teléfono con los precios del catálogo; se paga al recibir o al recoger. Los precios pueden variar en tienda.",
+        "Pedidos en BravoVa" to "BravoVa guarda tu pedido en el teléfono con los precios del catálogo; se paga con Google Pay o con tarjeta de crédito o débito, y el cobro lo hace Bravo al confirmar. Los precios pueden variar en tienda.",
         "Fotos de productos" to "Imágenes ilustrativas; el empaque puede variar. Todas se generaron con IA (Gemini) como producto genérico sin marca.",
     )
     Screen("Ayuda", background = palette.groupedBackground) { padding ->

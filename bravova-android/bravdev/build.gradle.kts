@@ -29,7 +29,7 @@ val shared = tasks.register<Sync>("compartirConBravoVa") {
         into("res/font")
     }
     from("../../bravova-ios/BravoVa/Resources/Datos") {
-        include("catalogo.json")
+        include("catalogo.json", "fotos.json")
         into("assets")
     }
     into(layout.buildDirectory.dir("compartido"))

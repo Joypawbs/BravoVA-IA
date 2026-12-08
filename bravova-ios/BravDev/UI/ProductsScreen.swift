@@ -118,14 +118,21 @@ struct Tag: View {
     }
 }
 
-/// Foto de estudio del producto (la misma de BravoVa, desde la rama de fotos)
+/// La foto de cada producto (fotos.json, el mismo de BravoVa: sku → url); se lee una vez
+enum ProductPhotoURLs {
+    static let all: [String: String?] = {
+        guard let url = Bundle.main.url(forResource: "fotos", withExtension: "json"),
+              let data = try? Data(contentsOf: url) else { return [:] }
+        return (try? JSONDecoder().decode([String: String?].self, from: data)) ?? [:]
+    }()
+}
+
+/// Foto del producto: la misma que muestra BravoVa
 struct ProductPhoto: View {
     let sku: String
     let size: CGFloat
 
-    private var url: URL? {
-        URL(string: "https://raw.githubusercontent.com/Joypawbs/BravoVA-IA/fotos-ia/ia-png/\(sku).png")
-    }
+    private var url: URL? { (ProductPhotoURLs.all[sku] ?? nil).flatMap(URL.init(string:)) }
 
     var body: some View {
         AsyncImage(url: url, transaction: Transaction(animation: .easeOut(duration: 0.2))) { phase in

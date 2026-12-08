@@ -41,7 +41,7 @@ struct GeminiAssistant: AssistantPort {
 
 /// Cliente REST de la API de Gemini (generativelanguage.googleapis.com), sin Firebase.
 /// La clave llega al compilar (ver AppConfig.geminiKey); sin clave, `isAvailable` es false y
-/// Brav IA responde con su motor local diciendo que no hay IA.
+/// Bravo IA responde con su motor local diciendo que no hay IA.
 struct GeminiClient {
     struct Config {
         var systemInstruction: String?
@@ -63,8 +63,8 @@ struct GeminiClient {
         case empty
         var errorDescription: String? {
             switch self {
-            case .noKey: return "Brav IA no tiene clave de Gemini en esta compilación."
-            case .http(let code, _) where code == 429: return "Brav IA alcanzó el límite de consultas. Prueba en un minuto."
+            case .noKey: return "Bravo IA no tiene clave de Gemini en esta compilación."
+            case .http(let code, _) where code == 429: return "Bravo IA alcanzó el límite de consultas. Prueba en un minuto."
             case .http(let code, _) where code == 503: return "Gemini está saturado en este momento. Prueba de nuevo en unos segundos."
             case .http(let code, let body) where code == 403: return "La clave de Gemini no tiene permiso (403). \(Self.googleMessage(body))"
             case .http(let code, let body): return "Gemini respondió \(code): \(body.prefix(160))"

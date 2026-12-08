@@ -2,7 +2,7 @@ import SwiftUI
 import Observation
 
 /// Huevos de pascua para fans de Toby Fox (Undertale / Deltarune), iguales a la 3.1.
-/// Se activan escribiendo la palabra en un buscador o en Brav IA. Frases originales con tono de
+/// Se activan escribiendo la palabra en un buscador o en Bravo IA. Frases originales con tono de
 /// súper, figuras simples (nunca un personaje) y melodías de 8 bits originales.
 enum EasterEffect: Equatable {
     case spamton, muffet, ralsei, asgore, particles, tvStatic

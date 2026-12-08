@@ -50,7 +50,7 @@ import kotlinx.coroutines.delay
 
 /**
  * Huevos de pascua (Undertale / Deltarune), iguales a la 3.1 y a iOS: se activan escribiendo la
- * palabra en un buscador o en Brav IA. 5 toques seguidos al logo muestran las huellitas.
+ * palabra en un buscador o en Bravo IA. 5 toques seguidos al logo muestran las huellitas.
  */
 object Easter {
     var line by mutableStateOf<String?>(null)

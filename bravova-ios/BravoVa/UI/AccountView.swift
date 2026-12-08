@@ -89,7 +89,7 @@ struct AccountView: View {
 
                 Section {
                     LabeledContent("Versión", value: Self.version)
-                    LabeledContent("Brav IA", value: GeminiClient.isAvailable ? "Conectada" : "Sin conexión")
+                    LabeledContent("Bravo IA", value: GeminiClient.isAvailable ? "Conectada" : "Sin conexión")
                 }
             }
             .navigationTitle("Cuenta")
@@ -134,7 +134,7 @@ private struct AccountSection: View {
                         Text("Con \(user.provider)").font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                Button("Cerrar sesión", role: .destructive) { auth.signOut() }
+                Button("Cerrar sesión", role: .destructive) { app.signOut() }
             }
         } else {
             Section {
@@ -161,7 +161,7 @@ private struct AccountSection: View {
             } header: {
                 Text("Inicia sesión")
             } footer: {
-                Text("Tus pedidos, listas y tarjeta Bravísima se guardan en este iPhone, con o sin cuenta.")
+                Text("Con tu cuenta de Google, tus pedidos y puntos Bravísima son los mismos en iPhone y en Android. Sin cuenta se guardan solo en este iPhone.")
             }
         }
     }

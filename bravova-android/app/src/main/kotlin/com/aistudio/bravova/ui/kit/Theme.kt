@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.aistudio.bravova.R
 import kotlin.math.PI
-import kotlin.math.exp
 import kotlin.math.pow
 
 /*
@@ -71,12 +70,12 @@ object Radius {
     val panel = 26.dp
 }
 
-/** Espacios en múltiplos de 4 */
+/** Espacios de la app: un escalón más amplios (4.7), iguales a los de iOS, para que nada se sienta apretado */
 object Space {
-    val s = 8.dp
-    val m = 12.dp
-    val l = 16.dp
-    val xl = 20.dp
+    val s = 10.dp
+    val m = 16.dp
+    val l = 20.dp
+    val xl = 28.dp
 }
 
 /**
@@ -112,24 +111,34 @@ private val DarkPalette = Palette(
 val LocalPalette = staticCompositionLocalOf { LightPalette }
 
 /**
- * Inter, la fuente libre más cercana a SF Pro (que Apple no permite fuera de sus equipos). Es una
- * fuente variable: un solo archivo con todos los grosores y el eje óptico "opsz", que, igual que
- * SF Text / SF Display, afina las letras chicas y cierra las grandes según el tamaño.
+ * Google Sans Flex, la letra de Android 16 (licencia libre OFL), con el eje de redondeo ("ROND")
+ * al máximo: terminaciones redondas, amables y bien marcadas. Es variable: un solo archivo con
+ * todos los grosores y el tamaño óptico ("opsz"), que afina las letras chicas y cierra las grandes.
+ * Cada grosor se dibuja un poco más grueso que su nombre, para que el texto se vea firme.
  */
-object Inter {
-    private val weights = listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold, FontWeight.ExtraBold)
+object Sans {
+    /** Grosor nombrado → grosor dibujado (100–1000) */
+    private val drawn = mapOf(
+        FontWeight.Normal to 450, FontWeight.Medium to 540, FontWeight.SemiBold to 640,
+        FontWeight.Bold to 740, FontWeight.ExtraBold to 840,
+    )
+    private const val ROUNDNESS = 100f
     private val families = HashMap<Int, FontFamily>()
 
-    /** Familia con el tamaño óptico de [size] (Inter lo admite de 14 a 32). */
-    fun family(size: Float): FontFamily = families.getOrPut(size.coerceIn(14f, 32f).toInt()) {
-        val opsz = size.coerceIn(14f, 32f)
-        FontFamily(weights.map { w ->
-            Font(R.font.inter, w, variationSettings = FontVariation.Settings(FontVariation.weight(w.weight), FontVariation.Setting("opsz", opsz)))
+    /** Familia con el tamaño óptico de [size] */
+    fun family(size: Float): FontFamily = families.getOrPut(size.toInt()) {
+        FontFamily(drawn.map { (named, weight) ->
+            Font(
+                R.font.google_sans_flex, named,
+                variationSettings = FontVariation.Settings(
+                    FontVariation.weight(weight), FontVariation.Setting("opsz", size), FontVariation.Setting("ROND", ROUNDNESS),
+                ),
+            )
         })
     }
 
-    /** Espaciado dinámico que recomienda Inter para parecerse al de SF: más abierto chico, más cerrado grande. */
-    fun tracking(size: Float) = (-0.0223f + 0.185f * exp(-0.1745f * size)).em
+    /** Un poco más cerrada en los títulos grandes; normal en el texto */
+    fun tracking(size: Float) = (if (size >= 20f) -0.012f else 0f).em
 
     fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(
         fontFamily = family(size.toFloat()), fontSize = size.sp, lineHeight = line.sp,
@@ -139,27 +148,27 @@ object Inter {
 
 /** Tipografía con la escala de iOS (Dynamic Type "Grande") */
 object Type {
-    val largeTitle = Inter.style(34, 41, FontWeight.Bold)
-    val title = Inter.style(28, 34, FontWeight.Bold)
-    val title2 = Inter.style(22, 28, FontWeight.Bold)
-    val title3 = Inter.style(20, 25)
-    val headline = Inter.style(17, 22, FontWeight.SemiBold)
-    val body = Inter.style(17, 22)
-    val callout = Inter.style(16, 21)
-    val subheadline = Inter.style(15, 20)
-    val footnote = Inter.style(13, 18)
-    val caption = Inter.style(12, 16)
+    val largeTitle = Sans.style(34, 42, FontWeight.Bold)
+    val title = Sans.style(28, 34, FontWeight.Bold)
+    val title2 = Sans.style(22, 28, FontWeight.Bold)
+    val title3 = Sans.style(20, 27)
+    val headline = Sans.style(17, 24, FontWeight.SemiBold)
+    val body = Sans.style(17, 25)
+    val callout = Sans.style(16, 23)
+    val subheadline = Sans.style(15, 22)
+    val footnote = Sans.style(13, 19)
+    val caption = Sans.style(12, 16)
 }
 
-/** Los textos sin estilo propio (Material) también van en Inter, con el tamaño óptico de cada uno. */
-private val InterTypography = Typography().run {
-    fun TextStyle.inter() = copy(fontFamily = Inter.family(fontSize.value), letterSpacing = Inter.tracking(fontSize.value))
+/** Los textos sin estilo propio (Material) también van en Google Sans Flex, con su tamaño óptico. */
+private val SansTypography = Typography().run {
+    fun TextStyle.sans() = copy(fontFamily = Sans.family(fontSize.value), letterSpacing = Sans.tracking(fontSize.value))
     copy(
-        displayLarge = displayLarge.inter(), displayMedium = displayMedium.inter(), displaySmall = displaySmall.inter(),
-        headlineLarge = headlineLarge.inter(), headlineMedium = headlineMedium.inter(), headlineSmall = headlineSmall.inter(),
-        titleLarge = titleLarge.inter(), titleMedium = titleMedium.inter(), titleSmall = titleSmall.inter(),
-        bodyLarge = Type.body, bodyMedium = bodyMedium.inter(), bodySmall = bodySmall.inter(),
-        labelLarge = labelLarge.inter(), labelMedium = labelMedium.inter(), labelSmall = labelSmall.inter(),
+        displayLarge = displayLarge.sans(), displayMedium = displayMedium.sans(), displaySmall = displaySmall.sans(),
+        headlineLarge = headlineLarge.sans(), headlineMedium = headlineMedium.sans(), headlineSmall = headlineSmall.sans(),
+        titleLarge = titleLarge.sans(), titleMedium = titleMedium.sans(), titleSmall = titleSmall.sans(),
+        bodyLarge = Type.body, bodyMedium = bodyMedium.sans(), bodySmall = bodySmall.sans(),
+        labelLarge = labelLarge.sans(), labelMedium = labelMedium.sans(), labelSmall = labelSmall.sans(),
     )
 }
 
@@ -188,7 +197,7 @@ fun BravoTheme(accent: Color, appearance: String, content: @Composable () -> Uni
         )
     }
     CompositionLocalProvider(LocalPalette provides palette) {
-        MaterialTheme(colorScheme = scheme, typography = InterTypography, content = content)
+        MaterialTheme(colorScheme = scheme, typography = SansTypography, content = content)
     }
 }
 

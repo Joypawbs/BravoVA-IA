@@ -82,7 +82,7 @@ struct ProductEditor: View {
                     Toggle("Mostrar en la tienda", isOn: $visible)
                 } footer: {
                     Text(visible ? "Los clientes lo ven y lo pueden pedir."
-                         : "Oculto: no sale en el catálogo, la búsqueda ni Brav IA. Los pedidos ya hechos lo conservan.")
+                         : "Oculto: no sale en el catálogo, la búsqueda ni Bravo IA. Los pedidos ya hechos lo conservan.")
                 }
 
                 if store.draft.products[product.sku] != nil {

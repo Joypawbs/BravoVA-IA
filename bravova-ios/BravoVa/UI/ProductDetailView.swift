@@ -103,7 +103,7 @@ struct ProductDetailView: View {
                         dismiss()
                         app.tab = .bravia
                     } label: {
-                        Label("Preguntar a Brav IA", systemImage: "sparkles")
+                        Label("Preguntar a Bravo IA", systemImage: "sparkles")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.glass)

@@ -38,7 +38,8 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.draw.alpha
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -194,15 +195,18 @@ fun Screen(
                 Box(Modifier.widthIn(min = 44.dp)) {
                     when {
                         leading != null -> leading()
-                        navigator?.canPop == true -> GlassCircleButton(Icons.Rounded.ChevronLeft, "Atrás") { navigator.pop() }
+                        navigator?.canPop == true -> GlassCircleButton(Icons.AutoMirrored.Rounded.ArrowBack, "Atrás") { navigator.pop() }
                         dismiss != null -> GlassCircleButton(Icons.Rounded.Close, "Cerrar", onClick = dismiss)
                     }
                 }
                 val titleAlpha by animateFloatAsState(if (showTitle) 1f else 0f, Motion.fade(), label = "title")
-                Box(Modifier.weight(1f).alpha(titleAlpha), contentAlignment = Alignment.Center) {
+                // Como la barra superior de Android: el título a la izquierda, junto al botón de atrás.
+                // Con el logo de la tienda a la izquierda (pestañas), el título va al centro para no chocar
+                val centered = leading != null
+                Box(Modifier.weight(1f).padding(horizontal = Space.m).alpha(titleAlpha), contentAlignment = if (centered) Alignment.Center else Alignment.CenterStart) {
                     Text(
-                        title, style = Type.headline, color = LocalPalette.current.label, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                        title, style = if (centered) Type.headline else Type.title3.copy(fontWeight = FontWeight.SemiBold), color = LocalPalette.current.label, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, textAlign = if (centered) TextAlign.Center else TextAlign.Start,
                         modifier = Modifier.semantics { heading() },
                     )
                 }
@@ -251,7 +255,7 @@ fun GlassCircleButton(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
     }
 }
 
-/** Título grande al principio de una lista (Catálogo, Cuenta, Brav IA...) */
+/** Título grande al principio de una lista (Catálogo, Cuenta, Bravo IA...) */
 @Composable
 fun LargeTitle(title: String, modifier: Modifier = Modifier) {
     Text(

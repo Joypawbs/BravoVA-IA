@@ -1,7 +1,7 @@
 import Foundation
 
 /*
- * Motor de anclaje de Brav IA (traducido de BravIaEngine.kt).
+ * Motor de anclaje de Bravo IA (traducido de BravIaEngine.kt).
  *
  * El modelo solo puede conversar, elegir productos por SKU de una lista que le damos y elegir una
  * receta verificada por su id. Precios, totales, presupuesto, ingredientes y pasos los pone la app
@@ -13,7 +13,7 @@ enum StoreFacts {
     // Reglas oficiales del Bravísimo Club (superbravo.com.do/bravisimo-club)
     static let bravisima = "Con la membresía Bravísima ganas 1 punto por cada RD$100 de compra; cada punto vale RD$1 y se canjea desde 100 puntos. Los puntos de un año vencen el 31 de marzo del año siguiente."
     static let ncf = "Se emiten comprobantes fiscales B01 (crédito fiscal, con RNC) y B02 (consumidor final)."
-    static let support = "Los reportes de productos dañados o vencidos se registran y los revisa el equipo de servicio al cliente. Brav IA no aprueba reembolsos, reposiciones ni notas de crédito."
+    static let support = "Los reportes de productos dañados o vencidos se registran y los revisa el equipo de servicio al cliente. Bravo IA no aprueba reembolsos, reposiciones ni notas de crédito."
     static let all = [hours, bravisima, ncf, support]
 }
 
@@ -101,7 +101,7 @@ struct GroundedReply {
     var recipeMultiplier: Int = 1
 }
 
-/// Una consulta a Brav IA con todo lo que se deduce de ella (receta, presupuesto, personas).
+/// Una consulta a Bravo IA con todo lo que se deduce de ella (receta, presupuesto, personas).
 struct BravIaRequest {
     let query: String
     let store: StoreMode
@@ -157,7 +157,7 @@ enum BravIaEngine {
     static var recipes: [Recipe] { Catalog.shared.recipes }
 
     private static let rules = """
-    Eres Brav IA, la asistente de compras de Supermercados Bravo y El Arca Petshop en República Dominicana.
+    Eres Bravo IA, la asistente de compras de Supermercados Bravo y El Arca Petshop en República Dominicana.
     Hablas español dominicano neutro, con calidez y en pocas palabras.
 
     RESPONDE SIEMPRE con un único objeto JSON con estas claves: "respuesta" (texto para el cliente), "productos" (lista de {"sku", "cantidad"}), "receta_id" ("" si no hay) y "pregunta" ("" si no hace falta).
@@ -516,7 +516,7 @@ enum BravIaEngine {
 
     // MARK: 7. Respuesta local (sin conexión o sin clave)
 
-    private static let offlineImageNotice = "Ahora mismo no puedo analizar imágenes porque Brav IA está sin conexión. Inténtalo de nuevo en un momento; tu foto no se ha enviado."
+    private static let offlineImageNotice = "Ahora mismo no puedo analizar imágenes porque Bravo IA está sin conexión. Inténtalo de nuevo en un momento; tu foto no se ha enviado."
 
     /// Temas que se responden con un hecho de la tienda (en este orden de prioridad)
     private static let factTopics: [(words: [String], fact: String)] = [

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Banco de pruebas de Brav IA: mide por qué responde lento, genérico o sin relación.
+"""Banco de pruebas de Bravo IA: mide por qué responde lento, genérico o sin relación.
 
 Compara, con las mismas preguntas reales:
   A "actual": el prompt de la app 3.2.x copiado al pie de la letra (selectCandidates, buildPrompt,
@@ -173,9 +173,9 @@ FACTS = [
     "Lunes a sábado de 7:00 AM a 10:00 PM. Los domingos está cerrado.",
     "Con la membresía Bravísima ganas 1 punto por cada RD$100 de compra; cada punto vale RD$1 y se canjea desde 100 puntos. Los puntos de un año vencen el 31 de marzo del año siguiente.",
     "Se emiten comprobantes fiscales B01 (crédito fiscal, con RNC) y B02 (consumidor final).",
-    "Los reportes de productos dañados o vencidos se registran y los revisa el equipo de servicio al cliente. Brav IA no aprueba reembolsos, reposiciones ni notas de crédito.",
+    "Los reportes de productos dañados o vencidos se registran y los revisa el equipo de servicio al cliente. Bravo IA no aprueba reembolsos, reposiciones ni notas de crédito.",
 ]
-SYSTEM_ACTUAL = """Eres Brav IA, la asistente de compras de Supermercados Bravo y El Arca Petshop en República Dominicana.
+SYSTEM_ACTUAL = """Eres Bravo IA, la asistente de compras de Supermercados Bravo y El Arca Petshop en República Dominicana.
 Hablas español dominicano neutro, con calidez y en pocas palabras.
 
 RESPONDE SIEMPRE con un único objeto JSON, sin texto antes ni después:
@@ -208,7 +208,7 @@ def build_prompt_actual(query, store, recipe, history, budget):
     if history:
         s += "CONVERSACIÓN RECIENTE:\n"
         for frm_user, text in history[-6:]:
-            s += ("Cliente: " if frm_user else "Brav IA: ") + text[:400].replace("\n", " ") + "\n"
+            s += ("Cliente: " if frm_user else "Bravo IA: ") + text[:400].replace("\n", " ") + "\n"
         s += "\n"
     if recipe:
         s += 'RECETA VERIFICADA: id="%s" (%s). Usa este id en receta_id.\n' % (recipe["id"], recipe["name"])
@@ -459,7 +459,7 @@ def main():
 
 
 def resumen(rs):
-    lines = ["# Banco de pruebas de Brav IA", "",
+    lines = ["# Banco de pruebas de Bravo IA", "",
              "| variante | modelo | n | errores | 429 | reintento esquema | 1er fragmento (mediana) | 1ª letra (mediana) | total (mediana / máx) | prompt tok (mediana) | caché tok | relevancia | temas ajenos sin productos |",
              "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
 

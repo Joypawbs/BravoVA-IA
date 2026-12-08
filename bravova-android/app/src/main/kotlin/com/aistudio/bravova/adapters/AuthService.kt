@@ -68,6 +68,9 @@ class AuthService(private val context: Context) {
         }
     }
 
+    /** Token de la sesión para la nube de pedidos (Firebase lo renueva solo cuando vence) */
+    suspend fun idToken(): String? = runCatching { auth?.currentUser?.getIdToken(false)?.await()?.token }.getOrNull()
+
     fun signOut() {
         auth?.signOut()
         user = null

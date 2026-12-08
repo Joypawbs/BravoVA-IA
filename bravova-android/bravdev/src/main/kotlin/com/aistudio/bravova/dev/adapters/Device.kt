@@ -89,3 +89,16 @@ object CatalogReader {
         context.assets.open("catalogo.json").bufferedReader().use { json.decodeFromString<CatalogFile>(it.readText()) }
     }.getOrNull()
 }
+
+/** La foto de cada producto (assets/fotos.json, el mismo de BravoVa: sku → url); se lee una vez */
+object PhotoReader {
+    private val json = Json { ignoreUnknownKeys = true }
+    @Volatile private var urls: Map<String, String?>? = null
+
+    fun url(context: Context, sku: String): String? {
+        val map = urls ?: runCatching {
+            context.assets.open("fotos.json").bufferedReader().use { json.decodeFromString<Map<String, String?>>(it.readText()) }
+        }.getOrDefault(emptyMap()).also { urls = it }
+        return map[sku]
+    }
+}

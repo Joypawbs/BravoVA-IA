@@ -16,7 +16,7 @@ settings:
     # (secreto del CI) para $(GEMINI_API_KEY) del Info.plist. No se pasa por la línea de
     # comandos porque xcodebuild la imprimiría en el registro.
 packages:
-  # Solo para el inicio de sesión (Google y Apple); Brav IA no usa Firebase
+  # Solo para el inicio de sesión (Google y Apple); Bravo IA no usa Firebase
   Firebase:
     url: https://github.com/firebase/firebase-ios-sdk
     from: "12.0.0"
@@ -51,13 +51,13 @@ targets:
         CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false
         NSCameraUsageDescription: "BravoVa usa la cámara para escanear códigos de barras de productos."
-        NSMicrophoneUsageDescription: "Brav IA usa el micrófono para que puedas dictar tus consultas por voz."
-        NSSpeechRecognitionUsageDescription: "Brav IA convierte tu voz en texto para responder tus consultas."
-        NSPhotoLibraryUsageDescription: "Adjunta fotos de productos o facturas para que Brav IA las analice."
+        NSMicrophoneUsageDescription: "Bravo IA usa el micrófono para que puedas dictar tus consultas por voz."
+        NSSpeechRecognitionUsageDescription: "Bravo IA convierte tu voz en texto para responder tus consultas."
+        NSPhotoLibraryUsageDescription: "Adjunta fotos de productos o facturas para que Bravo IA las analice."
         NSLocationWhenInUseUsageDescription: "BravoVa usa tu ubicación para calcular la distancia y el tiempo de entrega desde la sucursal más cercana."
-        NSMicrophoneUsageDescription: "BravoVa usa el micrófono solo mientras dictas una pregunta a Brav IA."
-        NSSpeechRecognitionUsageDescription: "BravoVa convierte tu voz en texto para preguntarle a Brav IA."
-        NSPhotoLibraryUsageDescription: "Elige una foto (por ejemplo una factura) para preguntarle a Brav IA."
+        NSMicrophoneUsageDescription: "BravoVa usa el micrófono solo mientras dictas una pregunta a Bravo IA."
+        NSSpeechRecognitionUsageDescription: "BravoVa convierte tu voz en texto para preguntarle a Bravo IA."
+        NSPhotoLibraryUsageDescription: "Elige una foto (por ejemplo una factura) para preguntarle a Bravo IA."
         NSFaceIDUsageDescription: "Confirma pagos y canjes de tu Bravísima con Face ID."
         NSSupportsLiveActivities: true
         CFBundleURLTypes:
@@ -135,6 +135,8 @@ targets:
       - path: BravoVa/UI/Kit/Formatting.swift
       - path: BravoVa/UI/Kit/Keyboard.swift
       - path: BravoVa/Resources/Datos/catalogo.json
+        buildPhase: resources
+      - path: BravoVa/Resources/Datos/fotos.json
         buildPhase: resources
     info:
       path: BravDev/Info.plist

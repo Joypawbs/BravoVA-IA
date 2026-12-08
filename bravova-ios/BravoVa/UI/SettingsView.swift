@@ -30,7 +30,7 @@ struct SettingsView: View {
             Section {
                 Toggle(isOn: $haptics) { Label("Vibraciones", systemImage: "iphone.radiowaves.left.and.right") }
             } footer: {
-                Text("Usa el motor háptico del iPhone: cada momento se siente distinto (agregar al carrito, cambiar de tienda, confirmar el pedido, cuando Brav IA termina de responder).")
+                Text("Usa el motor háptico del iPhone: cada momento se siente distinto (agregar al carrito, cambiar de tienda, confirmar el pedido, cuando Bravo IA termina de responder).")
             }
         }
         .navigationTitle("Ajustes")
@@ -96,7 +96,7 @@ struct HelpView: View {
                 Text("Al confirmar el pedido eliges consumidor final (B02) o crédito fiscal (B01). Para B01 escribe tu RNC (9 dígitos) o cédula (11 dígitos); el comprobante lo emite la tienda al cobrar.")
             }
             Section("Pedidos en BravoVa") {
-                Text("BravoVa guarda tu pedido en el teléfono con los precios del catálogo; se paga al recibir o al recoger. Los precios pueden variar en tienda.")
+                Text("BravoVa guarda tu pedido en el teléfono con los precios del catálogo; se paga con Apple Pay o con tarjeta de crédito o débito, y el cobro lo hace Bravo al confirmar. Los precios pueden variar en tienda.")
             }
             Section("Fotos de productos") {
                 Text("Imágenes ilustrativas; el empaque puede variar. Todas se generaron con IA (Gemini) como producto genérico sin marca.")

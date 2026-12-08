@@ -16,7 +16,7 @@ struct WelcomeView: View {
                 VStack(alignment: .leading, spacing: 24) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Bienvenido a BravoVa").font(.largeTitle.bold())
-                        Text("Tu súper y tu tienda de mascotas, con Brav IA para armar la compra.")
+                        Text("Tu súper y tu tienda de mascotas, con Bravo IA para armar la compra.")
                             .foregroundStyle(.secondary)
                     }
 
@@ -81,7 +81,7 @@ struct WelcomeView: View {
                     }
                     .frame(maxWidth: .infinity)
 
-                    Text("Tus pedidos, listas y conversaciones se guardan en este iPhone, con o sin cuenta.")
+                    Text("Con tu cuenta, tus pedidos y puntos te siguen entre iPhone y Android. Tus listas y conversaciones se guardan en este iPhone.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

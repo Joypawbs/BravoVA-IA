@@ -8,7 +8,7 @@ import FirebaseAuth
 /// Inicio de sesión con Firebase Auth (el mismo proyecto de la 3.1).
 /// - Google: flujo web de Firebase (hoja de Safari que vuelve por el esquema app-1-…).
 /// - Apple: "Iniciar sesión con Apple" del sistema, con la credencial pasada a Firebase.
-/// Los pedidos, listas y Bravísima siguen guardados en el teléfono; la cuenta da nombre y foto.
+/// La cuenta da nombre y foto, y lleva los pedidos (y con ellos los puntos) a la nube (4.7).
 @MainActor
 @Observable
 final class AuthService {
@@ -103,6 +103,12 @@ final class AuthService {
     }
 
     // MARK: Común
+
+    /// Token de la sesión para la nube de pedidos (Firebase lo renueva solo cuando vence)
+    func idToken() async -> String? {
+        guard let current = Auth.auth().currentUser else { return nil }
+        return try? await current.getIDToken()
+    }
 
     func signOut() {
         try? Auth.auth().signOut()

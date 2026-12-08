@@ -13,7 +13,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 
 /*
- * Motor de anclaje de Brav IA (el mismo de iOS).
+ * Motor de anclaje de Bravo IA (el mismo de iOS).
  *
  * El modelo solo puede conversar, elegir productos por SKU de una lista que le damos y elegir una
  * receta verificada por su id. Precios, totales, presupuesto, ingredientes y pasos los pone la app
@@ -25,7 +25,7 @@ object StoreFacts {
     // Reglas oficiales del Bravísimo Club (superbravo.com.do/bravisimo-club)
     const val BRAVISIMA = "Con la membresía Bravísima ganas 1 punto por cada RD$100 de compra; cada punto vale RD$1 y se canjea desde 100 puntos. Los puntos de un año vencen el 31 de marzo del año siguiente."
     const val NCF = "Se emiten comprobantes fiscales B01 (crédito fiscal, con RNC) y B02 (consumidor final)."
-    const val SUPPORT = "Los reportes de productos dañados o vencidos se registran y los revisa el equipo de servicio al cliente. Brav IA no aprueba reembolsos, reposiciones ni notas de crédito."
+    const val SUPPORT = "Los reportes de productos dañados o vencidos se registran y los revisa el equipo de servicio al cliente. Bravo IA no aprueba reembolsos, reposiciones ni notas de crédito."
     val all = listOf(HOURS, BRAVISIMA, NCF, SUPPORT)
 }
 
@@ -89,7 +89,7 @@ data class Conversation(
     val title: String get() = messages.firstOrNull { it.fromUser }?.text ?: "Conversación"
 }
 
-/** Una consulta a Brav IA con todo lo que se deduce de ella (receta, presupuesto, personas) */
+/** Una consulta a Bravo IA con todo lo que se deduce de ella (receta, presupuesto, personas) */
 class BravIaRequest(
     val query: String,
     val store: StoreMode,
@@ -126,7 +126,7 @@ class BravIaEngine(private val recipes: List<Recipe>) {
         const val MAX_QTY = 20
 
         private val RULES = """
-            Eres Brav IA, la asistente de compras de Supermercados Bravo y El Arca Petshop en República Dominicana.
+            Eres Bravo IA, la asistente de compras de Supermercados Bravo y El Arca Petshop en República Dominicana.
             Hablas español dominicano neutro, con calidez y en pocas palabras.
 
             RESPONDE SIEMPRE con un único objeto JSON con estas claves: "respuesta" (texto para el cliente), "productos" (lista de {"sku", "cantidad"}), "receta_id" ("" si no hay) y "pregunta" ("" si no hace falta).
@@ -330,7 +330,7 @@ class BravIaEngine(private val recipes: List<Recipe>) {
             return g.replace(".", "").replace(",", "").toIntOrNull()?.takeIf { it in 100..200_000 }
         }
 
-        private const val OFFLINE_IMAGE = "Ahora mismo no puedo analizar imágenes porque Brav IA está sin conexión. Inténtalo de nuevo en un momento; tu foto no se ha enviado."
+        private const val OFFLINE_IMAGE = "Ahora mismo no puedo analizar imágenes porque Bravo IA está sin conexión. Inténtalo de nuevo en un momento; tu foto no se ha enviado."
 
         /** Temas que se responden con un hecho de la tienda (en este orden de prioridad) */
         private val factTopics: List<Pair<List<String>, String>> = listOf(

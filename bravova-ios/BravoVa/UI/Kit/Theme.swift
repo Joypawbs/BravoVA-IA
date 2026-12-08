@@ -27,16 +27,24 @@ enum Radius {
     static let small: CGFloat = 14
     /// Tarjetas de producto, avisos, filas destacadas
     static let card: CGFloat = 20
-    /// Paneles grandes (Bravísima, Brav IA, combos)
+    /// Paneles grandes (Bravísima, Bravo IA, combos)
     static let panel: CGFloat = 26
 }
 
-/// Espacios en múltiplos de 4
+/// Espacios de la app: un escalón más amplios (4.7), para que nada se sienta apretado
 enum Space {
-    static let s: CGFloat = 8
-    static let m: CGFloat = 12
-    static let l: CGFloat = 16
-    static let xl: CGFloat = 20
+    static let s: CGFloat = 10
+    static let m: CGFloat = 16
+    static let l: CGFloat = 20
+    static let xl: CGFloat = 28
+    /// Entre las secciones de Inicio
+    static let section: CGFloat = 36
+    /// Entre las secciones de las listas agrupadas
+    static let listSection: CGFloat = 28
+    /// Alto mínimo de cada fila de lista
+    static let listRow: CGFloat = 52
+    /// Interlineado extra del texto
+    static let line: CGFloat = 2
 }
 
 extension View {

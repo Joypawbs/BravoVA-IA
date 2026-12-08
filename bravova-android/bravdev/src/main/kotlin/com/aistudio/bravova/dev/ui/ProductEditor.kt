@@ -139,7 +139,7 @@ fun ProductEditor(product: Product, onDismiss: () -> Unit) {
                     footer = {
                         Footer(
                             if (visible) "Los clientes lo ven y lo pueden pedir."
-                            else "Oculto: no sale en el catálogo, la búsqueda ni Brav IA. Los pedidos ya hechos lo conservan.",
+                            else "Oculto: no sale en el catálogo, la búsqueda ni Bravo IA. Los pedidos ya hechos lo conservan.",
                         )
                     },
                     rows = rows(row { ToggleRow("Mostrar en la tienda", visible) { visible = it } }),

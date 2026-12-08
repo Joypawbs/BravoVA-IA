@@ -31,9 +31,9 @@ import java.util.concurrent.TimeUnit
 class GeminiFailure(val code: Int, val body: String = "") : Exception() {
     override val message: String
         get() = when (code) {
-            NO_KEY -> "Brav IA no tiene clave de Gemini en esta compilación."
+            NO_KEY -> "Bravo IA no tiene clave de Gemini en esta compilación."
             EMPTY -> "Gemini no devolvió texto."
-            429 -> "Brav IA alcanzó el límite de consultas. Prueba en un minuto."
+            429 -> "Bravo IA alcanzó el límite de consultas. Prueba en un minuto."
             503 -> "Gemini está saturado en este momento. Prueba de nuevo en unos segundos."
             403 -> "La clave de Gemini no tiene permiso (403). ${googleMessage(body)}"
             else -> "Gemini respondió $code: ${body.take(160)}"

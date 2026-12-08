@@ -29,11 +29,11 @@ struct BravIaView: View {
                 .onChange(of: model.messages.last?.text) {
                     if let id = model.messages.last?.id { Motion.run { proxy.scrollTo(id, anchor: .bottom) } }
                 }
-                // Brav IA terminó de escribir: un toque leve avisa sin mirar la pantalla
+                // Bravo IA terminó de escribir: un toque leve avisa sin mirar la pantalla
                 .onChange(of: model.isBusy) { _, busy in if !busy { Haptics.shared.play(.replyDone) } }
             }
             .safeAreaInset(edge: .bottom) { composer }
-            .navigationTitle("Brav IA")
+            .navigationTitle("Bravo IA")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 StoreLogoToolbarItem()
@@ -80,7 +80,7 @@ struct BravIaView: View {
         }
     }
 
-    /// Ideas para empezar, por tienda (todas probadas en el banco de pruebas de Brav IA)
+    /// Ideas para empezar, por tienda (todas probadas en el banco de pruebas de Bravo IA)
     private struct Starter: Hashable {
         let icon: String
         let text: String
@@ -115,7 +115,7 @@ struct BravIaView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .buttonStyle(.glass)
-                .accessibilityHint("Envía esta pregunta a Brav IA")
+                .accessibilityHint("Envía esta pregunta a Bravo IA")
             }
         }
     }
@@ -141,7 +141,7 @@ struct BravIaView: View {
                 .buttonBorderShape(.circle)
                 .accessibilityLabel("Adjuntar foto (por ejemplo una factura)")
                 HStack(spacing: 4) {
-                    TextField(dictation.isRecording ? "Te escucho…" : "Escribe a Brav IA", text: $draft, axis: .vertical)
+                    TextField(dictation.isRecording ? "Te escucho…" : "Escribe a Bravo IA", text: $draft, axis: .vertical)
                         .lineLimit(1...4)
                         .focused($focused)
                         .submitLabel(.send)
@@ -250,7 +250,7 @@ private struct HistorySheet: View {
             Group {
                 if model.history.isEmpty {
                     ContentUnavailableView("Sin conversaciones", systemImage: "clock",
-                                           description: Text("Tus conversaciones con Brav IA se guardan aquí."))
+                                           description: Text("Tus conversaciones con Bravo IA se guardan aquí."))
                 } else {
                     List {
                         ForEach(model.history) { c in
@@ -307,7 +307,7 @@ struct TypingStars: View {
         }
         .padding(.vertical, 6)
         .accessibilityElement()
-        .accessibilityLabel("Brav IA está escribiendo")
+        .accessibilityLabel("Bravo IA está escribiendo")
     }
 }
 
@@ -416,15 +416,26 @@ private struct ItemsCard: View {
     let message: ChatMessage
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
+            // Cada producto con su foto, el nombre en negrita y la cantidad debajo; tocarlo abre su ficha
             ForEach(message.items, id: \.sku) { item in
                 if let p = Catalog.shared.product(sku: item.sku) {
-                    let line = CartLine(product: p, amount: Double(item.qty), note: "")
-                    HStack {
-                        Text(line.title).font(.subheadline).lineLimit(2)
-                        Spacer()
-                        Text(Money.rd(line.total)).font(.subheadline.weight(.semibold)).monospacedDigit()
+                    let line = CartLine(product: p, amount: p.saleUnit.normalized(Double(item.qty)), note: "")
+                    Button { app.open(p, from: "bravoia-\(p.sku)") } label: {
+                        HStack(spacing: 12) {
+                            ProductThumb(product: p).frame(width: 52, height: 52)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(p.name).font(.subheadline.weight(.bold)).lineLimit(2)
+                                Text("\(line.amountText) × \(Money.rd(p.price))")
+                                    .font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                            }
+                            Spacer(minLength: 8)
+                            Text(Money.rd(line.total)).font(.subheadline.weight(.bold)).monospacedDigit()
+                        }
+                        .contentShape(.rect)
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Ver \(p.name)")
                 }
             }
             Divider()
@@ -467,7 +478,7 @@ private struct ItemsCard: View {
     @State private var saved = false
 
     private var listName: String {
-        message.recipe?.name ?? "Brav IA · \(Date.now.formatted(.dateTime.day().month()))"
+        message.recipe?.name ?? "Bravo IA · \(Date.now.formatted(.dateTime.day().month()))"
     }
 
     /// Una sola vez por respuesta: "Agregar todo" y luego "Pedir por mí" no duplican el carrito

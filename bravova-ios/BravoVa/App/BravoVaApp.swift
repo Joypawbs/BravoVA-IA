@@ -50,7 +50,7 @@ struct RootView: View {
             Tab("Catálogo", systemImage: "square.grid.2x2", value: AppTab.catalog) {
                 CatalogView()
             }
-            Tab("Brav IA", systemImage: "sparkles", value: AppTab.bravia) {
+            Tab("Bravo IA", systemImage: "sparkles", value: AppTab.bravia) {
                 BravIaView()
             }
             Tab("Bravísima", systemImage: "creditcard", value: AppTab.bravisima) {
@@ -61,6 +61,10 @@ struct RootView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        // Más aire en toda la app: listas con filas más altas y secciones más separadas, y algo más de interlineado
+        .environment(\.defaultMinListRowHeight, Space.listRow)
+        .listSectionSpacing(Space.listSection)
+        .lineSpacing(Space.line)
         .sheet(item: $app.selectedProduct) { ProductDetailView(product: $0).zoomDestination(app.zoomSource) }
         .environment(\.productZoom, zoom)
         // Cambio de tienda: se siente en la mano además de verse
@@ -73,6 +77,14 @@ struct RootView: View {
             guard !confirmed.isEmpty else { return }
             Haptics.shared.play(.orderPlaced)
             Task { for order in confirmed { await Notifier.schedule(for: order) } }
+        }
+        // Pedidos en la nube de la cuenta: al abrir, al iniciar sesión, al volver internet y tras
+        // cada cambio (con una pausa corta, para juntar varios cambios seguidos en un solo envío)
+        .task(id: CloudSyncTrigger(uid: app.auth.user?.uid, online: Connectivity.shared.isOnline, revision: app.orders.revision)) {
+            guard let uid = app.auth.user?.uid, Connectivity.shared.isOnline == true else { return }
+            try? await Task.sleep(for: .milliseconds(1500))
+            guard !Task.isCancelled else { return }
+            await app.orderSync.sync(uid: uid)
         }
         .sheet(isPresented: $app.showCart) { CartView() }
         .sheet(item: $app.incomingCart) { IncomingCartView(shared: $0) }

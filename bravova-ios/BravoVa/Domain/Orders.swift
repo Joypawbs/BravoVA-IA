@@ -8,11 +8,25 @@ enum FulfillmentMode: String, Codable, CaseIterable, Identifiable {
     var symbol: String { self == .pickup ? "bag" : "box.truck" }
 }
 
+/// Formas de pago, las mismas de la app original: la billetera del teléfono y tarjeta. Efectivo y
+/// tarjeta al recibir ya no se ofrecen; siguen aquí solo para leer los pedidos viejos.
 enum PaymentOption: String, Codable, CaseIterable, Identifiable {
-    case cash, cardOnDelivery
+    case applePay, googlePay, card, cash, cardOnDelivery
     var id: String { rawValue }
-    var title: String { self == .cash ? "Efectivo" : "Tarjeta al recibir" }
-    var symbol: String { self == .cash ? "banknote" : "creditcard" }
+
+    /// Lo que se ofrece en iOS (Google Pay es solo de Android)
+    static let offered: [PaymentOption] = [.applePay, .card]
+
+    private static let titles: [PaymentOption: String] = [
+        .applePay: "Apple Pay", .googlePay: "Google Pay", .card: "Tarjeta de crédito o débito",
+        .cash: "Efectivo", .cardOnDelivery: "Tarjeta al recibir",
+    ]
+    private static let symbols: [PaymentOption: String] = [
+        .applePay: "wallet.pass", .googlePay: "wallet.pass", .card: "creditcard",
+        .cash: "banknote", .cardOnDelivery: "creditcard",
+    ]
+    var title: String { Self.titles[self] ?? rawValue }
+    var symbol: String { Self.symbols[self] ?? "creditcard" }
 }
 
 /// Opciones del pago de la 3.1 (horario, referencia, propina, comprobante fiscal, quien recibe).
@@ -79,6 +93,9 @@ struct Order: Codable, Identifiable, Hashable {
     var longitude: Double?
     /// Puntos Bravísima canjeados en este pedido, 1 punto = RD$1 (4.4)
     var pointsUsed: Int?
+    /// Cuenta dueña del pedido (nil = hecho sin sesión) y cuándo cambió: para la nube (4.7)
+    var owner: String?
+    var updatedAt: Date?
 
     var isWaitingForConnection: Bool { waiting == true }
     /// Desde cuándo corre el seguimiento: al confirmarse, no al guardarse sin conexión
@@ -97,12 +114,24 @@ struct Order: Codable, Identifiable, Hashable {
 
 @Observable
 final class OrderHistory {
-    private(set) var orders: [Order] { didSet { save() } }
+    private(set) var orders: [Order] {
+        didSet {
+            save()
+            if !applyingCloud { revision += 1 }
+        }
+    }
+    /// Sube con cada cambio hecho en este teléfono (no con lo que llega de la nube): avisa que hay que sincronizar
+    private(set) var revision = 0
+    /// Pedidos borrados que la nube todavía no sabe (clave → cuándo, en milisegundos)
+    private(set) var pendingDeletions: [String: Int64]
+    private var applyingCloud = false
+    private static let deletedKey = "pedidos.borrados"
     private static let key = "pedidos"
     private let store: PersistencePort
 
     init(store: PersistencePort = Ports.persistence) {
         self.store = store
+        pendingDeletions = store.load([String: Int64].self, key: Self.deletedKey) ?? [:]
         orders = store.load([Order].self, key: Self.key) ?? []
     }
 
@@ -122,6 +151,7 @@ final class OrderHistory {
         order.latitude = mode == .delivery ? point?.latitude : nil
         order.longitude = mode == .delivery ? point?.longitude : nil
         order.pointsUsed = pointsUsed > 0 ? pointsUsed : nil
+        order.updatedAt = .now
         orders.insert(order, at: 0)
         cart.clear(store)
         return order
@@ -139,6 +169,7 @@ final class OrderHistory {
             line.addedLater = true
             orders[i].lines.append(line)
         }
+        orders[i].updatedAt = .now
     }
 
     private static func line(_ l: CartLine) -> OrderLine {
@@ -153,16 +184,46 @@ final class OrderHistory {
         for i in ids {
             orders[i].waiting = false
             orders[i].confirmedAt = now
+            orders[i].updatedAt = now
         }
         return ids.map { orders[$0] }
     }
 
-    func remove(_ order: Order) { orders.removeAll { $0.id == order.id } }
+    func remove(_ order: Order) {
+        pendingDeletions[OrderSync.key(order)] = OrderSync.millis(.now)
+        orders.removeAll { $0.id == order.id }
+    }
 
     func rate(_ order: Order, stars: Int) {
         guard let i = orders.firstIndex(where: { $0.id == order.id }) else { return }
         orders[i].rating = min(max(stars, 1), 5)
+        orders[i].updatedAt = .now
     }
 
-    private func save() { store.save(orders, key: Self.key) }
+    /// Deja los pedidos como quedaron al mezclar con la nube (sin contar como cambio de este teléfono)
+    func apply(_ result: OrderSync.Result) {
+        guard result.changed else { return }
+        applyingCloud = true
+        orders = result.orders
+        applyingCloud = false
+    }
+
+    /// La nube ya sabe de estos borrados
+    func forgetDeletions(_ keys: [String]) {
+        keys.forEach { pendingDeletions[$0] = nil }
+        save()
+    }
+
+    /// Al cerrar sesión: quita del teléfono los pedidos de esa cuenta (siguen en su nube)
+    func forget(uid: String) {
+        guard orders.contains(where: { $0.owner == uid }) else { return }
+        applyingCloud = true
+        orders.removeAll { $0.owner == uid }
+        applyingCloud = false
+    }
+
+    private func save() {
+        store.save(orders, key: Self.key)
+        store.save(pendingDeletions, key: Self.deletedKey)
+    }
 }
