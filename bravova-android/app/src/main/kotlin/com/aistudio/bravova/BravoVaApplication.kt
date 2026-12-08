@@ -40,7 +40,7 @@ class BravoVaApplication : Application() {
         GeminiClient.warmUp(BuildConfig.GEMINI_API_KEY)
         lateinit var state: AppState
         val haptics = Haptics(this) { state.hapticsOn }
-        state = AppState(prefs, Connectivity(this), haptics, AuthService(this))
+        state = AppState(prefs, Connectivity(this), haptics, AuthService(this, getString(R.string.default_web_client_id)))
         app = state
         Easter.celebrate = haptics::play
         // "Quitar animaciones" del sistema: los huevos solo muestran la frase y suenan
