@@ -127,6 +127,13 @@ jobs:
           sleep 3
           xcrun simctl io "$UDID" screenshot ../capturas/bravia_respuesta.png
           grep -o "BRAVIA_FUENTE=.*" ../ia.log | head -3 || echo "BRAVIA_FUENTE=sin_respuesta"
+          # La lista de productos que arma Bravo IA (fotos, nombres en negrita y cantidades)
+          xcrun simctl terminate "$UDID" com.aistudio.bravova.rdshop 2>/dev/null || true
+          xcrun simctl launch --console-pty "$UDID" com.aistudio.bravova.rdshop -tab bravia \
+            -braviaQuery "Picaderas para ver el juego" > ../ia_lista.log 2>&1 &
+          for i in $(seq 1 45); do grep -q BRAVIA_FUENTE ../ia_lista.log && break; sleep 2; done
+          sleep 3
+          xcrun simctl io "$UDID" screenshot ../capturas/bravia_lista.png
           # El catálogo completo tiene que cargar en la app (500 de Bravo y 250 de El Arca)
           CAT=$(grep -o "CATALOGO .*" ../ia.log | head -1); echo "$CAT"
           B=$(echo "$CAT" | sed -n 's/.*bravo=\([0-9]*\).*/\1/p'); A=$(echo "$CAT" | sed -n 's/.*arca=\([0-9]*\).*/\1/p')
