@@ -61,6 +61,10 @@ struct RootView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        // Más aire en toda la app: listas con filas más altas y secciones más separadas, y algo más de interlineado
+        .environment(\.defaultMinListRowHeight, Space.listRow)
+        .listSectionSpacing(Space.listSection)
+        .lineSpacing(Space.line)
         .sheet(item: $app.selectedProduct) { ProductDetailView(product: $0).zoomDestination(app.zoomSource) }
         .environment(\.productZoom, zoom)
         // Cambio de tienda: se siente en la mano además de verse

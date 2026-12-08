@@ -40,7 +40,7 @@ struct HomeView: View {
 
     private var content: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 24) {
+            LazyVStack(alignment: .leading, spacing: Space.section) {
                 NoticeCard()
                 allCategories
                 ActiveOrderCard()
