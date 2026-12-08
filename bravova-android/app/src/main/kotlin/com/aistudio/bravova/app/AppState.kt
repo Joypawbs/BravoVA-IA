@@ -22,6 +22,7 @@ import com.aistudio.bravova.domain.PriceAlerts
 import com.aistudio.bravova.domain.Product
 import com.aistudio.bravova.domain.RemoteContent
 import com.aistudio.bravova.domain.Restock
+import com.aistudio.bravova.domain.saleUnit
 import com.aistudio.bravova.domain.SavedAddresses
 import com.aistudio.bravova.domain.SearchHistory
 import com.aistudio.bravova.domain.SharedCart
