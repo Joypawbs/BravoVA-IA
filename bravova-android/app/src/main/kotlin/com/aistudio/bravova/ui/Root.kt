@@ -1,5 +1,7 @@
 package com.aistudio.bravova.ui
 
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
@@ -60,6 +62,7 @@ val LocalApp = staticCompositionLocalOf<AppState> { error("Sin AppState") }
  * carrito, carrito compartido, seguimiento, escáner y bienvenida.
  */
 @Composable
+@OptIn(FlowPreview::class)
 fun RootView(app: AppState) {
     val context = LocalContext.current
     val haze = rememberHazeState()
@@ -79,6 +82,13 @@ fun RootView(app: AppState) {
             app.haptics.play(HapticEvent.ORDER_PLACED)
             confirmed.forEach { Notifier.schedule(context, it, app.orderNotices) }
         }
+    }
+    // Pedidos en la nube de la cuenta: al abrir, al iniciar sesión, al volver internet y tras cada
+    // cambio (con una pausa corta, para juntar varios cambios seguidos en un solo envío)
+    LaunchedEffect(Unit) {
+        snapshotFlow { Triple(app.auth.user?.uid, app.connectivity.isOnline, app.orders.revision) }
+            .debounce(SYNC_PAUSE_MS)
+            .collect { (uid, online, _) -> if (uid != null && online == true) app.orderSync.sync(uid) }
     }
     // Enlaces, atajos y avisos que llegan con la app abierta o al abrirla
     LaunchedEffect(Unit) {
@@ -186,3 +196,6 @@ object Captures {
     /** Pregunta para Brav IA al abrir (prueba del CI) */
     var bravia: String? = null
 }
+
+/** Pausa antes de sincronizar los pedidos, para juntar varios cambios seguidos */
+private const val SYNC_PAUSE_MS = 1_500L

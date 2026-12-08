@@ -1,6 +1,9 @@
 package com.aistudio.bravova.domain
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.setValue
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.random.Random
@@ -99,6 +102,9 @@ data class Order(
     val longitude: Double? = null,
     /** Puntos Bravísima canjeados en este pedido (1 punto = RD$1) */
     val pointsUsed: Int? = null,
+    /** Cuenta dueña del pedido (null = hecho sin sesión) y cuándo cambió: para la nube (4.7) */
+    val owner: String? = null,
+    val updatedAt: Long? = null,
 ) {
     val isWaitingForConnection: Boolean get() = waiting == true
     /** Desde cuándo corre el seguimiento: al confirmarse, no al guardarse sin conexión */
@@ -118,6 +124,14 @@ data class Order(
 class OrderHistory(private val store: PersistencePort = Ports.persistence) {
     val orders = mutableStateListOf<Order>().apply { addAll(store.load<List<Order>>(KEY).orEmpty()) }
 
+    /** Pedidos borrados que la nube todavía no sabe (clave → cuándo) */
+    private val tombstones = store.load<Map<String, Long>>(DELETED_KEY).orEmpty().toMutableMap()
+    val pendingDeletions: Map<String, Long> get() = tombstones
+
+    /** Sube con cada cambio hecho en este teléfono (no con lo que llega de la nube): avisa que hay que sincronizar */
+    var revision by mutableIntStateOf(0)
+        private set
+
     fun place(
         cart: Cart, shop: StoreMode, mode: FulfillmentMode, branch: String, address: String,
         payment: PaymentOption, extras: OrderExtras? = null, point: DeliveryPoint? = null, online: Boolean = true,
@@ -134,7 +148,7 @@ class OrderHistory(private val store: PersistencePort = Ports.persistence) {
             waiting = !online, confirmedAt = if (online) now else null,
             pin = Random.nextInt(0, 10_000).toString().padStart(4, '0'),
             latitude = point?.latitude?.takeIf { delivery }, longitude = point?.longitude?.takeIf { delivery },
-            pointsUsed = pointsUsed.takeIf { it > 0 },
+            pointsUsed = pointsUsed.takeIf { it > 0 }, updatedAt = now,
         )
         orders.add(0, order)
         save()
@@ -157,7 +171,7 @@ class OrderHistory(private val store: PersistencePort = Ports.persistence) {
         } else {
             order.lines + line(CartLine(product, sale.normalized(amount), "")).copy(addedLater = true)
         }
-        orders[i] = order.copy(lines = lines)
+        orders[i] = order.copy(lines = lines, updatedAt = System.currentTimeMillis())
         save()
     }
 
@@ -165,7 +179,7 @@ class OrderHistory(private val store: PersistencePort = Ports.persistence) {
     fun confirmWaiting(now: Long = System.currentTimeMillis()): List<Order> {
         val confirmed = mutableListOf<Order>()
         orders.indices.filter { orders[it].isWaitingForConnection }.forEach { i ->
-            orders[i] = orders[i].copy(waiting = false, confirmedAt = now)
+            orders[i] = orders[i].copy(waiting = false, confirmedAt = now, updatedAt = now)
             confirmed += orders[i]
         }
         if (confirmed.isNotEmpty()) save()
@@ -174,22 +188,51 @@ class OrderHistory(private val store: PersistencePort = Ports.persistence) {
 
     fun remove(order: Order) {
         orders.removeAll { it.id == order.id }
+        tombstones[OrderSync.key(order)] = System.currentTimeMillis()
         save()
     }
 
     fun rate(order: Order, stars: Int) {
         val i = orders.indexOfFirst { it.id == order.id }
         if (i < 0) return
-        orders[i] = orders[i].copy(rating = stars.coerceIn(1, 5))
+        orders[i] = orders[i].copy(rating = stars.coerceIn(1, 5), updatedAt = System.currentTimeMillis())
         save()
     }
 
     fun order(id: String): Order? = orders.firstOrNull { it.id == id }
 
-    private fun save() = store.save<List<Order>>(orders.toList(), KEY)
+    /** Deja los pedidos como quedaron al mezclar con la nube (sin contar como cambio de este teléfono) */
+    fun apply(result: OrderSync.Result) {
+        if (!result.changed) return
+        orders.clear()
+        orders.addAll(result.orders)
+        persist()
+    }
+
+    /** La nube ya sabe de estos borrados */
+    fun forgetDeletions(keys: Collection<String>) {
+        keys.forEach(tombstones::remove)
+        store.save<Map<String, Long>>(tombstones.toMap(), DELETED_KEY)
+    }
+
+    /** Al cerrar sesión: quita del teléfono los pedidos de esa cuenta (siguen en su nube) */
+    fun forget(uid: String) {
+        if (orders.removeAll { it.owner == uid }) persist()
+    }
+
+    private fun save() {
+        persist()
+        revision++
+    }
+
+    private fun persist() {
+        store.save<List<Order>>(orders.toList(), KEY)
+        store.save<Map<String, Long>>(tombstones.toMap(), DELETED_KEY)
+    }
 
     private companion object {
         const val KEY = "pedidos"
+        const val DELETED_KEY = "pedidos.borrados"
 
         fun line(l: CartLine) = OrderLine(
             sku = l.product.sku, name = l.product.name, qty = l.amount, unitPrice = l.product.price,

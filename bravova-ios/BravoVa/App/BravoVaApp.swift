@@ -74,6 +74,14 @@ struct RootView: View {
             Haptics.shared.play(.orderPlaced)
             Task { for order in confirmed { await Notifier.schedule(for: order) } }
         }
+        // Pedidos en la nube de la cuenta: al abrir, al iniciar sesión, al volver internet y tras
+        // cada cambio (con una pausa corta, para juntar varios cambios seguidos en un solo envío)
+        .task(id: CloudSyncTrigger(uid: app.auth.user?.uid, online: Connectivity.shared.isOnline, revision: app.orders.revision)) {
+            guard let uid = app.auth.user?.uid, Connectivity.shared.isOnline == true else { return }
+            try? await Task.sleep(for: .milliseconds(1500))
+            guard !Task.isCancelled else { return }
+            await app.orderSync.sync(uid: uid)
+        }
         .sheet(isPresented: $app.showCart) { CartView() }
         .sheet(item: $app.incomingCart) { IncomingCartView(shared: $0) }
         .fullScreenCover(isPresented: $app.showScanner) { ScannerView() }

@@ -68,6 +68,8 @@ final class AppState {
     let orders = OrderHistory()
     let lists = ShoppingLists()
     let auth = AuthService()
+    /// Pedidos (y con ellos los puntos) iguales en iOS y Android con la misma cuenta
+    @ObservationIgnored private(set) lazy var orderSync = OrderCloudSync(orders: orders, cloud: FirestoreOrderCloud { [auth] in await auth.idToken() })
     let favorites = Favorites()
     let searches = SearchHistory()
     let priceAlerts = PriceAlerts()
@@ -84,6 +86,12 @@ final class AppState {
     var zoomSource: String?
 
     /// Abre la ficha creciendo desde la tarjeta tocada
+    /// Cierra la sesión; si todo ya está en la nube, los pedidos de la cuenta salen del teléfono
+    func signOut() {
+        if let uid = auth.user?.uid { orderSync.signedOut(uid: uid) }
+        auth.signOut()
+    }
+
     func open(_ product: Product, from source: String) {
         zoomSource = source
         selectedProduct = product

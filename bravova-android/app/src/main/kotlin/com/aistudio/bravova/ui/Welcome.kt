@@ -83,7 +83,7 @@ fun WelcomeScreen(onDone: () -> Unit) {
             SignInError(app.auth)
         }
         Text(
-            "Tus pedidos, listas y conversaciones se guardan en este teléfono, con o sin cuenta.",
+            "Con tu cuenta, tus pedidos y puntos te siguen entre Android y iPhone. Tus listas y conversaciones se guardan en este teléfono.",
             style = Type.footnote, color = palette.secondaryLabel,
         )
     }

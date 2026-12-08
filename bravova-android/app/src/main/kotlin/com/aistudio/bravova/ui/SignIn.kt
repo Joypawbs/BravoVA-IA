@@ -44,13 +44,14 @@ import kotlinx.coroutines.launch
 
 /*
  * Inicio de sesión, igual que en iOS: con cuenta se ve nombre, correo y foto; sin cuenta, el botón
- * "Continuar con Google" de vidrio. Los datos siguen en el teléfono con o sin cuenta.
+ * "Continuar con Google" de vidrio. Con la cuenta, los pedidos (y los puntos) se sincronizan.
  */
 
 /** Botón de vidrio "Continuar con Google" (en iOS: .glass con g.circle.fill). */
 @Composable
 fun GoogleSignInButton(modifier: Modifier = Modifier) {
-    val auth = LocalApp.current.auth
+    val app = LocalApp.current
+    val auth = app.auth
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val accent = MaterialTheme.colorScheme.primary
@@ -96,7 +97,8 @@ fun SignInError(auth: AuthService, modifier: Modifier = Modifier) {
 /** Sección de Cuenta: perfil con cerrar sesión, o el botón para entrar. */
 @Composable
 fun AccountSessionSection() {
-    val auth = LocalApp.current.auth
+    val app = LocalApp.current
+    val auth = app.auth
     val scope = rememberCoroutineScope()
     val user = auth.user
     if (user != null) {
@@ -111,12 +113,12 @@ fun AccountSessionSection() {
                 }
             }
             GroupRow("Cerrar sesión", titleColor = Color(0xFFFF3B30), chevron = false, onClick = {
-                auth.signOut()
+                app.signOut()
                 scope.launch { auth.forgetChosenAccount() }
             })
         }
     } else {
-        GroupSection(header = "Inicia sesión", footer = "Tus pedidos, listas y tarjeta Bravísima se guardan en este teléfono, con o sin cuenta.") {
+        GroupSection(header = "Inicia sesión", footer = "Con tu cuenta, tus pedidos y puntos Bravísima son los mismos en Android y en iPhone. Sin cuenta se guardan solo en este teléfono.") {
             Column(Modifier.padding(Space.l), verticalArrangement = Arrangement.spacedBy(Space.m)) {
                 GoogleSignInButton(Modifier.fillMaxWidth())
                 SignInError(auth)
