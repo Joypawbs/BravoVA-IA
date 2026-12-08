@@ -67,8 +67,8 @@ def contrato_swift():
     facts = [consts[k] for k in orden]
     max_qty = int(_uno(r"static let maxQty = (\d+)", eng, "maxQty en Swift"))
     # Cadena multilínea de Swift: se quita la sangría de las comillas de cierre
-    cuerpo = _uno(r'private static let rules = """\n(.*?)\n( *)"""', eng, "las reglas en Swift")
-    cierre = re.search(r'private static let rules = """\n.*?\n( *)"""', eng, re.S).group(1)
+    cuerpo = _uno(r'(?:private )?static let rules = """\n(.*?)\n( *)"""', eng, "las reglas en Swift")
+    cierre = re.search(r'(?:private )?static let rules = """\n.*?\n( *)"""', eng, re.S).group(1)
     reglas = "\n".join(l[len(cierre):] if l.startswith(cierre) else l.lstrip(" ") for l in cuerpo.split("\n"))
     interp = '\\(StoreFacts.all.map { "- \\($0)" }.joined(separator: "\\n"))'
     if interp not in reglas:
@@ -97,7 +97,7 @@ def contrato_kotlin():
     orden = [x.strip() for x in _uno(r"val all = listOf\(([^)]*)\)", facts_src, "StoreFacts.all en Kotlin").split(",")]
     facts = [consts[k] for k in orden]
     max_qty = int(_uno(r"const val MAX_QTY = (\d+)", eng, "MAX_QTY en Kotlin"))
-    reglas = _trim_indent(_uno(r'private val RULES = """(.*?)"""\.trimIndent\(\)', eng, "RULES en Kotlin"))
+    reglas = _trim_indent(_uno(r'(?:private )?val RULES = """(.*?)"""\.trimIndent\(\)', eng, "RULES en Kotlin"))
     if not re.search(r'"""\.trimIndent\(\) \+ "\\n" \+ StoreFacts\.all\.joinToString\("\\n"\) \{ "- \$it" \}', eng):
         print("::error::RULES de Kotlin ya no termina con los HECHOS DE LA TIENDA como antes; actualiza el banco.")
         sys.exit(1)
