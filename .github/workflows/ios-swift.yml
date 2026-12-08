@@ -181,22 +181,14 @@ jobs:
           UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for r in json.load(sys.stdin)["devices"].values() for d in r][0])')
           APPID=com.aistudio.bravova.rdshop
           VIDEO="$GITHUB_WORKSPACE/capturas/demo.mp4"
-          # Cada pantalla se abre con los argumentos de arranque de la app (los enlaces bravova://
-          # muestran el aviso del sistema «¿Abrir en BravoVa?» y taparían el video)
-          ver() { xcrun simctl terminate "$UDID" $APPID 2>/dev/null || true; sleep 1
-                  xcrun simctl launch "$UDID" $APPID "${@:2}" >/dev/null; sleep "$1"; }
+          # La app recorre sus pantallas sola ("-demo 1"), sin reiniciarse: se graba cuando ya cargó
           xcrun simctl terminate "$UDID" com.aistudio.bravova.dev 2>/dev/null || true
           xcrun simctl terminate "$UDID" $APPID 2>/dev/null || true
-          sleep 2
-          # Empieza en la pantalla de inicio de iOS (se ve el ícono)
-          xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$VIDEO" & REC=$!
+          xcrun simctl launch "$UDID" $APPID -tab home -demo 1 >/dev/null
           sleep 3
-          ver 6 -tab home
-          ver 5 -tab home -abrir producto -sku BRV-001
-          ver 5 -tab home -abrir carrito
-          ver 4 -tab catalog
-          ver 4 -tab bravisima
-          ver 18 -tab bravia -braviaQuery "Picaderas para ver el juego"
+          xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$VIDEO" & REC=$!
+          # Recorrido (~25 s) y la respuesta de Bravo IA con sus fotos
+          sleep 48
           kill -INT $REC; wait $REC || true
           ls -l "$VIDEO"
       - uses: actions/upload-artifact@v4

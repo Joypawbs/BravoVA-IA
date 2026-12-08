@@ -133,6 +133,8 @@ struct RootView: View {
             if let egg = UserDefaults.standard.string(forKey: "huevo") {
                 Task { try? await Task.sleep(for: .seconds(1)); Easter.shared.check(egg) }
             }
+            // Video de demostración del CI: "-demo 1" recorre la app sola, sin reiniciarla
+            if UserDefaults.standard.bool(forKey: "demo") { Task { await DemoTour.run(app) } }
         }
     }
 }
@@ -165,5 +167,34 @@ struct StartupSkeleton: View {
         .padding()
         .accessibilityElement()
         .accessibilityLabel("Cargando")
+    }
+}
+
+/// Recorrido del video de demostración (solo con "-demo 1", desde el CI): producto, carrito,
+/// catálogo, Bravísima y una consulta a Bravo IA, con las animaciones reales de la app.
+@MainActor
+enum DemoTour {
+    private static func wait(_ seconds: Double) async { try? await Task.sleep(for: .seconds(seconds)) }
+
+    static func run(_ app: AppState) async {
+        await wait(4)
+        let products = Catalog.shared.products(for: app.store)
+        app.selectedProduct = Catalog.shared.product(sku: "BRV-001") ?? products.first
+        await wait(5)
+        app.selectedProduct = nil
+        await wait(1)
+        if let first = products.first { app.cart.add(first.sku, amount: 2) }
+        if let fresh = products.first(where: { $0.saleUnit == .pound }) { app.cart.add(fresh.sku, amount: 1.5) }
+        app.showCart = true
+        await wait(5)
+        app.showCart = false
+        await wait(1)
+        app.tab = .catalog
+        await wait(4)
+        app.tab = .bravisima
+        await wait(4)
+        app.tab = .bravia
+        await wait(1)
+        app.braviaPrompt = "Picaderas para ver el juego"
     }
 }
