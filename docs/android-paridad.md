@@ -53,9 +53,9 @@ App nativa en Kotlin y Jetpack Compose (`bravova-android/`). Es el mismo diseño
 | Barra de pestañas | Barra inferior desenfocada sobre el contenido |
 | Barra de arriba (sin franja, el contenido se desvanece al pasar) | Desenfoque progresivo: fuerte arriba y nada abajo |
 | Botones de la barra: grupo de la derecha en una cápsula, atrás y cerrar en círculo | Cápsula y círculo desenfocados |
-| Menús (tienda, orden, listas, Brav IA, selectores) | Menú desenfocado de esquinas grandes, ícono a la derecha y marca a la izquierda, crece desde el botón |
+| Menús (tienda, orden, listas, Bravo IA, selectores) | Menú desenfocado de esquinas grandes, ícono a la derecha y marca a la izquierda, crece desde el botón |
 | Barras de abajo con la acción principal (Continuar, Confirmar, Añadir al carrito) | Barra desenfocada de borde a borde |
-| Composer y botones de Brav IA, burbujas flotantes (carrito, sumar al pedido, escáner) | Cápsula desenfocada |
+| Composer y botones de Bravo IA, burbujas flotantes (carrito, sumar al pedido, escáner) | Cápsula desenfocada |
 | `.glassProminent` (botón principal) | Rojo de la marca, sólido |
 | `.glass` (botón secundario) | Cápsula desenfocada |
 | El logo | Sin vidrio ni desenfoque (igual que iOS) |
@@ -67,7 +67,7 @@ translúcida, sin desenfoque.
 
 ```
 cd bravova-android
-./gradlew :app:testDebugUnitTest      # pruebas del dominio (Code 128, texto y motor de Brav IA)
+./gradlew :app:testDebugUnitTest      # pruebas del dominio (Code 128, texto y motor de Bravo IA)
 ./gradlew :app:assembleDebug          # APK de prueba
 ```
 
@@ -75,4 +75,4 @@ La firma de lanzamiento sale de los secretos `BRAVOVA_KEYSTORE_BASE64` y `BRAVOV
 `local.properties` (`BRAVOVA_KEYSTORE_FILE` y `BRAVOVA_KEYSTORE_PASSWORD_FILE`, fuera del repo).
 
 La clave de Gemini se lee del secreto `GEMINI_API_KEY` o de `bravova-android/local.properties`
-(que no se sube). Sin clave, Brav IA responde con el motor local y lo dice en cada respuesta.
+(que no se sube). Sin clave, Bravo IA responde con el motor local y lo dice en cada respuesta.

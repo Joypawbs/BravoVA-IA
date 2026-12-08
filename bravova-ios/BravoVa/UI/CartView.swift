@@ -33,7 +33,7 @@ struct CartView: View {
                     ContentUnavailableView {
                         Label("Tu carrito está vacío", systemImage: "cart")
                     } description: {
-                        Text("Añade productos desde Inicio, el Catálogo o Brav IA.")
+                        Text("Añade productos desde Inicio, el Catálogo o Bravo IA.")
                     } actions: {
                         Button("Ver catálogo") { dismiss(); app.tab = .catalog }
                             .buttonStyle(.glassProminent)

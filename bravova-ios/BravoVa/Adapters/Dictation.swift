@@ -3,7 +3,7 @@ import Speech
 import AVFoundation
 import Observation
 
-/// Dictado por voz para Brav IA (es-DO). Pide permiso de micrófono y de reconocimiento la
+/// Dictado por voz para Bravo IA (es-DO). Pide permiso de micrófono y de reconocimiento la
 /// primera vez; si el iPhone lo permite, reconoce en el propio teléfono.
 @MainActor
 @Observable

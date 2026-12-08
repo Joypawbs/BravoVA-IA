@@ -83,7 +83,7 @@ class AppState(val prefs: PreferencesStore, val connectivity: Connectivity, val 
     var showCart by mutableStateOf(false)
     /** Pedir el foco en la búsqueda de Inicio (atajo "Buscar") */
     var focusSearch by mutableStateOf(false)
-    /** Pregunta que llega por enlace bravova://bravia?q=… para enviarla a Brav IA */
+    /** Pregunta que llega por enlace bravova://bravia?q=… para enviarla a Bravo IA */
     var braviaPrompt by mutableStateOf<String?>(null)
     /** Pedido cuyo seguimiento se muestra en hoja (desde un enlace o un aviso) */
     var trackingOrder by mutableStateOf<Order?>(null)

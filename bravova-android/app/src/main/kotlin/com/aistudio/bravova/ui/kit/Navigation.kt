@@ -255,7 +255,7 @@ fun GlassCircleButton(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
     }
 }
 
-/** Título grande al principio de una lista (Catálogo, Cuenta, Brav IA...) */
+/** Título grande al principio de una lista (Catálogo, Cuenta, Bravo IA...) */
 @Composable
 fun LargeTitle(title: String, modifier: Modifier = Modifier) {
     Text(

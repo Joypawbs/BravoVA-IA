@@ -42,7 +42,7 @@ class Cart(private val store: PersistencePort = Ports.persistence) {
     /** + y −: un paso (1 unidad o ½ lb) por toque */
     fun step(sku: String, by: Int) = set(sku, quantity(sku) + by * sale(sku).step)
 
-    /** Suma una cantidad en su unidad (de una lista, un pedido o Brav IA: 2 = 2 unidades o 2 lb) */
+    /** Suma una cantidad en su unidad (de una lista, un pedido o Bravo IA: 2 = 2 unidades o 2 lb) */
     fun add(sku: String, amount: Double) = set(sku, quantity(sku) + amount)
 
     fun set(sku: String, amount: Double) {

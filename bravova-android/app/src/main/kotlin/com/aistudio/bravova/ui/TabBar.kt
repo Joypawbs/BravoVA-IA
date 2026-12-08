@@ -60,7 +60,7 @@ private data class TabItem(val tab: AppTab, val title: String, val on: ImageVect
 private val tabs = listOf(
     TabItem(AppTab.HOME, "Inicio", Icons.Filled.Home, Icons.Outlined.Home),
     TabItem(AppTab.CATALOG, "Catálogo", Icons.Rounded.GridView, Icons.Outlined.GridView),
-    TabItem(AppTab.BRAVIA, "Brav IA", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome),
+    TabItem(AppTab.BRAVIA, "Bravo IA", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome),
     TabItem(AppTab.BRAVISIMA, "Bravísima", Icons.Filled.CreditCard, Icons.Outlined.CreditCard),
     TabItem(AppTab.ACCOUNT, "Cuenta", Icons.Filled.AccountCircle, Icons.Outlined.AccountCircle),
 )

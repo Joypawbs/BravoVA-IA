@@ -75,7 +75,7 @@ jobs:
           echo "DEVAPP=$PWD/build/dd/Build/Products/Debug-iphonesimulator/BravDev.app" >> "$GITHUB_ENV"
           # Solo el largo de la clave, nunca la clave
           LEN=$(/usr/libexec/PlistBuddy -c "Print :BravIAGeminiKey" "$APP/Info.plist" 2>/dev/null | tr -d '\n' | wc -c | tr -d ' ')
-          echo "Brav IA: clave de Gemini en la app: $LEN caracteres"
+          echo "Bravo IA: clave de Gemini en la app: $LEN caracteres"
       - name: Capturas de cada pestaña
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c '
@@ -119,7 +119,7 @@ jobs:
             sleep 8
             xcrun simctl io "$UDID" screenshot "../capturas/huevo_$HUEVO.png"
           done
-          # Brav IA de verdad: una consulta y la línea BRAVIA_FUENTE que imprime la app
+          # Bravo IA de verdad: una consulta y la línea BRAVIA_FUENTE que imprime la app
           xcrun simctl terminate "$UDID" com.aistudio.bravova.rdshop 2>/dev/null || true
           xcrun simctl launch --console-pty "$UDID" com.aistudio.bravova.rdshop -tab bravia \
             -braviaQuery "¿Cómo hago un sancocho para 6 personas?" > ../ia.log 2>&1 &

@@ -24,7 +24,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.util.UUID
 
-/** Conversación con Brav IA: envía, muestra en vivo, ancla al catálogo y guarda el historial */
+/** Conversación con Bravo IA: envía, muestra en vivo, ancla al catálogo y guarda el historial */
 class BravIaModel(private val scope: CoroutineScope, private val assistant: AssistantPort = Ports.assistant) {
     val messages = mutableStateListOf<ChatMessage>()
     var isBusy by mutableStateOf(false)

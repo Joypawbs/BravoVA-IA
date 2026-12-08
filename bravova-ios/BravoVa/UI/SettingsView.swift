@@ -30,7 +30,7 @@ struct SettingsView: View {
             Section {
                 Toggle(isOn: $haptics) { Label("Vibraciones", systemImage: "iphone.radiowaves.left.and.right") }
             } footer: {
-                Text("Usa el motor háptico del iPhone: cada momento se siente distinto (agregar al carrito, cambiar de tienda, confirmar el pedido, cuando Brav IA termina de responder).")
+                Text("Usa el motor háptico del iPhone: cada momento se siente distinto (agregar al carrito, cambiar de tienda, confirmar el pedido, cuando Bravo IA termina de responder).")
             }
         }
         .navigationTitle("Ajustes")

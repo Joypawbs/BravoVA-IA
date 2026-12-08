@@ -1,7 +1,7 @@
 #!/bin/bash
 # Capturas de la app de Android en el emulador del CI (android.yml). Abre cada pantalla con los
 # argumentos de captura de MainActivity (--es tab …, --es abrir …, --es bravia …) y guarda un PNG.
-# Al final dice de dónde salió la respuesta de Brav IA (BRAVIA_FUENTE=gemini|local|partial).
+# Al final dice de dónde salió la respuesta de Bravo IA (BRAVIA_FUENTE=gemini|local|partial).
 # El emulador del CI a veces corta la conexión con adb ("error: closed"): cada orden espera al
 # dispositivo y se reintenta, y una captura que falla no detiene las demás.
 set -uo pipefail

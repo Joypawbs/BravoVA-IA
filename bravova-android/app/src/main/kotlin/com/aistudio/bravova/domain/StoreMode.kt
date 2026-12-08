@@ -24,11 +24,11 @@ enum class StoreMode(val raw: String) {
         private val profiles = mapOf(
             BRAVO to Profile(
                 "Supermercados Bravo", "Bravo", "Los expertos en vender barato", "BRV",
-                "Buscar productos o marcas", "Compra con Brav IA", "Pídele recetas o una compra con tu presupuesto.",
+                "Buscar productos o marcas", "Compra con Bravo IA", "Pídele recetas o una compra con tu presupuesto.",
             ),
             ARCA to Profile(
                 "El Arca Petshop", "El Arca", "Nutrición y cuidado de mascotas", "ARC",
-                "Buscar productos o mascotas", "Asesoría con Brav IA", "Pregunta por alimento y cuidado de tu mascota.",
+                "Buscar productos o mascotas", "Asesoría con Bravo IA", "Pregunta por alimento y cuidado de tu mascota.",
             ),
         )
 

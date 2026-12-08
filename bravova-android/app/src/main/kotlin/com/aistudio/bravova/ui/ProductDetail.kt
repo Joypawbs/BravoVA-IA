@@ -189,7 +189,7 @@ fun ProductDetailScreen(product: Product) {
 
             NutritionCard(product)
             SaveToListMenu(product.sku)
-            GlassButton("Preguntar a Brav IA", Modifier.fillMaxWidth(), icon = Icons.Rounded.AutoAwesome) {
+            GlassButton("Preguntar a Bravo IA", Modifier.fillMaxWidth(), icon = Icons.Rounded.AutoAwesome) {
                 dismiss?.invoke()
                 app.tab = AppTab.BRAVIA
             }

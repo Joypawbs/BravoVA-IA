@@ -157,7 +157,7 @@ fun CartScreen() {
     ) { padding ->
         if (lines.isEmpty()) {
             EmptyState(
-                Icons.Outlined.ShoppingCart, "Tu carrito está vacío", "Añade productos desde Inicio, el Catálogo o Brav IA.",
+                Icons.Outlined.ShoppingCart, "Tu carrito está vacío", "Añade productos desde Inicio, el Catálogo o Bravo IA.",
                 Modifier.padding(padding),
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.m)) {

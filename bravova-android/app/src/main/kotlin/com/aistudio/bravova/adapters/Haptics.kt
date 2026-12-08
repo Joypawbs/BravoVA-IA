@@ -19,7 +19,7 @@ enum class HapticEvent {
     ORDER_PLACED,
     /** Cambio de tienda: dos toques, nítido y luego redondo */
     STORE_SWITCH,
-    /** Brav IA terminó de escribir: un toque leve */
+    /** Bravo IA terminó de escribir: un toque leve */
     REPLY_DONE,
     /** El pedido avanzó de etapa: doble toque */
     STAGE_CHANGE,

@@ -14,7 +14,7 @@ enum HapticEvent: CaseIterable {
     case orderPlaced
     /// Cambio de tienda: dos toques, nítido y luego redondo
     case storeSwitch
-    /// Brav IA terminó de escribir: un toque leve
+    /// Bravo IA terminó de escribir: un toque leve
     case replyDone
     /// El pedido avanzó de etapa: doble toque
     case stageChange

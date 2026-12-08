@@ -53,7 +53,7 @@ final class Cart {
         set(sku, to: quantity(sku) + Double(steps) * Self.sale(sku).step)
     }
 
-    /// Suma una cantidad en su unidad (de una lista, un pedido o Brav IA: 2 = 2 unidades o 2 lb)
+    /// Suma una cantidad en su unidad (de una lista, un pedido o Bravo IA: 2 = 2 unidades o 2 lb)
     func add(_ sku: String, amount: Double) {
         set(sku, to: quantity(sku) + amount)
     }

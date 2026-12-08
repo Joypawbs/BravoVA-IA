@@ -193,7 +193,7 @@ object Captures {
     var open: String? = null
     var sku: String? = null
     var egg: String? = null
-    /** Pregunta para Brav IA al abrir (prueba del CI) */
+    /** Pregunta para Bravo IA al abrir (prueba del CI) */
     var bravia: String? = null
 }
 

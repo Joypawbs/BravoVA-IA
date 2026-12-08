@@ -150,7 +150,7 @@ fun AccountScreen() {
                 GroupSection {
                     ValueRow("Versión", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
                     RowDivider()
-                    ValueRow("Brav IA", if (Ports.assistant.isAvailable) "Conectada" else "Sin conexión")
+                    ValueRow("Bravo IA", if (Ports.assistant.isAvailable) "Conectada" else "Sin conexión")
                 }
             }
         }
@@ -490,7 +490,7 @@ fun SettingsScreen() {
                 }
             }
             item("vibrar") {
-                GroupSection(footer = "Cada momento se siente distinto: agregar al carrito, cambiar de tienda, confirmar el pedido, cuando Brav IA termina de responder.") {
+                GroupSection(footer = "Cada momento se siente distinto: agregar al carrito, cambiar de tienda, confirmar el pedido, cuando Bravo IA termina de responder.") {
                     ToggleRow("Vibraciones", app.hapticsOn, icon = Icons.Outlined.Vibration) { app.changeHaptics(it) }
                 }
             }

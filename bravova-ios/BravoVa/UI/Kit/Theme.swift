@@ -27,7 +27,7 @@ enum Radius {
     static let small: CGFloat = 14
     /// Tarjetas de producto, avisos, filas destacadas
     static let card: CGFloat = 20
-    /// Paneles grandes (Bravísima, Brav IA, combos)
+    /// Paneles grandes (Bravísima, Bravo IA, combos)
     static let panel: CGFloat = 26
 }
 

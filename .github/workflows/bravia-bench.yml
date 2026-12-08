@@ -1,10 +1,10 @@
-name: Brav IA (banco de pruebas)
+name: Bravo IA (banco de pruebas)
 
-# Mide velocidad y relevancia de Brav IA con preguntas reales: prompt actual vs. prompt nuevo.
+# Mide velocidad y relevancia de Bravo IA con preguntas reales: prompt actual vs. prompt nuevo.
 # Informe en el artefacto "bravia-bench" (report.md y results.json). La clave nunca se imprime.
 
 on:
-  # A mano, o en cada PR que cambie el prompt o el motor de Brav IA
+  # A mano, o en cada PR que cambie el prompt o el motor de Bravo IA
   workflow_dispatch:
   pull_request:
     paths: ["tools/bravia_bench.py", "bravova-ios/BravoVa/Domain/BravIaEngine.swift"]

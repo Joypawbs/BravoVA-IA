@@ -10,7 +10,7 @@ private val esDO: Locale = Locale.forLanguageTag("es-DO")
 val String.folded: String
     get() = marks.replace(Normalizer.normalize(this, Normalizer.Form.NFD), "").lowercase(esDO).trim()
 
-/** Texto para comparar palabras (Brav IA y el escáner), igual que en iOS */
+/** Texto para comparar palabras (Bravo IA y el escáner), igual que en iOS */
 private val FLU = listOf("jengibre", "miel", "limon", "manzanilla", "sopa", "naranja", "vitamina")
 private val SNACKS = listOf("chip", "nacho", "mani", "cheetos", "doritos", "platanito", "refresco")
 

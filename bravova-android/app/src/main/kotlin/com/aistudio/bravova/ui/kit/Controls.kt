@@ -231,6 +231,8 @@ private val GROUP_GAP = 3.dp
 
 /** Círculo detrás del ícono de una fila */
 private val ROW_ICON_CIRCLE = 36.dp
+/** Alto de cada fila de lista: holgado, como los ajustes de Android 16 */
+private val ROW_VERTICAL_PADDING = 15.dp
 
 /**
  * Separador entre filas. En un grupo es un hueco del color del fondo (cada fila queda como su propia
@@ -267,7 +269,7 @@ fun GroupRow(
         modifier.fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .defaultMinSize(minHeight = 44.dp)
-            .padding(horizontal = Space.l, vertical = 10.dp),
+            .padding(horizontal = Space.l, vertical = ROW_VERTICAL_PADDING),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {

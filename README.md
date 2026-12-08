@@ -6,11 +6,11 @@
 ![IA](https://img.shields.io/badge/Brav%20IA-Gemini-4285F4?logo=googlegemini&logoColor=white)
 ![Arquitectura](https://img.shields.io/badge/arquitectura-hexagonal-6E40C9)
 
-App de compras para **Supermercados Bravo** y **El Arca Petshop** (República Dominicana): catálogo oficial completo (4,710 productos de Bravo y 1,140 de El Arca) con las fotos de la app oficial, carrito, listas, pedidos con seguimiento en vivo, tarjeta **Bravísima** con puntos que se canjean al pagar e historial de puntos, y el asistente **Brav IA**.
+App de compras para **Supermercados Bravo** y **El Arca Petshop** (República Dominicana): catálogo oficial completo (4,710 productos de Bravo y 1,140 de El Arca) con las fotos de la app oficial, carrito, listas, pedidos con seguimiento en vivo, tarjeta **Bravísima** con puntos que se canjean al pagar e historial de puntos, y el asistente **Bravo IA**.
 
 Desde la **4.0** la app es **100 % Swift / SwiftUI** (iOS 26, Liquid Glass). Desde la **4.2** cada versión publica dos IPA: **BravoVa** y **BravDev**, la app para administrarla.
 
-**Android** vuelve como app nativa en **Kotlin y Jetpack Compose** (`bravova-android/`): las mismas pantallas, funciones y catálogo que iOS, con **desenfoque (Haze)** en las barras donde iOS usa Liquid Glass. Desde la **4.7** habla el idioma de Android sin perder la esencia de iOS: barra de pestañas flotante con indicador de Material 3, interruptores y selectores de Material 3, flecha de atrás con el título a la izquierda, listas como los ajustes de Android 16 (cada fila separada por un hueco, íconos en círculos tonales) y botones flotantes y buscadores en vidrio esmerilado como el de Android 16. El pago vuelve a ser el de la app original: Google Pay (Android), Apple Pay (iOS) o tarjeta de crédito o débito, sin pago contra entrega; el cobro lo hace Bravo. Con la misma cuenta de Google, los pedidos (y con ellos los puntos Bravísima) se sincronizan entre iPhone y Android por Cloud Firestore. Se ve en la misma proporción que en el iPhone (en teléfonos más anchos todo se agranda hasta igualar los 402 puntos del iPhone) y vibra en los mismos momentos, con el motor háptico del teléfono. La paridad archivo por archivo está en [`docs/android-paridad.md`](docs/android-paridad.md). Desde la **4.5**, **BravDev también es app de Android** (`bravova-android/bravdev/`), con las mismas cuatro pestañas y el mismo candado, y cada versión publica dos APK.
+**Android** vuelve como app nativa en **Kotlin y Jetpack Compose** (`bravova-android/`): las mismas pantallas, funciones y catálogo que iOS, con **desenfoque (Haze)** en las barras donde iOS usa Liquid Glass. Desde la **4.7** habla el idioma de Android sin perder la esencia de iOS: barra de pestañas flotante con indicador de Material 3, interruptores y selectores de Material 3, flecha de atrás con el título a la izquierda, listas como los ajustes de Android 16 (cada fila separada por un hueco, íconos en círculos tonales) y botones flotantes y buscadores en vidrio esmerilado como el de Android 16. El pago vuelve a ser el de la app original: Google Pay (Android), Apple Pay (iOS) o tarjeta de crédito o débito, sin pago contra entrega; el cobro lo hace Bravo. Con la misma cuenta de Google, los pedidos (y con ellos los puntos Bravísima) se sincronizan entre iPhone y Android por Cloud Firestore. El asistente se llama Bravo IA y su lista de productos lleva fotos; Android usa la letra Google Sans Flex redondeada y una interfaz más espaciosa. Se ve en la misma proporción que en el iPhone (en teléfonos más anchos todo se agranda hasta igualar los 402 puntos del iPhone) y vibra en los mismos momentos, con el motor háptico del teléfono. La paridad archivo por archivo está en [`docs/android-paridad.md`](docs/android-paridad.md). Desde la **4.5**, **BravDev también es app de Android** (`bravova-android/bravdev/`), con las mismas cuatro pestañas y el mismo candado, y cada versión publica dos APK.
 
 ## BravDev y la nube
 
@@ -30,7 +30,7 @@ El token es *fine-grained*, limitado a `BravoVa-datos` con **Contents: lectura y
 
 En la **4.3** el JSON gana dos campos opcionales sin cambiar de esquema (`schema` sigue en 1): `byWeight` por producto y `deliveryFees` por tienda (0 a RD$2.000; sin publicar, BravoVa dice «Se confirma al entregar» y nunca inventa un monto). Las versiones anteriores los ignoran, pero un BravDev viejo los borraría al publicar: hay que instalar las dos IPA de la 4.3.
 
-## Brav IA
+## Bravo IA
 
 El asistente responde con Gemini y nunca inventa datos: el modelo solo elige productos por SKU y recetas verificadas; precios, totales e ingredientes los pone la app desde el catálogo.
 
@@ -43,7 +43,7 @@ El asistente responde con Gemini y nunca inventa datos: el modelo solo elige pro
 
 | Recetas para otra cantidad de personas ("sancocho para 6") | La app escala solo el número inicial de cada cantidad: ¼ ½ ¾, unidades enteras cuando la original lo era y plural/singular correcto |
 
-`tools/bravia_bench.py` (workflow *Brav IA (banco de pruebas)*) mide velocidad y relevancia con preguntas reales antes de cada cambio.
+`tools/bravia_bench.py` (workflow *Bravo IA (banco de pruebas)*) mide velocidad y relevancia con preguntas reales antes de cada cambio.
 
 ## Identidad y diseño
 
@@ -56,7 +56,7 @@ Los colores de marca no cambian (`UI/Kit/Brand.swift`); todo lo demás sale de `
 | `surface()` · `pressable()` | Tarjeta con relieve y botón que se hunde al tocarlo |
 | `Carousel` · `SectionHeader` | El carrusel y el encabezado de sección de toda la app |
 | Zoom (`ProductZoom.swift`) | La ficha del producto crece desde la tarjeta tocada (iOS 26) |
-| `Adapters/Haptics.swift` | Core Haptics: un patrón propio por momento (carrito, pedido, tienda, Brav IA…), respetando *Ajustes › Vibraciones* |
+| `Adapters/Haptics.swift` | Core Haptics: un patrón propio por momento (carrito, pedido, tienda, Bravo IA…), respetando *Ajustes › Vibraciones* |
 
 El icono (`AppIcon.icon`, Icon Composer) tiene 3 grupos de vidrio poco translúcidos para que los bordes salgan nítidos: la "b" del carrito, las ruedas y la hoja, y tres destellos blancos. El de BravDev (`BravDev/AppIcon.icon`, vista previa en `docs/iconos/bravdev.png`) es un plano técnico en rojo con la "b" en dos piezas planas (asta y bucle): el vidrio lo pone iOS.
 
@@ -99,7 +99,7 @@ bravova-ios/
 ├── project.yml           Proyecto (XcodeGen): cada carpeta entra sola
 ├── BravoVa/
 │   ├── App/              Arranque, estado global, enlaces bravova:// y atajos
-│   ├── Domain/           Modelos, carrito, listas, pedidos, motor de Brav IA y Ports.swift
+│   ├── Domain/           Modelos, carrito, listas, pedidos, motor de Bravo IA y Ports.swift
 │   ├── Adapters/         Gemini, Firebase Auth, catálogo JSON, fotos, avisos, dictado, almacenamiento
 │   ├── UI/               Pantallas (UI/Kit: componentes y marca)
 │   └── Resources/Datos/  catálogo, recetas, descripciones y fotos (JSON)
@@ -108,7 +108,7 @@ bravova-ios/
 ├── Nube/                 Contenido publicado desde BravDev (compartido por las dos apps)
 └── BravDev/              App de administración: App/, Nube/ (GitHub y llavero), Seguridad/ (Face ID), UI/ y su icono
 bravova-android/          App de Android (Kotlin + Compose), misma arquitectura: domain/, adapters/, app/, ui/ (ui/kit: vidrio con Haze), widgets/ (Glance); bravdev/: BravDev para Android (domain/, adapters/, app/, ui/)
-tools/                    Fotos (recorte con Vision y empaquetado en la app) y banco de pruebas de Brav IA
+tools/                    Fotos (recorte con Vision y empaquetado en la app) y banco de pruebas de Bravo IA
 docs/notas-de-version/    Notas de cada versión (release.yml publica la de la etiqueta)
 docs/                     Diseño de la app Swift e investigación previa
 .github/workflows/        Compilación con capturas, publicación y herramientas
@@ -126,11 +126,11 @@ legacy/                   Código anterior solo como referencia (no se compila)
 
 | Workflow | Para qué |
 |---|---|
-| `ios-swift.yml` | En cada PR o a mano: compila BravoVa y BravDev en el simulador, saca capturas de cada pantalla de las dos y comprueba que Brav IA responde con Gemini y que el catálogo carga completo |
+| `ios-swift.yml` | En cada PR o a mano: compila BravoVa y BravDev en el simulador, saca capturas de cada pantalla de las dos y comprueba que Bravo IA responde con Gemini y que el catálogo carga completo |
 | `release.yml` | Al subir una etiqueta `vX.Y.Z`: compila y publica `BravoVa-vX.Y.Z-ios-sin-firmar.ipa` y `BravDev-vX.Y.Z-ios-sin-firmar.ipa` (instalar con AltStore o Sideloadly) y `BravoVa-vX.Y.Z-android.apk` y `BravDev-vX.Y.Z-android.apk`, firmados con la clave de los secretos `BRAVOVA_KEYSTORE_BASE64` y `BRAVOVA_KEYSTORE_PASSWORD`, con las notas de `docs/notas-de-version/vX.Y.Z.md` |
-| `android.yml` | En cada PR que toque Android o el catálogo, o a mano: pruebas del dominio de las dos apps, APK de prueba de BravoVa y BravDev, y capturas de cada pestaña de las dos en un emulador (dice si Brav IA respondió con Gemini o sin IA) |
+| `android.yml` | En cada PR que toque Android o el catálogo, o a mano: pruebas del dominio de las dos apps, APK de prueba de BravoVa y BravDev, y capturas de cada pestaña de las dos en un emulador (dice si Bravo IA respondió con Gemini o sin IA) |
 | `recortar-fotos.yml` | A mano: quita el fondo de las fotos de estudio con Vision (rama `fotos-ia`) |
-| `bravia-bench.yml` | Banco de pruebas de Brav IA: a mano y en PRs que tocan el motor o el banco |
+| `bravia-bench.yml` | Banco de pruebas de Bravo IA: a mano y en PRs que tocan el motor o el banco |
 
 La clave de Gemini vive solo en el secreto `GEMINI_API_KEY` del repositorio; nunca en el código.
 

@@ -206,7 +206,7 @@ fun BravIaScreen() {
     LaunchedEffect(model.messages.lastOrNull()?.text, model.messages.size) {
         if (model.messages.isNotEmpty()) list.animateScrollToItem(model.messages.size)
     }
-    // Brav IA terminó de escribir: un toque leve avisa sin mirar la pantalla
+    // Bravo IA terminó de escribir: un toque leve avisa sin mirar la pantalla
     var wasBusy by remember { mutableStateOf(false) }
     LaunchedEffect(model.isBusy) {
         if (wasBusy && !model.isBusy) app.haptics.play(HapticEvent.REPLY_DONE)
@@ -227,7 +227,7 @@ fun BravIaScreen() {
     }
 
     Screen(
-        "Brav IA",
+        "Bravo IA",
         leading = { StoreMenuButton() },
         actions = {
             ToolbarIcon(Icons.Outlined.Savings, "Compra con presupuesto") { showBudget = true }
@@ -319,7 +319,7 @@ private fun Composer(
             }
             Row(Modifier.weight(1f).glass(RoundedCornerShape(24.dp), floating = true).padding(start = Space.l, end = 10.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
-                    if (draft.isEmpty()) Text("Escribe a Brav IA", style = Type.body, color = palette.tertiaryLabel)
+                    if (draft.isEmpty()) Text("Escribe a Bravo IA", style = Type.body, color = palette.tertiaryLabel)
                     BasicTextField(
                         draft, onDraft, textStyle = Type.body.copy(color = palette.label), maxLines = 4,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
@@ -347,7 +347,7 @@ private fun TypingStars() {
     val t by rememberInfiniteTransition(label = "escribiendo").animateFloat(
         0f, (2 * Math.PI).toFloat(), infiniteRepeatable(tween(1_600, easing = LinearEasing), RepeatMode.Restart), label = "fase",
     )
-    Row(Modifier.padding(vertical = 6.dp).semantics { contentDescription = "Brav IA está escribiendo" }, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(Modifier.padding(vertical = 6.dp).semantics { contentDescription = "Bravo IA está escribiendo" }, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         repeat(3) { i ->
             val phase = sin(t - i * 0.9f)
             val s = if (EasterEffects.reduceMotion) 1f else 0.65f + 0.35f * (phase + 1) / 2
@@ -403,7 +403,7 @@ private fun MessageActions(message: ChatMessage, model: BravIaModel) {
     LaunchedEffect(copied) { if (copied) { delay(1_500); copied = false } }
     val actions: List<Triple<ImageVector, String, () -> Unit>> = listOf(
         Triple(if (copied) Icons.Rounded.Check else Icons.Outlined.ContentCopy, if (copied) "Copiado" else "Copiar") {
-            clipboard.nativeClipboard.setPrimaryClip(ClipData.newPlainText("Brav IA", message.text.replace("**", "")))
+            clipboard.nativeClipboard.setPrimaryClip(ClipData.newPlainText("Bravo IA", message.text.replace("**", "")))
             copied = true
         },
         Triple(Icons.Outlined.Refresh, "Reintentar") { if (!model.isBusy) model.retry(message.id, app.store) },
@@ -447,11 +447,19 @@ private fun ItemsCard(message: ChatMessage) {
         added = true
     }
 
-    Column(Modifier.fillMaxWidth().surface(Radius.card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().surface(Radius.card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Cada producto con su foto, el nombre en negrita y la cantidad debajo; tocarlo abre su ficha
         lines.forEach { line ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(line.title, style = Type.subheadline, color = palette.label, maxLines = 2, modifier = Modifier.weight(1f))
-                Text(Money.rd(line.total), style = Type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = palette.label)
+            Row(
+                Modifier.fillMaxWidth().pressable(label = "Ver ${line.product.name}") { app.open(line.product) },
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m),
+            ) {
+                ProductThumb(line.product, Modifier.size(ITEM_PHOTO))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(line.product.name, style = Type.subheadline.copy(fontWeight = FontWeight.Bold), color = palette.label, maxLines = 2)
+                    Text("${line.amountText} × ${Money.rd(line.product.price)}", style = Type.footnote, color = palette.secondaryLabel)
+                }
+                Text(Money.rd(line.total), style = Type.subheadline.copy(fontWeight = FontWeight.Bold), color = palette.label)
             }
         }
         HorizontalDivider(color = palette.separator)
@@ -470,7 +478,7 @@ private fun ItemsCard(message: ChatMessage) {
                 )
                 GlassMenu(menu, { menu = false }) {
                     GlassMenuItem("Guardar como lista", icon = Icons.AutoMirrored.Outlined.ListAlt, enabled = !saved, onClick = {
-                        val name = message.recipe?.name ?: "Brav IA · ${Dates.dayMonth(System.currentTimeMillis())}"
+                        val name = message.recipe?.name ?: "Bravo IA · ${Dates.dayMonth(System.currentTimeMillis())}"
                         val list = app.lists.create(name)
                         lines.forEach { app.lists.add(it.product.sku, it.amount, list.id) }
                         app.haptics.play(HapticEvent.SUCCESS)
@@ -539,7 +547,7 @@ private fun HistoryScreen(model: BravIaModel) {
     val palette = LocalPalette.current
     Screen("Historial", background = palette.groupedBackground, leading = { TextAction("Cerrar") { dismiss?.invoke() } }) { padding ->
         if (model.history.isEmpty()) {
-            EmptyState(Icons.Outlined.History, "Sin conversaciones", "Tus conversaciones con Brav IA se guardan aquí.", Modifier.padding(padding))
+            EmptyState(Icons.Outlined.History, "Sin conversaciones", "Tus conversaciones con Bravo IA se guardan aquí.", Modifier.padding(padding))
             return@Screen
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding.plus(top = Space.l, bottom = Space.l)) {
@@ -567,3 +575,6 @@ private fun downscaledJpeg(bytes: ByteArray, maxSide: Int): ByteArray? {
     val img = if (scale < 1f) Bitmap.createScaledBitmap(src, (src.width * scale).roundToInt(), (src.height * scale).roundToInt(), true) else src
     return ByteArrayOutputStream().use { img.compress(Bitmap.CompressFormat.JPEG, 80, it); it.toByteArray() }
 }
+
+/** Foto de cada producto en las listas que arma Bravo IA */
+private val ITEM_PHOTO = 52.dp

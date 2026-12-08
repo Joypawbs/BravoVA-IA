@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Inicio: búsqueda, acceso a todas las categorías, carruseles por pasillo y Brav IA.
+/// Inicio: búsqueda, acceso a todas las categorías, carruseles por pasillo y Bravo IA.
 /// Todo sale del catálogo real; no hay ofertas ni descuentos inventados.
 struct HomeView: View {
     @Environment(AppState.self) private var app

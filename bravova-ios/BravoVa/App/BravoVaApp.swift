@@ -50,7 +50,7 @@ struct RootView: View {
             Tab("Catálogo", systemImage: "square.grid.2x2", value: AppTab.catalog) {
                 CatalogView()
             }
-            Tab("Brav IA", systemImage: "sparkles", value: AppTab.bravia) {
+            Tab("Bravo IA", systemImage: "sparkles", value: AppTab.bravia) {
                 BravIaView()
             }
             Tab("Bravísima", systemImage: "creditcard", value: AppTab.bravisima) {

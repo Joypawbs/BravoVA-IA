@@ -29,7 +29,7 @@ import dev.chrisbanes.haze.blur.hazeBlur
 
 /*
  * Desenfoque en lugar del Liquid Glass de iOS. Va solo donde iOS pone vidrio sobre el contenido
- * (barras, cápsulas flotantes, el composer de Brav IA): lo de detrás se ve borroso y teñido con el
+ * (barras, cápsulas flotantes, el composer de Bravo IA): lo de detrás se ve borroso y teñido con el
  * fondo de la app. El logo nunca lleva vidrio. En Android 11 o anterior no hay desenfoque en
  * tiempo real: la misma superficie queda translúcida.
  */

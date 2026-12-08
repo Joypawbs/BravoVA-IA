@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.SRC }}
-      - name: Brav IA debe funcionar antes de publicar (sin mostrar la clave)
+      - name: Bravo IA debe funcionar antes de publicar (sin mostrar la clave)
         run: |
           [ -n "$GEMINI_API_KEY" ] || { echo "::error::Falta el secreto GEMINI_API_KEY"; exit 1; }
           CODE=$(curl -s -o /dev/null -w "%{http_code}" -H "x-goog-api-key: $GEMINI_API_KEY" \
