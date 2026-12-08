@@ -70,8 +70,7 @@ object Radius {
     val panel = 26.dp
 }
 
-/** Espacios en múltiplos de 4 */
-/** Espacios de la app: un escalón más amplios que los de iOS (4.7), para que nada se sienta apretado */
+/** Espacios de la app: un escalón más amplios (4.7), iguales a los de iOS, para que nada se sienta apretado */
 object Space {
     val s = 10.dp
     val m = 16.dp
