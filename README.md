@@ -41,6 +41,7 @@ El asistente responde con Gemini y nunca inventa datos: el modelo solo elige pro
 | Responde en ~1 s y se ve mientras escribe | Prefijo estable (caché implícita de Gemini), esquema con `respuesta` primero |
 | No se queda colgada | 10 s sin datos = siguiente modelo; reintento tras 503; tope de salida |
 
+| Arma mi compra: de una frase o de la foto de una lista escrita a mano a un carrito completo ('arroz, 2 lb de pollo, aceite con 2,000 pesos') | Con foto, Gemini primero solo transcribe la lista; luego cada línea busca sus candidatos en el catálogo y Gemini elige un SKU por línea. La app suma con sus precios y, si se pasa del presupuesto, baja cantidades y quita lo menos esencial, diciendo qué ajustó y qué no encontró (`Domain/ArmaMiCompra.swift`, `domain/ArmaMiCompra.kt`) |
 | Recetas para otra cantidad de personas ("sancocho para 6") | La app escala solo el número inicial de cada cantidad: ¼ ½ ¾, unidades enteras cuando la original lo era y plural/singular correcto |
 
 `tools/bravia_bench.py` (workflow *Bravo IA (banco de pruebas)*) mide velocidad y relevancia con preguntas reales antes de cada cambio.

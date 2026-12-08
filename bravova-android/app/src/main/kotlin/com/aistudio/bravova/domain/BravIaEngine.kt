@@ -374,7 +374,7 @@ class BravIaEngine(private val recipes: List<Recipe>) {
 
     // 1. Qué productos coinciden (respuesta local)
 
-    fun selectCandidates(query: String, storeProducts: List<Product>, recipe: Recipe?, extraSkus: List<String> = emptyList(), limit: Int = 60): List<Product> {
+    fun selectCandidates(query: String, storeProducts: List<Product>, recipe: Recipe?, extraSkus: List<String> = emptyList(), limit: Int = 60, fill: Boolean = true): List<Product> {
         val keywords = BravIaText.searchWords(BravIaText.normalize(query))
         val recipeSkus = recipe?.ingredients?.flatMap { it.skus }.orEmpty().toSet()
         val extra = extraSkus.toSet()
@@ -393,7 +393,8 @@ class BravIaEngine(private val recipes: List<Recipe>) {
         }
         // sortedByDescending es estable: a igual puntaje, orden del catálogo
         val picked = scored.filter { it.second > 0 }.sortedByDescending { it.second }.take(limit).map { it.first }
-        if (picked.size >= 12) return picked
+        // Sin relleno: solo lo que de verdad coincide (Arma mi compra busca línea por línea)
+        if (picked.size >= 12 || !fill) return picked
         val pickedSkus = picked.map { it.sku }.toSet()
         val categories = picked.map { it.category }.toSet()
         val fillerCount = maxOf(limit / 2, 12) - picked.size

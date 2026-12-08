@@ -6,13 +6,16 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.aistudio.bravova.adapters.Catalog
+import com.aistudio.bravova.domain.ArmaMiCompra
 import com.aistudio.bravova.domain.AssistantPort
 import com.aistudio.bravova.domain.BravIaEngine
 import com.aistudio.bravova.domain.BravIaRequest
+import com.aistudio.bravova.domain.CartPlan
 import com.aistudio.bravova.domain.ChatMessage
 import com.aistudio.bravova.domain.Conversation
 import com.aistudio.bravova.domain.GroundedReply
 import com.aistudio.bravova.domain.Ports
+import com.aistudio.bravova.domain.Product
 import com.aistudio.bravova.domain.RawAiReply
 import com.aistudio.bravova.domain.ReplySource
 import com.aistudio.bravova.domain.StoreMode
@@ -88,7 +91,92 @@ class BravIaModel(private val scope: CoroutineScope, private val assistant: Assi
         val query = raw.trim()
         if ((query.isEmpty() && imageJpeg == null) || isBusy) return
         this.store = store
-        resolve(query.ifEmpty { "¿Qué ves en esta foto y qué me recomiendas del catálogo?" }, store, imageJpeg)
+        val q = query.ifEmpty { "¿Qué ves en esta foto y qué me recomiendas del catálogo?" }
+        if (ArmaMiCompra.isCartRequest(q, imageJpeg != null)) return sendCart(q, store, imageJpeg)
+        resolve(q, store, imageJpeg)
+    }
+
+    // Arma mi compra
+
+    /** Frase o foto de una lista → carrito completo dentro del presupuesto (ver ArmaMiCompra.kt) */
+    private fun sendCart(query: String, store: StoreMode, image: ByteArray?) {
+        messages += ChatMessage(fromUser = true, text = query, hadImage = image != null)
+        messages += ChatMessage(fromUser = false, text = "", isStreaming = true)
+        val index = messages.lastIndex
+        isBusy = true
+        val owner = conversationId
+        job = scope.launch {
+            try {
+                answerCart(query, store, image, index)
+            } finally {
+                if (conversationId == owner) {
+                    isBusy = false
+                    if (index in messages.indices) messages[index] = messages[index].copy(isStreaming = false)
+                    saveConversation()
+                }
+            }
+        }
+    }
+
+    private fun setText(index: Int, text: String) {
+        if (index in messages.indices) messages[index] = messages[index].copy(text = text)
+    }
+
+    private suspend fun answerCart(query: String, store: StoreMode, image: ByteArray?, index: Int) {
+        val catalog = Catalog.shared
+        val products = catalog.products(store)
+        val lookup: (String) -> Product? = { catalog.product(it) }
+        val engine = BravIaEngine(catalog.recipes)
+        val budget = BravIaEngine.budgetFromQuery(query)
+        val people = BravIaEngine.peopleFromQuery(query)
+        var lines = ArmaMiCompra.linesFromText(query)
+        fun local(reason: String) {
+            val plan = CartPlan(lines, budget, people)
+            apply(
+                ArmaMiCompra.localReply(engine, plan, products, lookup, store.skuPrefix, hasImage = image != null && lines.isEmpty()),
+                index, ReplySource.LOCAL, "Respuesta sin IA: $reason",
+            )
+        }
+        if (!assistant.isAvailable) return local("esta versión no tiene acceso al asistente.")
+
+        var raw = ""
+        try {
+            // 1. Con foto: Gemini solo transcribe la lista
+            if (image != null) {
+                setText(index, "Leyendo tu lista…")
+                var read = ""
+                assistant.stream(ArmaMiCompra.TRANSCRIBE_INSTRUCTION, ArmaMiCompra.TRANSCRIBE_SCHEMA, emptyList(), ArmaMiCompra.TRANSCRIBE_PROMPT, image)
+                    .collect { read += it }
+                lines = ArmaMiCompra.parseTranscription(read)
+                if (lines.isEmpty()) {
+                    return apply(
+                        GroundedReply("No pude leer una lista de compras en la foto. Prueba con más luz y la lista completa en la imagen, o escríbela aquí.", emptyList(), null, null, 0, null),
+                        index, ReplySource.GEMINI, null,
+                    )
+                }
+                setText(index, "Leí ${lines.size} artículos. Armando tu compra…")
+            }
+            // 2. Candidatos por línea y elección de SKUs (sin foto: ya es texto)
+            val fromList = lines.isNotEmpty()
+            val searchLines = if (fromList) lines else ArmaMiCompra.staples(store.skuPrefix, query)
+            val plan = CartPlan(lines, budget, people)
+            val candidates = ArmaMiCompra.candidates(engine, searchLines, query, products)
+            val instruction = BravIaRequest(query, store, null, emptyList(), products, catalog.recipes, lookup).instruction
+            val prompt = ArmaMiCompra.prompt(plan, query, candidates, fromList)
+            assistant.stream(instruction, ArmaMiCompra.RESPONSE_SCHEMA, emptyList(), prompt, null).collect { chunk ->
+                raw += chunk
+                showLive(raw, index)
+            }
+            val parsed = ArmaMiCompra.parseReply(raw)
+            if (parsed == null || (parsed.products.isEmpty() && parsed.notFound.isEmpty())) return local("Gemini no devolvió texto.")
+            // 3. La app ancla, suma y ajusta al presupuesto
+            apply(ArmaMiCompra.ground(parsed, plan, lookup, store.skuPrefix), index, ReplySource.GEMINI, null)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            // Si la lista ya se leyó, el buscador arma la compra con ella
+            local(e.message ?: "sin conexión con el asistente")
+        }
     }
 
     private fun resolve(query: String, store: StoreMode, image: ByteArray?) {
