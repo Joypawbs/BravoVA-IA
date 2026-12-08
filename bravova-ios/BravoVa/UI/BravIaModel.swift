@@ -166,7 +166,7 @@ final class BravIaModel {
         guard let partial = BravIaEngine.streamingAnswer(raw), !partial.isBlank else {
             return applyLocal(r, at: index, reason: reason)
         }
-        let reply = RawAiReply(answer: partial, products: [], recipeId: nil, question: nil, suggestion: nil)
+        let reply = RawAiReply(answer: partial, products: [], recipeId: nil, question: nil)
         apply(r.ground(reply), at: index, source: .partial, notice: "Respuesta incompleta: \(reason)")
     }
 

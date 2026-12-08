@@ -1,13 +1,21 @@
 name: Bravo IA (banco de pruebas)
 
-# Mide velocidad y relevancia de Bravo IA con preguntas reales: prompt actual vs. prompt nuevo.
+# Mide velocidad y relevancia de Bravo IA con preguntas reales, enviando a Gemini lo mismo que las apps
+# (el banco lee el prompt, el esquema, los límites y los modelos del código de iOS y Android).
+# Antes comprueba que iOS y Android digan lo mismo; si no, falla sin gastar consultas.
 # Informe en el artefacto "bravia-bench" (report.md y results.json). La clave nunca se imprime.
 
 on:
-  # A mano, o en cada PR que cambie el prompt o el motor de Bravo IA
+  # A mano, o en cada PR que cambie el banco o el motor de Bravo IA en iOS o en Android
   workflow_dispatch:
   pull_request:
-    paths: ["tools/bravia_bench.py", "bravova-ios/BravoVa/Domain/BravIaEngine.swift"]
+    paths:
+      - "tools/bravia_bench.py"
+      - ".github/workflows/bravia-bench.yml"
+      - "bravova-ios/BravoVa/Domain/BravIaEngine.swift"
+      - "bravova-ios/BravoVa/Adapters/GeminiClient.swift"
+      - "bravova-android/app/src/main/kotlin/com/aistudio/bravova/domain/BravIaEngine.kt"
+      - "bravova-android/app/src/main/kotlin/com/aistudio/bravova/adapters/GeminiClient.kt"
 
 permissions:
   contents: read
@@ -20,6 +28,8 @@ jobs:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
     steps:
       - uses: actions/checkout@v4
+      - name: Mismo prompt en iOS y Android
+        run: python3 tools/bravia_bench.py bravova-ios/BravoVa/Resources/Datos bench --solo-paridad
       - name: Banco de pruebas
         run: python3 tools/bravia_bench.py bravova-ios/BravoVa/Resources/Datos bench
       - uses: actions/upload-artifact@v4
