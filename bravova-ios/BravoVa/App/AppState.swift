@@ -162,6 +162,45 @@ final class AppState {
         return added
     }
 
+    // MARK: Se te está acabando
+
+    /// Productos escondidos con "Ahora no" (sku → hasta cuándo)
+    private(set) var restockSnoozes: [String: Date] = Ports.persistence.load([String: Date].self, key: "reponer.pospuestos") ?? [:] {
+        didSet { Ports.persistence.save(restockSnoozes, key: "reponer.pospuestos") }
+    }
+
+    /// Ritmo de compra de cada producto pedido dos veces o más (de las dos tiendas, del historial real)
+    var restockForecasts: [Restock.Forecast] {
+        Restock.forecasts(Restock.purchases(orders.orders).filter { Catalog.shared.product(sku: $0.sku) != nil })
+    }
+
+    /// Lo que se está acabando en una tienda y todavía no está en el carrito
+    func restockDue(in store: StoreMode? = nil, now: Date = .now) -> [Restock.Forecast] {
+        let shop = store ?? self.store
+        return Restock.due(restockForecasts, store: shop.rawValue, now: now, snoozed: restockSnoozes,
+                           inCart: Set(cart.quantities(shop).keys))
+    }
+
+    /// Cantidad que se sugiere: la de costumbre, llevada al paso de su unidad (1 o ½ lb)
+    func restockAmount(_ f: Restock.Forecast) -> Double {
+        Catalog.shared.product(sku: f.sku)?.saleUnit.normalized(f.usualQty) ?? f.usualQty
+    }
+
+    /// Un toque: pone en el carrito lo que se está acabando, con la cantidad de costumbre
+    @discardableResult
+    func addRestock(_ items: [Restock.Forecast]) -> Int {
+        items.forEach { cart.add($0.sku, amount: restockAmount($0)) }
+        return items.count
+    }
+
+    /// "Ahora no": se esconde media vuelta de su ciclo (lo vencido ya no se guarda)
+    func snoozeRestock(_ f: Restock.Forecast) {
+        let now = Date.now
+        var next = restockSnoozes.filter { $0.value > now }
+        next[f.sku] = Restock.snoozeUntil(f, now: now)
+        restockSnoozes = next
+    }
+
     /// Carrito que llega por enlace: cambia a su tienda y suma lo que sigue en el catálogo
     @discardableResult
     func receive(_ shared: SharedCart) -> Int {

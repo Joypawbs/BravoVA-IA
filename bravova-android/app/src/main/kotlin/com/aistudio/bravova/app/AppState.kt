@@ -3,6 +3,7 @@ package com.aistudio.bravova.app
 import com.aistudio.bravova.adapters.FirestoreOrderCloud
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.aistudio.bravova.adapters.AuthService
@@ -20,6 +21,7 @@ import com.aistudio.bravova.domain.OrderProgress
 import com.aistudio.bravova.domain.PriceAlerts
 import com.aistudio.bravova.domain.Product
 import com.aistudio.bravova.domain.RemoteContent
+import com.aistudio.bravova.domain.Restock
 import com.aistudio.bravova.domain.SavedAddresses
 import com.aistudio.bravova.domain.SearchHistory
 import com.aistudio.bravova.domain.SharedCart
@@ -42,6 +44,7 @@ object Settings {
     const val DATA_SAVER = "ajustes.ahorroDatos" // no descarga fotos
     const val HAPTICS = "ajustes.vibraciones" // vibraciones
     const val ORDER_NOTICES = "ajustes.avisosPedido"
+    const val RESTOCK_NOTICES = "ajustes.avisosReponer"
 }
 
 /** Estado global de la app: el catálogo, el carrito, la cuenta y lo que se ve en pantalla. */
@@ -69,11 +72,14 @@ class AppState(val prefs: PreferencesStore, val connectivity: Connectivity, val 
         private set
     var orderNotices by mutableStateOf(prefs.flag(Settings.ORDER_NOTICES, true))
         private set
+    var restockNotices by mutableStateOf(prefs.flag(Settings.RESTOCK_NOTICES, true))
+        private set
 
     fun changeAppearance(value: String) { appearance = value; prefs.setString(Settings.APPEARANCE, value) }
     fun changeDataSaver(value: Boolean) { dataSaver = value; prefs.setFlag(Settings.DATA_SAVER, value) }
     fun changeHaptics(value: Boolean) { hapticsOn = value; prefs.setFlag(Settings.HAPTICS, value) }
     fun changeOrderNotices(value: Boolean) { orderNotices = value; prefs.setFlag(Settings.ORDER_NOTICES, value) }
+    fun changeRestockNotices(value: Boolean) { restockNotices = value; prefs.setFlag(Settings.RESTOCK_NOTICES, value) }
 
     /** Carrito compartido que llegó por enlace, esperando a que el cliente lo acepte */
     var incomingCart by mutableStateOf<SharedCart?>(null)
@@ -169,6 +175,41 @@ class AppState(val prefs: PreferencesStore, val connectivity: Connectivity, val 
         return added
     }
 
+    // MARK: Se te está acabando
+
+    /** Productos escondidos con "Ahora no" (sku → hasta cuándo, en milisegundos) */
+    val restockSnoozes = mutableStateMapOf<String, Long>().apply { putAll(prefs.load<Map<String, Long>>(RESTOCK_SNOOZE_KEY).orEmpty()) }
+
+    /** Ritmo de compra de cada producto pedido dos veces o más (de las dos tiendas, del historial real) */
+    val restockForecasts: List<Restock.Forecast>
+        get() = Restock.forecasts(orders.orders.flatMap { o ->
+            o.lines.filter { it.qty > 0 && Catalog.shared.product(it.sku) != null }
+                .map { Restock.Purchase(it.sku, o.store, o.startedAt, it.qty) }
+        })
+
+    /** Lo que se está acabando en una tienda y todavía no está en el carrito */
+    fun restockDue(shop: StoreMode = store, now: Long = System.currentTimeMillis()): List<Restock.Forecast> =
+        Restock.due(restockForecasts, shop.raw, now, restockSnoozes, cart.quantities(shop).keys)
+
+    /** Cantidad que se sugiere: la de costumbre, llevada al paso de su unidad (1 o ½ lb) */
+    fun restockAmount(f: Restock.Forecast): Double =
+        Catalog.shared.product(f.sku)?.saleUnit?.normalized(f.usualQty) ?: f.usualQty
+
+    /** Un toque: pone en el carrito lo que se está acabando, con la cantidad de costumbre */
+    fun addRestock(items: List<Restock.Forecast>): Int {
+        items.forEach { cart.add(it.sku, restockAmount(it)) }
+        return items.size
+    }
+
+    /** "Ahora no": se esconde media vuelta de su ciclo */
+    fun snoozeRestock(f: Restock.Forecast) {
+        val now = System.currentTimeMillis()
+        restockSnoozes[f.sku] = Restock.snoozeUntil(f, now)
+        // Lo vencido ya no hace falta guardarlo
+        restockSnoozes.filterValues { it <= now }.keys.forEach(restockSnoozes::remove)
+        prefs.save<Map<String, Long>>(restockSnoozes.toMap(), RESTOCK_SNOOZE_KEY)
+    }
+
     /** Carrito que llega por enlace: cambia a su tienda y suma lo que sigue en el catálogo */
     fun receive(shared: SharedCart): Int {
         val lines = shared.lines()
@@ -200,6 +241,12 @@ class AppState(val prefs: PreferencesStore, val connectivity: Connectivity, val 
                 tab = AppTab.BRAVIA
                 action.prompt?.takeIf { it.isNotBlank() }?.let { braviaPrompt = it }
             }
+            is RouteAction.RestockLink -> {
+                action.store?.let { switchStore(StoreMode.named(it)) }
+                tab = AppTab.HOME
+                // Desde el botón del aviso: todo al carrito de una vez y se abre para revisarlo
+                if (action.add && addRestock(restockDue()) > 0) showCart = true
+            }
             is RouteAction.ProductLink -> Catalog.shared.product(action.sku)?.let {
                 switchStore(StoreMode.owning(it.sku))
                 open(it)
@@ -210,5 +257,6 @@ class AppState(val prefs: PreferencesStore, val connectivity: Connectivity, val 
     private companion object {
         const val STORE_KEY = "tienda"
         const val WELCOME_KEY = "bienvenida.vista"
+        const val RESTOCK_SNOOZE_KEY = "reponer.pospuestos"
     }
 }

@@ -199,6 +199,93 @@ struct PriceDropCard: View {
     }
 }
 
+/// "Se te está acabando": lo que se compra con regularidad y, según cada cuánto se pide, está por
+/// acabarse (ver Domain/Restock.swift). Cada producto se suma con su cantidad de costumbre, o todo
+/// de un toque; "Ahora no" lo esconde media vuelta de su ciclo.
+struct RestockCard: View {
+    @Environment(AppState.self) private var app
+
+    var body: some View {
+        // Se recalcula con cada cambio del carrito, los pedidos o "Ahora no" (los días cambian despacio)
+        let now = Date.now
+        let due = app.restockDue(now: now)
+        if !due.isEmpty { card(due, now: now) }
+    }
+
+    private func card(_ due: [Restock.Forecast], now: Date) -> some View {
+        let shown = Array(due.prefix(4))
+        let total = due.reduce(0) { sum, f in
+            sum + (Catalog.shared.product(sku: f.sku).map { SaleUnit.total(price: $0.price, amount: app.restockAmount(f)) } ?? 0)
+        }
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "arrow.triangle.2.circlepath").foregroundStyle(app.store.accent)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Se te está acabando").font(.headline)
+                    Text("Según cada cuánto lo pides").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            ForEach(shown) { f in
+                if let p = Catalog.shared.product(sku: f.sku) { row(f, p, now: now) }
+            }
+            if due.count > shown.count {
+                Text("Y \(due.count - shown.count) más").font(.caption).foregroundStyle(.secondary)
+            }
+            if due.count > 1 {
+                Button {
+                    app.addRestock(due)
+                    Haptics.shared.play(.bulkAdd)
+                } label: {
+                    Label("Agregar todo · \(Money.rd(total))", systemImage: "cart.badge.plus")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+            }
+        }
+        .padding(Space.m + 2)
+        .surface(Radius.card, tint: app.store.accent)
+        .padding(.horizontal)
+        .transition(.opacity)
+    }
+
+    private func row(_ f: Restock.Forecast, _ p: Product, now: Date) -> some View {
+        let amount = app.restockAmount(f)
+        return HStack(spacing: 10) {
+            Button { app.selectedProduct = p } label: {
+                HStack(spacing: 10) {
+                    ProductThumb(product: p)
+                        .frame(width: 40, height: 40)
+                        .background(.background, in: .rect(cornerRadius: 12))
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(p.name).font(.subheadline).lineLimit(1)
+                        Text("\(Restock.status(f.daysLeft(now))) · cada ~\(f.everyDays) días")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            Button {
+                Motion.run(Motion.snappy) { app.snoozeRestock(f) }
+            } label: {
+                Image(systemName: "xmark").font(.footnote.weight(.bold)).foregroundStyle(.tertiary)
+                    .frame(width: 28, height: 28)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Ahora no: \(p.name)")
+            Button("+\(p.saleUnit.format(amount))") {
+                Motion.run(Motion.snappy) { _ = app.addRestock([f]) }
+                Haptics.shared.play(.addToCart)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+            .accessibilityLabel("Agregar \(p.saleUnit.format(amount)) de \(p.name) al carrito")
+        }
+    }
+}
+
 /// "¿Repetimos tu última compra?" con el último pedido real de esta tienda.
 struct RepeatOrderCard: View {
     @Environment(AppState.self) private var app

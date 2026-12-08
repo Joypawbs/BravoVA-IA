@@ -11,9 +11,12 @@ enum RouteAction: Equatable {
     case order(String?)
     /// Carrito que alguien compartió
     case sharedCart(SharedCart)
+    /// "Se te está acabando" (desde su aviso): abre Inicio en esa tienda; con add, lo pone en el carrito
+    case restock(store: String?, add: Bool)
 
     /// bravova://bravia?q=…, bravova://carrito, bravova://carrito?c=BRV-001*2,…, bravova://buscar,
-    /// bravova://bravisima, bravova://repetir, bravova://producto/BRV-001, bravova://pedido/BV-123456
+    /// bravova://bravisima, bravova://repetir, bravova://producto/BRV-001, bravova://pedido/BV-123456,
+    /// bravova://reponer?tienda=bravo (&agregar=1 lo pone en el carrito)
     init?(url: URL) {
         guard url.scheme == "bravova" else { return nil }
         let host = url.host() ?? ""
@@ -29,6 +32,9 @@ enum RouteAction: Equatable {
         case "bravisima": self = .bravisima
         case "repetir": self = .reorder
         case "pedido": self = .order(path)
+        case "reponer":
+            self = .restock(store: query.first { $0.name == "tienda" }?.value,
+                            add: query.first { $0.name == "agregar" }?.value == "1")
         case "ofertas", "inicio": self = .home
         case "producto":
             guard let sku = path else { return nil }
@@ -62,6 +68,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
             Task { @MainActor in Router.shared.pending = action }
         }
         UNUserNotificationCenter.current().delegate = NoticeDelegate.shared
+        Notifier.registerCategories()
         let config = UISceneConfiguration(name: nil, sessionRole: session.role)
         config.delegateClass = SceneDelegate.self
         return config
@@ -104,6 +111,11 @@ extension AppState {
             } else {
                 tab = .account
             }
+        case .restock(let shop, let add):
+            if let shop { store = StoreMode.named(shop) }
+            tab = .home
+            // Desde el botón del aviso: todo al carrito de una vez y se abre para revisarlo
+            if add, addRestock(restockDue()) > 0 { showCart = true }
         case .bravia(let q):
             tab = .bravia
             if let q, !q.isBlank { braviaPrompt = q }

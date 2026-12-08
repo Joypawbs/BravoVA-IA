@@ -20,6 +20,7 @@ import com.aistudio.bravova.domain.FulfillmentMode
 import com.aistudio.bravova.domain.Order
 import com.aistudio.bravova.domain.OrderProgress
 import com.aistudio.bravova.domain.Ports
+import com.aistudio.bravova.domain.Restock
 import com.aistudio.bravova.domain.load
 import com.aistudio.bravova.domain.save
 import com.aistudio.bravova.ui.kit.Dates
@@ -45,6 +46,9 @@ data class AppNotice(
 object Notifier {
     private const val CHANNEL_ORDERS = "pedidos"
     private const val CHANNEL_LIVE = "pedido_en_vivo"
+    private const val CHANNEL_RESTOCK = "reponer"
+    /** Un solo aviso de "se te está acabando" pendiente a la vez: cada vez se reemplaza */
+    private const val RESTOCK_CODE = 0x5E7AC0
     private const val FEED_KEY = "avisos"
 
     fun createChannels(context: Context) {
@@ -56,6 +60,10 @@ object Notifier {
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_LIVE, "Pedido en curso", NotificationManager.IMPORTANCE_LOW)
                 .apply { description = "El estado del pedido mientras BravoVa está abierta" },
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_RESTOCK, "Se te está acabando", NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = "Cuando algo que compras seguido está por acabarse, según tus pedidos" },
         )
     }
 
@@ -100,6 +108,48 @@ object Notifier {
         }
         NotificationManagerCompat.from(context).cancel(liveId(order.id))
         save(load().filter { it.orderId != order.id })
+    }
+
+    /**
+     * "Se te está acabando": deja programado solo el próximo aviso (reemplaza el anterior). Se
+     * recalcula al abrir la app y con cada pedido, así que siempre va con el historial al día.
+     */
+    fun scheduleRestock(context: Context, reminder: Restock.Reminder?, enabled: Boolean) {
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        PendingIntent.getBroadcast(context, RESTOCK_CODE, Intent(context, RestockReceiver::class.java),
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)?.let(alarms::cancel)
+        if (!enabled || reminder == null) return
+        val names = reminder.skus.mapNotNull { Catalog.shared.product(it)?.name }
+        val first = names.firstOrNull() ?: return
+        val body = when (names.size) {
+            1 -> "$first. Tócalo para pedirlo de nuevo."
+            else -> "$first y ${names.size - 1} más. Tócalo para pedirlos de nuevo."
+        }
+        val intent = Intent(context, RestockReceiver::class.java)
+            .putExtra("title", "Se te está acabando").putExtra("body", body).putExtra("store", reminder.store)
+        val pending = PendingIntent.getBroadcast(context, RESTOCK_CODE, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, maxOf(reminder.at, System.currentTimeMillis() + 1_000), pending)
+    }
+
+    internal fun postRestock(context: Context, title: String, body: String, store: String) {
+        if (!canNotify(context)) return
+        fun link(add: Boolean, code: Int) = PendingIntent.getActivity(
+            context, code,
+            Intent(Intent.ACTION_VIEW, Uri.parse("bravova://reponer?tienda=$store" + if (add) "&agregar=1" else ""), context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL_RESTOCK)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setAutoCancel(true)
+            .setContentIntent(link(add = false, code = RESTOCK_CODE + 1))
+            // Recompra en un toque: abre BravoVa con todo en el carrito, listo para revisar y pagar
+            .addAction(0, "Añadir al carrito", link(add = true, code = RESTOCK_CODE + 2))
+            .build()
+        @Suppress("MissingPermission")
+        NotificationManagerCompat.from(context).notify(RESTOCK_CODE, notification)
     }
 
     fun load(): List<AppNotice> = Ports.persistence.load<List<AppNotice>>(FEED_KEY).orEmpty()
@@ -162,6 +212,16 @@ class NoticeReceiver : BroadcastReceiver() {
         Notifier.post(
             context, intent.getIntExtra("id", 0), intent.getStringExtra("title").orEmpty(),
             intent.getStringExtra("body").orEmpty(), intent.getStringExtra("order"),
+        )
+    }
+}
+
+/** Recibe la alarma de "se te está acabando" y muestra el aviso */
+class RestockReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        Notifier.postRestock(
+            context, intent.getStringExtra("title").orEmpty(), intent.getStringExtra("body").orEmpty(),
+            intent.getStringExtra("store") ?: "bravo",
         )
     }
 }

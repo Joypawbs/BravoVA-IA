@@ -45,6 +45,7 @@ struct HomeView: View {
                 allCategories
                 ActiveOrderCard()
                 PriceDropCard()
+                RestockCard()
                 RepeatOrderCard()
                 ProductRail(title: "Lo de siempre", subtitle: "Lo que más pides aquí", items: app.usuals())
                 ProductRail(title: "Vistos hace poco", subtitle: "Para retomar donde ibas",

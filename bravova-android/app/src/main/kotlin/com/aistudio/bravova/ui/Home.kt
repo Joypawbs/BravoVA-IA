@@ -42,6 +42,7 @@ import androidx.compose.material.icons.outlined.ShoppingBasket
 import androidx.compose.material.icons.outlined.TwoWheeler
 import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.GridView
@@ -85,6 +86,8 @@ import com.aistudio.bravova.app.AppTab
 import com.aistudio.bravova.domain.FulfillmentMode
 import com.aistudio.bravova.domain.OrderProgress
 import com.aistudio.bravova.domain.Product
+import com.aistudio.bravova.domain.Restock
+import com.aistudio.bravova.domain.SaleUnit
 import com.aistudio.bravova.domain.StoreMode
 import com.aistudio.bravova.ui.kit.Brand
 import com.aistudio.bravova.ui.kit.Dates
@@ -171,6 +174,7 @@ private fun HomeContent(padding: PaddingValues, refreshKey: Int, push: (@Composa
         section("categorias") { AllCategoriesButton { push { CategoriesGrid() } } }
         section("pedido$refreshKey") { ActiveOrderCard() }
         section("bajaron") { PriceDropCard() }
+        section("reponer") { RestockCard() }
         section("repetir") { RepeatOrderCard() }
         section("siempre") { ProductRail("Lo de siempre", "Lo que más pides aquí", app.usuals()) }
         section("recientes") { ProductRail("Vistos hace poco", "Para retomar donde ibas", app.recentProducts.take(10)) }
@@ -360,6 +364,60 @@ private fun PriceDropCard() {
             }
         }
         TextAction("Entendido", Modifier.offset(x = (-8).dp), bold = true) { drops.forEach { app.priceAlerts.acknowledge(it.first) } }
+    }
+}
+
+/**
+ * "Se te está acabando": lo que se compra con regularidad y, según cada cuánto se pide, está por
+ * acabarse (ver domain/Restock.kt). Cada producto se suma con su cantidad de costumbre, o todo de
+ * un toque; "Ahora no" lo esconde media vuelta de su ciclo.
+ */
+@Composable
+private fun RestockCard() {
+    val app = LocalApp.current
+    val palette = LocalPalette.current
+    val now = rememberNow()
+    val due = app.restockDue(now = now)
+    if (due.isEmpty()) return
+    val shown = due.take(4)
+    val total = due.sumOf { f -> Catalog.shared.product(f.sku)?.let { SaleUnit.total(it.price, app.restockAmount(f)) } ?: 0 }
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = Space.l).surface(Radius.card, tint = accent).padding(Space.m + 2.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(Icons.Rounded.Autorenew, null, tint = accent)
+            Column(Modifier.weight(1f)) {
+                Text("Se te está acabando", style = Type.headline, color = palette.label)
+                Text("Según cada cuánto lo pides", style = Type.caption, color = palette.secondaryLabel)
+            }
+        }
+        shown.forEach { f ->
+            val product = Catalog.shared.product(f.sku) ?: return@forEach
+            val amount = app.restockAmount(f)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ProductThumb(product, Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(palette.background).clickable { app.open(product) })
+                Column(Modifier.weight(1f).clickable { app.open(product) }, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(product.name, style = Type.subheadline, color = palette.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${Restock.status(f.daysLeft(now))} · cada ~${f.everyDays} días", style = Type.caption, color = palette.secondaryLabel)
+                }
+                Icon(
+                    Icons.Rounded.Close, "Ahora no: ${product.name}", tint = palette.tertiaryLabel,
+                    modifier = Modifier.size(28.dp).clip(CircleShape).clickable { app.snoozeRestock(f) }.padding(5.dp),
+                )
+                ProminentButton("+${product.saleUnit.format(amount)}", large = false) {
+                    app.addRestock(listOf(f))
+                    app.haptics.play(HapticEvent.ADD_TO_CART)
+                }
+            }
+        }
+        if (due.size > shown.size) Text("Y ${due.size - shown.size} más", style = Type.caption, color = palette.secondaryLabel)
+        if (due.size > 1) {
+            ProminentButton("Agregar todo · ${Money.rd(total)}", Modifier.fillMaxWidth(), icon = Icons.Outlined.AddShoppingCart, large = false) {
+                app.addRestock(due)
+                app.haptics.play(HapticEvent.BULK_ADD)
+            }
+        }
     }
 }
 
