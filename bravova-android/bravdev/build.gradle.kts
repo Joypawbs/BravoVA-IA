@@ -12,7 +12,7 @@ val appVersionCode = appVersion.substringBefore('-').split('.').map { it.toIntOr
 // Igual que el target de iOS (project.yml): de BravoVa solo se toma lo que no depende de nada
 // más, archivo por archivo, y el catálogo. Se copia antes de compilar; nunca se edita aquí.
 val shared = tasks.register<Sync>("compartirConBravoVa") {
-    from("../app/src/main/kotlin") {
+    from(files("../core/src/main/kotlin", "../app/src/main/kotlin")) {
         include(
             "com/aistudio/bravova/domain/Models.kt",
             "com/aistudio/bravova/domain/Text.kt",

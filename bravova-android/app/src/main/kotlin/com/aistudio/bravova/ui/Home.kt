@@ -91,7 +91,7 @@ import com.aistudio.bravova.domain.SaleUnit
 import com.aistudio.bravova.domain.saleUnit
 import com.aistudio.bravova.domain.StoreMode
 import com.aistudio.bravova.ui.kit.Brand
-import com.aistudio.bravova.ui.kit.Dates
+import com.aistudio.bravova.domain.Dates
 import com.aistudio.bravova.ui.kit.LocalNavigator
 import com.aistudio.bravova.ui.kit.LocalPalette
 import com.aistudio.bravova.ui.kit.Money

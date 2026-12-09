@@ -14,8 +14,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.aistudio.bravova.MainActivity
-import com.aistudio.bravova.R
+import com.aistudio.bravova.core.R
 import com.aistudio.bravova.domain.FulfillmentMode
 import com.aistudio.bravova.domain.Order
 import com.aistudio.bravova.domain.OrderProgress
@@ -23,7 +22,7 @@ import com.aistudio.bravova.domain.Ports
 import com.aistudio.bravova.domain.Restock
 import com.aistudio.bravova.domain.load
 import com.aistudio.bravova.domain.save
-import com.aistudio.bravova.ui.kit.Dates
+import com.aistudio.bravova.domain.Dates
 import kotlinx.serialization.Serializable
 import java.util.UUID
 import kotlin.math.roundToInt
@@ -135,7 +134,7 @@ object Notifier {
         if (!canNotify(context)) return
         fun link(add: Boolean, code: Int) = PendingIntent.getActivity(
             context, code,
-            Intent(Intent.ACTION_VIEW, Uri.parse("bravova://reponer?tienda=$store" + if (add) "&agregar=1" else ""), context, MainActivity::class.java),
+            Intent(Intent.ACTION_VIEW, Uri.parse("bravova://reponer?tienda=$store" + if (add) "&agregar=1" else "")).setPackage(context.packageName),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_RESTOCK)
@@ -160,10 +159,10 @@ object Notifier {
 
     private fun liveId(orderId: String) = orderId.hashCode() or 1
 
-    /** Abre bravova://pedido/<id> al tocar el aviso */
+    /** Abre bravova://pedido/<id> al tocar el aviso, en la misma app que lo mostró (BravoVa o Expressive) */
     fun openOrder(context: Context, orderId: String): PendingIntent = PendingIntent.getActivity(
         context, orderId.hashCode(),
-        Intent(Intent.ACTION_VIEW, Uri.parse("bravova://pedido/$orderId"), context, MainActivity::class.java),
+        Intent(Intent.ACTION_VIEW, Uri.parse("bravova://pedido/$orderId")).setPackage(context.packageName),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 

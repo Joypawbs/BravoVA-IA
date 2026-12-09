@@ -1,5 +1,7 @@
 package com.aistudio.bravova.ui.easter
 
+import android.os.Build
+import com.aistudio.bravova.BuildConfig
 import androidx.compose.ui.graphics.Color
 import com.aistudio.bravova.adapters.ChipNote
 import com.aistudio.bravova.adapters.ChipSynth.seq
@@ -38,7 +40,9 @@ data class EasterEgg(
     val line: String,
     val sound: List<ChipNote>,
     val effect: EasterEffect? = null,
-    val particles: ParticleStyle? = null
+    val particles: ParticleStyle? = null,
+    /** Si lo trae, tocar la frase abre este enlace */
+    val link: String? = null,
 )
 
 private fun c(hex: Long) = Color(hex)
@@ -47,7 +51,21 @@ private fun c(hex: Long) = Color(hex)
 private val CHIME = seq("E5 G#5 B5 E6", 90, Wave.TRIANGLE)                // campanita suave
 private val HIT = listOf(ChipNote("C3", 110, Wave.NOISE, slide = -12f), ChipNote("G4", 90, Wave.SQUARE, 0.6f, slide = 7f))
 
+/**
+ * BravoVa Expressive (la app de prueba con Material 3 Expressive) va escondida en la versión: el APK
+ * sale en la misma publicación. Pide Android 17 (API 37); en teléfonos más viejos solo se cuenta.
+ */
+private val expressiveSupported = Build.VERSION.SDK_INT >= 37
+private val expressiveApk = "v${BuildConfig.VERSION_NAME}".let { tag ->
+    "https://github.com/Joypawbs/BravoVA-IA/releases/download/$tag/BravoVaExpressive-$tag-android.apk"
+}
+
 val EASTER_EGGS: List<EasterEgg> = listOf(
+    EasterEgg(listOf("expressive", "material expressive", "m3 expressive", "bravova expressive"),
+        "* Detrás de esta tienda hay otra, hecha de formas y resortes.\n" +
+            if (expressiveSupported) "* (Toca aquí para descargarla.)" else "* (Pide Android 17 o más nuevo.)",
+        seq("C5 G5 E6 C6 G6", 70, Wave.TRIANGLE),
+        link = expressiveApk.takeIf { expressiveSupported }),
     // ---------- Los de antes (ahora con sonido) ----------
     EasterEgg(listOf("determinacion", "determination"), "* Ver tantas ofertas te llena de DETERMINACIÓN.",
         seq("C5 E5 G5 C6", 80, Wave.PULSE)),
