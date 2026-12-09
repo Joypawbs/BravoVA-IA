@@ -63,7 +63,7 @@ import com.aistudio.bravova.domain.OrderProgress
 import com.aistudio.bravova.domain.StoreMode
 import com.aistudio.bravova.domain.saleUnit
 import com.aistudio.bravova.ui.kit.BravoMap
-import com.aistudio.bravova.ui.kit.Dates
+import com.aistudio.bravova.domain.Dates
 import com.aistudio.bravova.ui.kit.EmptyState
 import com.aistudio.bravova.ui.kit.GroupRow
 import com.aistudio.bravova.ui.kit.GroupSection

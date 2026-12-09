@@ -69,7 +69,7 @@ import com.aistudio.bravova.domain.Ports
 import com.aistudio.bravova.domain.ShoppingList
 import com.aistudio.bravova.domain.StoreMode
 import com.aistudio.bravova.ui.kit.EmptyState
-import com.aistudio.bravova.ui.kit.Dates
+import com.aistudio.bravova.domain.Dates
 import com.aistudio.bravova.ui.kit.GroupRow
 import com.aistudio.bravova.ui.kit.GroupSection
 import com.aistudio.bravova.ui.kit.LargeTitle

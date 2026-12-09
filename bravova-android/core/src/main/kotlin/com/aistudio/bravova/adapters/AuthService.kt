@@ -10,7 +10,6 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
-import com.aistudio.bravova.R
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.FirebaseApp
@@ -25,8 +24,9 @@ import kotlinx.coroutines.tasks.await
  * Inicio de sesión con Firebase Auth (el mismo proyecto que iOS).
  * - Google: hoja de cuentas del sistema (Credential Manager); su token se pasa a Firebase.
  * Los pedidos, listas y Bravísima siguen guardados en el teléfono; la cuenta da nombre y foto.
+ * [webClientId] lo genera google-services en la app (R.string.default_web_client_id) y la app lo pasa.
  */
-class AuthService(private val context: Context) {
+class AuthService(private val context: Context, private val webClientId: String) {
     data class User(val uid: String, val name: String, val email: String, val photo: String?, val provider: String)
 
     /** Firebase solo existe si el build trajo google-services.json. */
@@ -54,7 +54,7 @@ class AuthService(private val context: Context) {
         errorMessage = null
         try {
             // "Iniciar sesión con Google" (botón): siempre muestra la lista de cuentas, como en iOS
-            val option = GetSignInWithGoogleOption.Builder(context.getString(R.string.default_web_client_id)).build()
+            val option = GetSignInWithGoogleOption.Builder(webClientId).build()
             val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
             val result = CredentialManager.create(activity).getCredential(activity, request)
             val token = GoogleIdTokenCredential.createFrom(result.credential.data).idToken

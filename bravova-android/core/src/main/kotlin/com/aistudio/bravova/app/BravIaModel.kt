@@ -1,4 +1,4 @@
-package com.aistudio.bravova.ui
+package com.aistudio.bravova.app
 
 import android.util.Log
 import androidx.compose.runtime.getValue

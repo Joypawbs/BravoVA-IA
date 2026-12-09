@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Rojo Bravo, la semilla de toda la paleta -->
+    <color name="icon_background">#E21C1B</color>
+</resources>
