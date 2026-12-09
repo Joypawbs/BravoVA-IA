@@ -64,7 +64,7 @@ import androidx.compose.ui.unit.sp
 import com.aistudio.bravova.R
 import com.aistudio.bravova.domain.BravisimaPoints
 import com.aistudio.bravova.domain.Code128
-import com.aistudio.bravova.ui.kit.Dates
+import com.aistudio.bravova.domain.Dates
 import com.aistudio.bravova.ui.kit.EmptyState
 import com.aistudio.bravova.ui.kit.RowDivider
 import com.aistudio.bravova.ui.kit.ValueRow

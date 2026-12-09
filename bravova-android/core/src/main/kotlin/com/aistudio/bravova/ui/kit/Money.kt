@@ -4,7 +4,7 @@ import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
 
-// Compartido con BravDev (bravdev/build.gradle.kts): no depende de nada más de la app
+// En el núcleo: lo usan BravoVa, BravoVa Expressive y BravDev (que lo copia); no depende de nada más
 
 /** Montos en pesos dominicanos: RD$1,500 (sin centavos, como en el catálogo). */
 object Money {

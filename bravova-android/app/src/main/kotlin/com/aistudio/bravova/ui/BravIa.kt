@@ -1,5 +1,6 @@
 package com.aistudio.bravova.ui
 
+import com.aistudio.bravova.app.BravIaModel
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import android.content.ClipData
 import android.content.Intent
@@ -113,7 +114,7 @@ import com.aistudio.bravova.domain.StoreMode
 import com.aistudio.bravova.domain.saleUnit
 import com.aistudio.bravova.ui.easter.Easter
 import com.aistudio.bravova.ui.easter.EasterEffects
-import com.aistudio.bravova.ui.kit.Dates
+import com.aistudio.bravova.domain.Dates
 import com.aistudio.bravova.ui.kit.EmptyState
 import com.aistudio.bravova.ui.kit.GroupRow
 import com.aistudio.bravova.ui.kit.GroupSection

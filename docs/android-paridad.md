@@ -10,7 +10,7 @@ App nativa en Kotlin y Jetpack Compose (`bravova-android/`). Es el mismo diseño
 | Domain/BravIaEngine | domain/BravIaEngine.kt (con pruebas) | Hecho |
 | Nube/RemoteContent, ProductPatching | domain/RemoteContent.kt, app/RemoteUpdates.kt | Hecho |
 | Adapters/Catalog, UserDefaultsStore, RemoteContentReader, Connectivity | adapters/Catalog.kt, Storage.kt, Connectivity.kt | Hecho |
-| Adapters/BraviaServer | adapters/BraviaServer.kt (+ AppCheckProviders en debug/ y release/) | Hecho |
+| Adapters/BraviaServer | core: adapters/BraviaServer.kt (+ AppCheckProviders en app/src/debug y app/src/release) | Hecho |
 | Adapters/ProductPhotos (fotos y recorte) | adapters/ProductPhotos.kt, ProductCutout.kt | Hecho |
 | Adapters/Haptics (Core Haptics) | adapters/Haptics.kt (composiciones de vibración) | Hecho |
 | Adapters/Notifier + Live Activity | adapters/Notifier.kt (avisos con AlarmManager y notificación en curso) | Hecho |
