@@ -14,8 +14,8 @@ on:
       - ".github/workflows/bravia-bench.yml"
       - "bravova-ios/BravoVa/Domain/BravIaEngine.swift"
       - "bravova-ios/BravoVa/Adapters/GeminiClient.swift"
-      - "bravova-android/app/src/main/kotlin/com/aistudio/bravova/domain/BravIaEngine.kt"
-      - "bravova-android/app/src/main/kotlin/com/aistudio/bravova/adapters/GeminiClient.kt"
+      - "bravova-android/core/src/main/kotlin/com/aistudio/bravova/domain/BravIaEngine.kt"
+      - "bravova-android/core/src/main/kotlin/com/aistudio/bravova/adapters/GeminiClient.kt"
 
 permissions:
   contents: read

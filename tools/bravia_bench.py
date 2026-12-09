@@ -28,9 +28,9 @@ import urllib.request
 
 RAIZ = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 SWIFT_ENGINE = os.path.join(RAIZ, "bravova-ios/BravoVa/Domain/BravIaEngine.swift")
-KOTLIN_ENGINE = os.path.join(RAIZ, "bravova-android/app/src/main/kotlin/com/aistudio/bravova/domain/BravIaEngine.kt")
+KOTLIN_ENGINE = os.path.join(RAIZ, "bravova-android/core/src/main/kotlin/com/aistudio/bravova/domain/BravIaEngine.kt")
 SWIFT_CLIENT = os.path.join(RAIZ, "bravova-ios/BravoVa/Adapters/GeminiClient.swift")
-KOTLIN_CLIENT = os.path.join(RAIZ, "bravova-android/app/src/main/kotlin/com/aistudio/bravova/adapters/GeminiClient.kt")
+KOTLIN_CLIENT = os.path.join(RAIZ, "bravova-android/core/src/main/kotlin/com/aistudio/bravova/adapters/GeminiClient.kt")
 
 
 # ---------------------------------------------------------------------------------------------
