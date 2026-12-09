@@ -36,7 +36,8 @@ dependencies {
     implementation(libs.coil)
     implementation(libs.coil.network.okhttp)
     implementation(libs.okhttp)
-    implementation(platform(libs.firebase.bom))
+    // api: la versión de firebase-auth (que va en api) la fija este BOM también para las apps
+    api(platform(libs.firebase.bom))
     api(libs.firebase.auth)
     implementation(libs.credentials)
     implementation(libs.credentials.play.services)

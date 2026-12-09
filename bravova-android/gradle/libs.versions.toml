@@ -19,6 +19,7 @@ junit = "4.13.2"
 firebase-bom = "34.17.0"
 credentials = "1.5.0"
 googleid = "1.1.1"
+material-kolor = "6.1.0"
 google-services = "4.4.3"
 
 [libraries]
@@ -58,6 +59,8 @@ credentials = { module = "androidx.credentials:credentials", version.ref = "cred
 credentials-play-services = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
 googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }
 kotlinx-coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "coroutines" }
+# Paleta de Material 3 a partir de una semilla (HCT), para BravoVa Expressive
+material-kolor = { module = "com.materialkolor:material-kolor-material3", version.ref = "material-kolor" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
