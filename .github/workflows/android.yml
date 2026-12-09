@@ -34,7 +34,7 @@ jobs:
 
       - name: Compilar el APK de prueba
         working-directory: bravova-android
-        run: ./gradlew :app:assembleDebug :bravdev:assembleDebug --console=plain
+        run: ./gradlew :app:assembleDebug :bravdev:assembleDebug :app:compileReleaseKotlin :expressive:compileDebugKotlin --console=plain
 
       - uses: actions/upload-artifact@v4
         with:
