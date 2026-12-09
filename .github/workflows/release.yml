@@ -2,7 +2,8 @@ name: Publicar versión
 
 # Al subir una etiqueta vX.Y.Z se compila la app Swift (bravova-ios/) y se crea el release con
 # BravoVa-vX.Y.Z-ios-sin-firmar.ipa y BravDev-vX.Y.Z-ios-sin-firmar.ipa (AltStore o Sideloadly),
-# más las apps de Android (bravova-android/) firmadas: BravoVa-vX.Y.Z-android.apk y BravDev-vX.Y.Z-android.apk.
+# más las apps de Android (bravova-android/) firmadas: BravoVa-vX.Y.Z-android.apk, BravDev-vX.Y.Z-android.apk y
+# BravoVaExpressive-vX.Y.Z-android.apk (escondida: se llega por un huevo de pascua de BravoVa).
 # Las notas salen de docs/notas-de-version/vX.Y.Z.md
 
 on:
@@ -113,15 +114,15 @@ jobs:
             || { echo "::error::Faltan los secretos BRAVOVA_KEYSTORE_BASE64 y BRAVOVA_KEYSTORE_PASSWORD: no se publica sin firma"; exit 1; }
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/bravova-release.jks"
           echo "BRAVOVA_KEYSTORE_FILE=$RUNNER_TEMP/bravova-release.jks" >> "$GITHUB_ENV"
-      - name: Compilar los APK firmados (BravoVa y BravDev)
+      - name: Compilar los APK firmados (BravoVa, BravDev y BravoVa Expressive, la escondida)
         run: |
           bash tools/preparar_fotos_android.sh
           cd bravova-android
-          ./gradlew :app:testDebugUnitTest :bravdev:testDebugUnitTest :app:assembleRelease :bravdev:assembleRelease --console=plain -PappVersion="${TAG#v}"
+          ./gradlew :core:testDebugUnitTest :app:testDebugUnitTest :bravdev:testDebugUnitTest :app:assembleRelease :bravdev:assembleRelease :expressive:assembleRelease --console=plain -PappVersion="${TAG#v}"
           SIGNER=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)/apksigner
           mkdir -p ../dist
-          # Los dos deben ir firmados con la clave de BravoVa, no con la de depuración
-          for app in app:BravoVa bravdev:BravDev; do
+          # Los tres deben ir firmados con la clave de BravoVa, no con la de depuración
+          for app in app:BravoVa bravdev:BravDev expressive:BravoVaExpressive; do
             APK="${app%%:*}/build/outputs/apk/release/${app%%:*}-release.apk"
             "$SIGNER" verify --print-certs "$APK" | tee /tmp/firma.txt | grep -E "DN|SHA-256"
             grep -q "CN=BravoVa" /tmp/firma.txt || { echo "::error::${app#*:} no quedó firmado con la clave de BravoVa"; exit 1; }

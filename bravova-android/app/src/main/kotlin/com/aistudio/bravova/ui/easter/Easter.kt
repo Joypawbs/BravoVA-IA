@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -59,6 +60,9 @@ object Easter {
         private set
     var pawVisible by mutableStateOf(false)
         private set
+    /** Enlace del huevo que se ve (si tiene) */
+    var link by mutableStateOf<String?>(null)
+        private set
     /** Vibración de festejo (la pone la app al arrancar) */
     var celebrate: (HapticEvent) -> Unit = {}
     private var lastLine = ""
@@ -77,6 +81,7 @@ object Easter {
         lastLine = egg.line
         serial++
         line = egg.line
+        link = egg.link
         egg.effect?.let { EasterEffects.start(it, egg.particles) }
         ChipSynth.play(egg.sound)
         celebrate(HapticEvent.CELEBRATE)
@@ -121,7 +126,9 @@ fun EasterOverlay() {
         AnimatedVisibility(Easter.line != null, enter = fadeIn(tween(350)), exit = fadeOut(tween(600)), modifier = Modifier.align(Alignment.BottomCenter)) {
             var shown by remember { mutableStateOf("") }
             Easter.line?.let { shown = it }
-            DialogBox(shown, Modifier.padding(bottom = 110.dp))
+            val uri = LocalUriHandler.current
+            val open = Easter.link?.let { url -> Modifier.clickable(role = Role.Button) { uri.openUri(url) } } ?: Modifier
+            DialogBox(shown, Modifier.padding(bottom = 110.dp).then(open))
         }
         AnimatedVisibility(Easter.pawVisible, enter = fadeIn(tween(300)), exit = fadeOut(tween(300))) { PawWalk() }
     }
