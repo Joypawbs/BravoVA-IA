@@ -1,5 +1,3 @@
-import java.util.Properties
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -8,15 +6,9 @@ plugins {
 // BravoVa Expressive: la misma app (dominio y adaptadores de :core) con una interfaz nueva hecha
 // solo con Material 3 Expressive, para Android 17 en adelante. Se instala junto a BravoVa.
 
-// Clave de Gemini: igual que en :app, solo de GEMINI_API_KEY (secreto del CI) o de local.properties
-val local = Properties().apply {
-    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
-}
-
-val geminiKey: String = run {
-    val raw = (System.getenv("GEMINI_API_KEY") ?: local.getProperty("GEMINI_API_KEY") ?: "").trim()
-    Regex("AIza[0-9A-Za-z_-]{35}").find(raw)?.value ?: raw.trim('"', '\'', ' ')
-}
+// Sin clave de Gemini: Bravo IA pasa por el servidor (servidor/), igual que en :app
+val braviaServer: String = (findProperty("braviaServidor") as String?)
+    ?: "https://us-east1-gen-lang-client-0590253686.cloudfunctions.net/bravia"
 
 val appVersion = (findProperty("appVersion") as String?) ?: "4.8.0"
 val appVersionCode = appVersion.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
@@ -35,7 +27,7 @@ android {
         targetSdk = 37
         versionCode = appVersionCode
         versionName = appVersion
-        buildConfigField("String", "GEMINI_API_KEY", "\"$geminiKey\"")
+        buildConfigField("String", "BRAVIA_SERVER", "\"$braviaServer\"")
     }
 
     val releaseKeystore = rootProject.extra["firmaArchivo"] as File?

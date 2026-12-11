@@ -145,7 +145,7 @@ final class BravIaModel {
             }
             let parsed = BravIaEngine.parseReply(raw) ?? BravIaEngine.fromPlainText(raw)
             guard !parsed.answer.isBlank || !parsed.products.isEmpty || parsed.recipeId != nil else {
-                return applyLocal(r, at: index, reason: GeminiClient.Failure.empty.localizedDescription)
+                return applyLocal(r, at: index, reason: BraviaServer.Failure.empty.localizedDescription)
             }
             apply(r.ground(parsed), at: index, source: .gemini, notice: nil)
         } catch is CancellationError {

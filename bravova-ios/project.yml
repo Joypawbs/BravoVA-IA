@@ -12,11 +12,10 @@ settings:
     CURRENT_PROJECT_VERSION: "40300"
     # Modo Swift 5: la concurrencia estricta de Swift 6 no aporta nada visible aquí
     SWIFT_VERSION: "5.0"
-    # La clave de Gemini NO se define aquí: Xcode toma la variable de entorno GEMINI_API_KEY
-    # (secreto del CI) para $(GEMINI_API_KEY) del Info.plist. No se pasa por la línea de
-    # comandos porque xcodebuild la imprimiría en el registro.
+    # La app ya no lleva clave de Gemini: Bravo IA pasa por el servidor (servidor/ en el repo)
 packages:
-  # Solo para el inicio de sesión (Google y Apple); Bravo IA no usa Firebase
+  # Inicio de sesión (Google y Apple) y App Check (prueba ante el servidor de Bravo IA que la
+  # consulta sale de BravoVa)
   Firebase:
     url: https://github.com/firebase/firebase-ios-sdk
     from: "12.0.0"
@@ -43,7 +42,6 @@ targets:
         CFBundleLocalizations: [es]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        BravIAGeminiKey: $(GEMINI_API_KEY)
         UILaunchScreen: {}
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
@@ -88,12 +86,16 @@ targets:
       path: BravoVa/BravoVa.entitlements
       properties:
         com.apple.developer.applesignin: [Default]
+        # App Check con App Attest (Firebase solo acepta el entorno de producción)
+        com.apple.developer.devicecheck.appattest-environment: production
     dependencies:
       - target: BravoWidgets
       - package: Firebase
         product: FirebaseCore
       - package: Firebase
         product: FirebaseAuth
+      - package: Firebase
+        product: FirebaseAppCheck
   BravoWidgets:
     type: app-extension
     platform: iOS

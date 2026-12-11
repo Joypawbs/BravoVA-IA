@@ -125,7 +125,8 @@ class BravIaEngine(private val recipes: List<Recipe>) {
     companion object {
         const val MAX_QTY = 20
 
-        private val RULES = """
+        /** El adaptador las manda aparte del catálogo: el servidor puede reemplazarlas (Remote Config) */
+        val RULES = """
             Eres Bravo IA, la asistente de compras de Supermercados Bravo y El Arca Petshop en República Dominicana.
             Hablas español dominicano neutro, con calidez y en pocas palabras.
 
