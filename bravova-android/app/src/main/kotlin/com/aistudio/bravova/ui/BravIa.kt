@@ -51,7 +51,7 @@ import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Pets
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Restaurant
-import androidx.compose.material.icons.outlined.Savings
+import androidx.compose.material.icons.outlined.AddShoppingCart
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.outlined.SportsBaseball
@@ -116,6 +116,7 @@ import com.aistudio.bravova.ui.easter.Easter
 import com.aistudio.bravova.ui.easter.EasterEffects
 import com.aistudio.bravova.domain.Dates
 import com.aistudio.bravova.ui.kit.EmptyState
+import com.aistudio.bravova.ui.kit.FieldRow
 import com.aistudio.bravova.ui.kit.GroupRow
 import com.aistudio.bravova.ui.kit.GroupSection
 import com.aistudio.bravova.ui.kit.LocalDismiss
@@ -130,6 +131,7 @@ import com.aistudio.bravova.ui.kit.Sheet
 import com.aistudio.bravova.ui.kit.Space
 import com.aistudio.bravova.ui.kit.TextAction
 import com.aistudio.bravova.ui.kit.TintedButton
+import com.aistudio.bravova.ui.kit.ToggleRow
 import com.aistudio.bravova.ui.kit.ToolbarIcon
 import com.aistudio.bravova.ui.kit.Type
 import com.aistudio.bravova.ui.kit.ValueRow
@@ -160,6 +162,7 @@ private val starters: Map<StoreMode, List<Starter>> = mapOf(
     StoreMode.BRAVO to listOf(
         Starter(Icons.Outlined.Restaurant, "¿Cómo hago un sancocho?"),
         Starter(Icons.Outlined.ShoppingCart, "Desayuno para 4 personas con 1,500 pesos"),
+        Starter(Icons.Outlined.AddShoppingCart, "Arma mi compra: arroz, aceite, 2 lb de pollo, café y papel de baño"),
         Starter(Icons.Outlined.LocalFlorist, "Algo para la gripe"),
         Starter(Icons.Outlined.Fastfood, "Picaderas para ver el juego"),
         Starter(Icons.Outlined.Schedule, "¿Qué horario tienen?"),
@@ -231,7 +234,7 @@ fun BravIaScreen() {
         "Bravo IA",
         leading = { StoreMenuButton() },
         actions = {
-            ToolbarIcon(Icons.Outlined.Savings, "Compra con presupuesto") { showBudget = true }
+            ToolbarIcon(Icons.Outlined.AddShoppingCart, "Arma mi compra") { showBudget = true }
             Box {
                 ToolbarIcon(Icons.Rounded.MoreHoriz, "Más opciones") { menu = true }
                 GlassMenu(menu, { menu = false }, alignEnd = true) {
@@ -266,7 +269,10 @@ fun BravIaScreen() {
         }
     }
     if (showHistory) Sheet(onDismiss = { showHistory = false }) { HistoryScreen(model) }
-    if (showBudget) Sheet(onDismiss = { showBudget = false }) { BudgetScreen(app.store) { send(it) } }
+    if (showBudget) Sheet(onDismiss = { showBudget = false }) {
+        // La foto es la del panel, no la que esté adjunta en el chat
+        CartBuilderScreen(app.store) { text, image -> if (!model.isBusy) model.send(text, app.store, image) }
+    }
 }
 
 @Composable
@@ -274,7 +280,7 @@ private fun Intro(store: StoreMode, send: (String) -> Unit) {
     val palette = LocalPalette.current
     Column(Modifier.padding(horizontal = Space.l), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Icon(Icons.Rounded.AutoAwesome, null, tint = accent, modifier = Modifier.size(38.dp))
-        Text("Pregúntame por recetas, productos o tu presupuesto.", style = Type.title3.copy(fontWeight = FontWeight.Bold), color = palette.label)
+        Text("Pregúntame por recetas, productos o tu presupuesto, o dame tu lista y te armo la compra.", style = Type.title3.copy(fontWeight = FontWeight.Bold), color = palette.label)
         Text(
             "Entiendo cómo hablas y sigo la conversación. Los precios y totales salen siempre del catálogo de ${store.title}.",
             style = Type.subheadline, color = palette.secondaryLabel,
@@ -491,40 +497,87 @@ private fun ItemsCard(message: ChatMessage) {
     }
 }
 
-/** Panel de presupuesto: personas, monto y tipo de compra; arma la pregunta */
+/** «Arma mi compra»: una lista escrita, la foto de una lista o solo para qué es, con presupuesto opcional.
+ *  Arma la frase y Bravo IA la resuelve en el chat (ver domain/ArmaMiCompra.kt). Reemplaza el panel de presupuesto. */
 @Composable
-private fun BudgetScreen(store: StoreMode, send: (String) -> Unit) {
+private fun CartBuilderScreen(store: StoreMode, send: (String, ByteArray?) -> Unit) {
     val dismiss = LocalDismiss.current
     val palette = LocalPalette.current
+    val context = LocalContext.current
+    // Para qué es la compra cuando no hay lista: (cómo se dice en la frase, texto del menú)
     val options = when (store) {
-        StoreMode.BRAVO -> listOf("la compra de la semana" to "La compra de la semana", "un desayuno" to "Un desayuno", "una comida" to "Una comida", "una fiesta" to "Una fiesta")
+        StoreMode.BRAVO -> listOf("la semana" to "La compra de la semana", "un desayuno" to "Un desayuno", "una comida" to "Una comida", "una fiesta" to "Una fiesta")
         StoreMode.ARCA -> listOf("el mes de mi perro" to "El mes de mi perro", "el mes de mi gato" to "El mes de mi gato")
     }
     // En El Arca la compra es por mascota, no por personas
     val asksPeople = store == StoreMode.BRAVO
+    var list by remember { mutableStateOf("") }
+    var photo by remember { mutableStateOf<ByteArray?>(null) }
+    var useBudget by remember { mutableStateOf(true) }
     var budget by remember { mutableFloatStateOf(2000f) }
     var people by remember { mutableIntStateOf(4) }
     var kind by remember { mutableStateOf(options.first().first) }
+    val hasList = list.isNotBlank() || photo != null
+    // Más grande que en el chat: la letra a mano necesita detalle
+    val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        photo = runCatching { context.contentResolver.openInputStream(uri)?.use { downscaledJpeg(it.readBytes(), 1600) } }.getOrNull()
+    }
+
+    /** "Arma mi compra para 4 personas con 2000 pesos: arroz, aceite". Personas y presupuesto van antes
+     *  de los dos puntos para que la lista quede sola y el motor la lea línea por línea. */
+    fun query(): String = buildString {
+        append("Arma mi compra")
+        if (!hasList) append(" para $kind")
+        if (asksPeople) append(" para $people personas")
+        if (useBudget) append(" con ${budget.roundToInt()} pesos")
+        if (photo != null) append(" con la lista de la foto")
+        else if (list.isNotBlank()) append(": ").append(list.trim())
+    }
 
     Screen(
-        "Compra con presupuesto", background = palette.groupedBackground,
+        "Arma mi compra", background = palette.groupedBackground,
         leading = { TextAction("Cerrar") { dismiss?.invoke() } },
         actions = {
             TextAction("Armar", bold = true) {
-                val who = if (asksPeople) " para $people personas" else ""
-                send("Arma $kind$who con ${budget.roundToInt()} pesos")
+                send(query(), photo)
                 dismiss?.invoke()
             }
         },
     ) { padding ->
-        Column(Modifier.padding(padding.plus(top = Space.l))) {
+        Column(Modifier.padding(padding.plus(top = Space.l)), verticalArrangement = Arrangement.spacedBy(Space.l)) {
             GroupSection {
-                ValueRow("Presupuesto", Money.rd(budget.roundToInt()))
-                Slider(
-                    budget, { budget = (it / 250).roundToInt() * 250f }, valueRange = 500f..15_000f, steps = (15_000 - 500) / 250 - 1,
-                    colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent),
-                    modifier = Modifier.padding(horizontal = Space.l),
-                )
+                FieldRow(list, { list = it }, "Arroz, aceite, 2 lb de pollo, café…", minLines = 3, maxLines = 6, imeAction = ImeAction.Default)
+                RowDivider()
+                val shot = photo
+                if (shot != null) {
+                    val bmp = remember(shot) { BitmapFactory.decodeByteArray(shot, 0, shot.size)?.asImageBitmap() }
+                    GroupRow("Foto de tu lista", onClick = { photo = null }) {
+                        bmp?.let { Image(it, null, contentScale = ContentScale.Crop, modifier = Modifier.size(44.dp).clip(RoundedCornerShape(10.dp))) }
+                        Icon(Icons.Rounded.Cancel, "Quitar foto", tint = palette.tertiaryLabel, modifier = Modifier.padding(start = Space.s).size(20.dp))
+                    }
+                } else {
+                    GroupRow("Usar la foto de una lista", icon = Icons.Outlined.Image, onClick = {
+                        pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    })
+                }
+            }
+            Text(
+                "Escríbela, usa la foto de una lista a mano o déjala vacía y elige para qué es la compra.",
+                style = Type.footnote, color = palette.secondaryLabel, modifier = Modifier.padding(horizontal = Space.xl),
+            )
+            if (!hasList) GroupSection { PickerRow("Para", kind, options) { kind = it } }
+            GroupSection {
+                ToggleRow("Con presupuesto", useBudget) { useBudget = it }
+                if (useBudget) {
+                    RowDivider()
+                    ValueRow("Presupuesto", Money.rd(budget.roundToInt()))
+                    Slider(
+                        budget, { budget = (it / 250).roundToInt() * 250f }, valueRange = 500f..15_000f, steps = (15_000 - 500) / 250 - 1,
+                        colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent),
+                        modifier = Modifier.padding(horizontal = Space.l),
+                    )
+                }
                 if (asksPeople) {
                     RowDivider()
                     GroupRow("Personas", value = "$people") {
@@ -534,9 +587,11 @@ private fun BudgetScreen(store: StoreMode, send: (String) -> Unit) {
                         }
                     }
                 }
-                RowDivider()
-                PickerRow("Para", kind, options) { kind = it }
             }
+            Text(
+                "Los precios y el total salen del catálogo de ${store.title}. Si algo no cabe, Bravo IA te dice qué ajustó.",
+                style = Type.footnote, color = palette.secondaryLabel, modifier = Modifier.padding(horizontal = Space.xl),
+            )
         }
     }
 }

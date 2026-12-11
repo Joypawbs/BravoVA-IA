@@ -249,7 +249,7 @@ enum BravIaEngine {
     // MARK: 1. Qué productos le enseñamos al modelo
 
     static func selectCandidates(query: String, storeProducts: [Product], recipe: Recipe?,
-                                 extraSkus: [String] = [], limit: Int = 60) -> [Product] {
+                                 extraSkus: [String] = [], limit: Int = 60, fill: Bool = true) -> [Product] {
         let keywords = BravIaText.searchWords(BravIaText.normalize(query))
         let recipeSkus = Set(recipe?.ingredients.flatMap(\.skus) ?? [])
         let extra = Set(extraSkus)
@@ -270,7 +270,8 @@ enum BravIaEngine {
         let picked = scored.filter { $0.1 > 0 }
             .enumerated().sorted { a, b in a.element.1 != b.element.1 ? a.element.1 > b.element.1 : a.offset < b.offset }
             .prefix(limit).map { $0.element.0 }
-        if picked.count >= 12 { return picked }
+        // Sin relleno: solo lo que de verdad coincide (Arma mi compra busca línea por línea)
+        if picked.count >= 12 || !fill { return picked }
 
         let pickedSkus = Set(picked.map(\.sku))
         let categories = Set(picked.map(\.category))
