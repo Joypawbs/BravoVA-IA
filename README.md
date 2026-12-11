@@ -45,7 +45,7 @@ El asistente responde con Gemini y nunca inventa datos: el modelo solo elige pro
 
 | Recetas para otra cantidad de personas ("sancocho para 6") | La app escala solo el número inicial de cada cantidad: ¼ ½ ¾, unidades enteras cuando la original lo era y plural/singular correcto |
 
-`tools/bravia_bench.py` (workflow *Bravo IA (banco de pruebas)*) mide velocidad y relevancia con preguntas reales antes de cada cambio.
+`tools/bravia_bench.py` (workflow *Bravo IA (banco de pruebas)*) mide velocidad y relevancia con preguntas reales antes de cada cambio. No lleva copia del prompt: lee las reglas, el esquema, los límites del catálogo y los modelos de `BravIaEngine` y `GeminiClient` de las dos apps, y se detiene si iOS y Android no envían lo mismo a Gemini.
 
 ## Identidad y diseño
 
@@ -132,7 +132,7 @@ legacy/                   Código anterior solo como referencia (no se compila)
 | `release.yml` | Al subir una etiqueta `vX.Y.Z`: compila y publica `BravoVa-vX.Y.Z-ios-sin-firmar.ipa` y `BravDev-vX.Y.Z-ios-sin-firmar.ipa` (instalar con AltStore o Sideloadly) y `BravoVa-vX.Y.Z-android.apk` y `BravDev-vX.Y.Z-android.apk`, firmados con la clave de los secretos `BRAVOVA_KEYSTORE_BASE64` y `BRAVOVA_KEYSTORE_PASSWORD`, con las notas de `docs/notas-de-version/vX.Y.Z.md` |
 | `android.yml` | En cada PR que toque Android o el catálogo, o a mano: pruebas del dominio de las dos apps, APK de prueba de BravoVa y BravDev, y capturas de cada pestaña de las dos en un emulador (dice si Bravo IA respondió con Gemini o sin IA) |
 | `recortar-fotos.yml` | A mano: recorta con Vision la foto principal de cada producto y la guarda como `recorte/<SKU>.webp` en la rama `fotos-ia` |
-| `bravia-bench.yml` | Banco de pruebas de Bravo IA: a mano y en PRs que tocan el motor o el banco |
+| `bravia-bench.yml` | Banco de pruebas de Bravo IA: a mano y en PRs que tocan el motor de Bravo IA (iOS o Android), `GeminiClient` o el banco. Primero comprueba que iOS y Android usen el mismo prompt |
 
 La clave de Gemini vive solo en el secreto `GEMINI_API_KEY` del repositorio; nunca en el código.
 
