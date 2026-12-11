@@ -119,7 +119,6 @@ internal val accent: Color @Composable get() = MaterialTheme.colorScheme.primary
 fun ProductThumb(product: Product, modifier: Modifier = Modifier, url: String? = Catalog.shared.photoUrl(product)) {
     val app = LocalApp.current
     val context = LocalContext.current
-    val palette = LocalPalette.current
     val tint = colorFromHex(product.colorHex) ?: Color.Gray
     var state by remember(url, app.dataSaver) { mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty) }
     val failed = url == null || state is AsyncImagePainter.State.Error
@@ -127,12 +126,6 @@ fun ProductThumb(product: Product, modifier: Modifier = Modifier, url: String? =
         modifier.semantics { },
         contentAlignment = Alignment.Center,
     ) {
-        // Las fotos vienen recortadas sobre fondo blanco (ProductPhotos): van en una tarjeta clara.
-        // En modo oscuro la superficie es oscura, así que ponemos la tarjeta blanca detrás de la foto
-        // para que el fondo no se transparente a través del producto. En claro ya se ven sobre blanco.
-        if (url != null && !failed && palette.dark) {
-            Box(Modifier.fillMaxSize().clip(RoundedCornerShape(Radius.small)).background(Color.White))
-        }
         when {
             failed -> {
                 Box(Modifier.fillMaxSize().clip(RoundedCornerShape(Radius.small)).background(tint.copy(alpha = 0.10f)))

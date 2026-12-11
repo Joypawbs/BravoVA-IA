@@ -116,7 +116,6 @@ struct ProductRow: View {
 struct ProductThumb: View {
     let product: Product
     @AppStorage(Settings.dataSaver) private var dataSaver = false
-    @Environment(\.colorScheme) private var scheme
     @State private var image: UIImage?
     @State private var failed = false
 
@@ -136,12 +135,6 @@ struct ProductThumb: View {
     var body: some View {
         let tint = Color(hexString: product.colorHex) ?? .gray
         ZStack {
-            // Las fotos vienen recortadas sobre fondo blanco (ProductPhotos): van en una tarjeta clara.
-            // En modo oscuro la superficie es oscura, así que ponemos la tarjeta blanca detrás de la foto
-            // para que el fondo no se transparente a través del producto. En claro ya se ven sobre blanco.
-            if url != nil && !failed && scheme == .dark {
-                RoundedRectangle(cornerRadius: Radius.small, style: .continuous).fill(Color.white)
-            }
             if url == nil || failed {
                 RoundedRectangle(cornerRadius: Radius.small, style: .continuous).fill(tint.opacity(0.10))
                 Image(systemName: SectionIcon.symbol(for: product.artType))
