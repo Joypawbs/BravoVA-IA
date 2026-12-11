@@ -45,7 +45,6 @@ jobs:
           python3 -c 'import json;d=json.load(open("/tmp/r.json"));e=d.get("error",{});print("motivo:",e.get("status"),"|",(e.get("message") or "ok")[:200]);[print("detalle:",x.get("reason"),x.get("metadata",{}).get("service","")) for x in e.get("details",[]) if x.get("reason")]' || true
       - name: Generar el proyecto
         run: |
-          bash ../tools/preparar_fotos.sh
           brew install xcodegen >/dev/null
           xcodegen generate
           # XcodeGen aún no marca el ícono por capas (Icon Composer) con su tipo de archivo

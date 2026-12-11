@@ -1,8 +1,9 @@
 import UIKit
 import ImageIO
 
-/// Fotos de producto como en la 3.0: se quita el fondo liso y el producto queda centrado
-/// sobre fondo limpio. Las fotos con escena (no recortables) quedan como tarjetita redondeada.
+/// Fotos de producto: el producto queda centrado sobre fondo limpio, sin el fondo liso de la
+/// foto. Primero se busca el recorte oficial ya hecho por el CI (PrecutPhotos); si falta, se
+/// recorta aquí al vuelo. Las fotos con escena (no recortables) quedan como tarjetita redondeada.
 @MainActor
 final class ProductPhotos {
     static let shared = ProductPhotos()
@@ -19,15 +20,17 @@ final class ProductPhotos {
     /// Olvida las fotos ya recortadas (deslizar para actualizar en Inicio)
     func clear() { cache.removeAllObjects() }
 
-    /// Foto del producto sin depender de la red, en este orden:
-    /// 1. memoria · 2. dentro de la app (las 750 de estudio, tools/preparar_fotos.sh)
+    /// Foto del producto, en este orden:
+    /// 1. memoria · 2. recorte oficial ya hecho por el CI (PrecutPhotos)
     /// 3. disco (las que ya se bajaron) · 4. internet, si se permite (y se guarda en disco)
     func image(for url: URL, allowNetwork: Bool = true) async -> UIImage? {
         if let hit = cached(url) { return hit }
         if let task = inFlight[url] { return await task.value }
         let task = Task.detached(priority: .utility) { () -> UIImage? in
+            // Recorte oficial ya hecho por el CI (si existe): se usa tal cual, sin recortar aquí
+            if let ready = await PrecutPhotos.image(for: url, allowNetwork: allowNetwork) { return ready }
             let data: Data
-            if let local = PhotoFiles.bundled(url) ?? PhotoFiles.saved(url) {
+            if let local = PhotoFiles.saved(url) {
                 data = local
             } else {
                 guard allowNetwork, let (remote, response) = try? await URLSession.shared.data(from: url) else { return nil }
@@ -67,32 +70,19 @@ enum PhotoFiles {
         return dir
     }()
 
-    /// Nombre de archivo estable para una URL: "BRV-003.png" para las de estudio, o un
-    /// resumen de la URL para cualquier otra
+    /// Nombre de archivo estable para una URL: un resumen de la URL (el mismo en cada arranque)
     private static func name(_ url: URL) -> String {
-        isStudioPhoto(url) ? url.lastPathComponent : stableHash(url.absoluteString) + ".img"
+        stableHash(url.absoluteString) + ".img"
     }
 
     /// Foto de la app oficial (rama fotos-ia, carpeta oficial/): fondo blanco, ya recortada
     static func isOfficial(_ url: URL) -> Bool { url.path.contains("/oficial/") }
-
-    private static func isStudioPhoto(_ url: URL) -> Bool {
-        url.lastPathComponent.range(of: #"^[A-Z]{3}-\d{3}\.png$"#, options: .regularExpression) != nil
-    }
 
     /// FNV-1a de 64 bits: el mismo nombre en cada arranque (hashValue cambia entre arranques)
     private static func stableHash(_ s: String) -> String {
         var h: UInt64 = 0xcbf29ce484222325
         for byte in s.utf8 { h = (h ^ UInt64(byte)) &* 0x100000001b3 }
         return String(h, radix: 36)
-    }
-
-    /// Foto de estudio incluida en la app (mismo nombre que en la rama fotos-ia)
-    static func bundled(_ url: URL) -> Data? {
-        guard isStudioPhoto(url),
-              let file = Bundle.main.url(forResource: url.deletingPathExtension().lastPathComponent, withExtension: "png")
-        else { return nil }
-        return try? Data(contentsOf: file)
     }
 
     static func saved(_ url: URL) -> Data? {
