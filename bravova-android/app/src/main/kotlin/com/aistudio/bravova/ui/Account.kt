@@ -446,6 +446,11 @@ fun NoticesScreen() {
                     ToggleRow("Avisos del pedido", app.orderNotices) { app.changeOrderNotices(it) }
                 }
             }
+            item("reponer") {
+                GroupSection(footer = "Te avisamos cuando algo que compras seguido está por acabarse, según cada cuánto lo pides.") {
+                    ToggleRow("Se te está acabando", app.restockNotices) { app.changeRestockNotices(it) }
+                }
+            }
             item("lista") {
                 if (arrived.isEmpty()) EmptyState(Icons.Outlined.NotificationsNone, "Sin avisos", "Aquí verás los avisos de tus pedidos.")
                 else GroupSection {

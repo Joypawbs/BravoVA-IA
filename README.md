@@ -81,6 +81,17 @@ Desde la **4.3**, a partir de lo que más se repite en las reseñas de la app or
 | **«Se me olvidó algo»** suma productos al pedido mientras se prepara (marcados «Añadido después») | `UI/AddToOrderView.swift` |
 | **Total con envío** cuando BravDev lo publica | `CheckoutView` |
 
+## Se te está acabando (recompra inteligente)
+
+Con los pedidos de verdad, BravoVa aprende cada cuánto compras cada producto y te lo sugiere antes de que se acabe. Todo se calcula en el teléfono, sin servidor y sin IA, y nunca se inventa: con una sola compra no hay sugerencia.
+
+| Qué | Cómo |
+|---|---|
+| **Ritmo por producto** | Días por unidad entre una compra y la siguiente (mediana, para que un viaje atrasado no lo desvíe). Llevar el doble alarga la espera. Compras a menos de 2 días son el mismo viaje («se me olvidó algo») |
+| **Tarjeta en Inicio** | «Se te está acabando» desde 2 días antes: cada producto con su cantidad de costumbre (+1, +1½ lb), **Agregar todo** de un toque y **Ahora no** (lo esconde media vuelta de su ciclo). No sale lo que ya está en el carrito ni lo que se dejó de comprar (más de un ciclo sin pedirlo) |
+| **Aviso** | Un solo aviso programado a la vez, a las 10 am del día en que algo pasa a «se te está acabando», con botón **Añadir al carrito** (`bravova://reponer?tienda=bravo&agregar=1`). Se recalcula al abrir la app y con cada pedido; se apaga en *Cuenta › Avisos* |
+| **Dónde** | `Domain/Restock.swift` y `domain/Restock.kt` (mismo cálculo, pruebas en `RestockTest.kt`) |
+
 ## Búsqueda
 
 Sin tildes ni mayúsculas y por todas las palabras ("arroz 5 lb", "leche evaporada"): el catálogo guarda un índice normalizado que se calcula una sola vez, así escribir no recalcula miles de nombres en cada tecla. Primero lo que empieza con lo buscado; se puede filtrar por pasillo, por **Marca Bravo** (solo sale cuando los resultados mezclan la marca propia con otras) y ordenar por precio.
