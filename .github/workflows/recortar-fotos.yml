@@ -155,15 +155,24 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p muestra
+          # Hasta 30 de El Arca (ARC) y 30 de Bravo (BRV), repartidas a lo largo de cada marca
           i=0
-          for p in "$PNGDIR"/*.png; do
-            [ -e "$p" ] || break
-            sku=$(basename "$p" .png)
-            if [ -f "fotos/recorte/$sku.webp" ]; then
-              cp "fotos/recorte/$sku.webp" muestra/
-              i=$((i + 1))
-            fi
-            [ "$i" -ge 60 ] && break
+          for M in ARC BRV; do
+            LISTA=$(ls "$PNGDIR"/$M-*.png 2>/dev/null | sort || true)
+            T=$(printf '%s\n' "$LISTA" | grep -c . || true)
+            [ "${T:-0}" -gt 0 ] || continue
+            PASO=$(( T / 30 )); [ "$PASO" -ge 1 ] || PASO=1
+            j=0
+            while IFS= read -r p; do
+              [ -n "$p" ] || continue
+              j=$((j + 1))
+              [ $(( (j - 1) % PASO )) -eq 0 ] || continue
+              sku=$(basename "$p" .png)
+              if [ -f "fotos/recorte/$sku.webp" ]; then
+                cp "fotos/recorte/$sku.webp" muestra/
+                i=$((i + 1))
+              fi
+            done <<< "$LISTA"
           done
           echo "Muestra: $i webp"
 
