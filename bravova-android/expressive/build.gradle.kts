@@ -70,8 +70,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    // El mismo catálogo y las mismas fotos de estudio que BravoVa
-    sourceSets.getByName("main").assets.srcDirs("../../bravova-ios/BravoVa/Resources/Datos", "../app/build/fotos")
+    // El mismo catálogo que BravoVa (solo los JSON; no se empaqueta ninguna foto)
+    sourceSets.getByName("main").assets.srcDirs("../../bravova-ios/BravoVa/Resources/Datos")
 
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
