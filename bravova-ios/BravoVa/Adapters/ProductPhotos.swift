@@ -1,8 +1,9 @@
 import UIKit
 import ImageIO
 
-/// Fotos de producto como en la 3.0: se quita el fondo liso y el producto queda centrado
-/// sobre fondo limpio. Las fotos con escena (no recortables) quedan como tarjetita redondeada.
+/// Fotos de producto: el producto queda centrado sobre fondo limpio, sin el fondo liso de la
+/// foto. Primero se busca el recorte oficial ya hecho por el CI (PrecutPhotos); si falta, se
+/// recorta aquí al vuelo. Las fotos con escena (no recortables) quedan como tarjetita redondeada.
 @MainActor
 final class ProductPhotos {
     static let shared = ProductPhotos()
@@ -19,15 +20,17 @@ final class ProductPhotos {
     /// Olvida las fotos ya recortadas (deslizar para actualizar en Inicio)
     func clear() { cache.removeAllObjects() }
 
-    /// Foto del producto sin depender de la red, en este orden:
-    /// 1. memoria · 2. dentro de la app (las 750 de estudio, tools/preparar_fotos.sh)
+    /// Foto del producto, en este orden:
+    /// 1. memoria · 2. recorte oficial ya hecho por el CI (PrecutPhotos)
     /// 3. disco (las que ya se bajaron) · 4. internet, si se permite (y se guarda en disco)
     func image(for url: URL, allowNetwork: Bool = true) async -> UIImage? {
         if let hit = cached(url) { return hit }
         if let task = inFlight[url] { return await task.value }
         let task = Task.detached(priority: .utility) { () -> UIImage? in
+            // Recorte oficial ya hecho por el CI (si existe): se usa tal cual, sin recortar aquí
+            if let ready = await PrecutPhotos.image(for: url, allowNetwork: allowNetwork) { return ready }
             let data: Data
-            if let local = PhotoFiles.bundled(url) ?? PhotoFiles.saved(url) {
+            if let local = PhotoFiles.saved(url) {
                 data = local
             } else {
                 guard allowNetwork, let (remote, response) = try? await URLSession.shared.data(from: url) else { return nil }
@@ -36,11 +39,13 @@ final class ProductPhotos {
                 data = remote
             }
             guard let source = ProductCutout.downsample(data, maxSide: 640) else { return nil }
-            // Las oficiales traen fondo blanco puro: umbral estricto para no comerse los empaques blancos
-            // Oficiales: además sin huecos blancos y casi sin margen (la foto llena la tarjeta)
+            // Las oficiales traen fondo blanco puro: umbral estricto para no comerse los empaques blancos.
+            // Oficiales: casi sin margen (la foto llena la tarjeta). Solo se quita el fondo pegado al
+            // borde; el interior del producto (incluidas las zonas blancas) queda opaco, para que en
+            // modo oscuro no se vea el fondo a través del producto.
             let official = PhotoFiles.isOfficial(url)
             let cut = official
-                ? ProductCutout.cutoutAndCenter(source, padding: 0.02, lightThreshold: 24, holeThreshold: 12)
+                ? ProductCutout.cutoutAndCenter(source, padding: 0.02, lightThreshold: 24)
                 : ProductCutout.cutoutAndCenter(source)
             return UIImage(cgImage: cut ?? source)
         }
@@ -67,32 +72,19 @@ enum PhotoFiles {
         return dir
     }()
 
-    /// Nombre de archivo estable para una URL: "BRV-003.png" para las de estudio, o un
-    /// resumen de la URL para cualquier otra
+    /// Nombre de archivo estable para una URL: un resumen de la URL (el mismo en cada arranque)
     private static func name(_ url: URL) -> String {
-        isStudioPhoto(url) ? url.lastPathComponent : stableHash(url.absoluteString) + ".img"
+        stableHash(url.absoluteString) + ".img"
     }
 
     /// Foto de la app oficial (rama fotos-ia, carpeta oficial/): fondo blanco, ya recortada
     static func isOfficial(_ url: URL) -> Bool { url.path.contains("/oficial/") }
-
-    private static func isStudioPhoto(_ url: URL) -> Bool {
-        url.lastPathComponent.range(of: #"^[A-Z]{3}-\d{3}\.png$"#, options: .regularExpression) != nil
-    }
 
     /// FNV-1a de 64 bits: el mismo nombre en cada arranque (hashValue cambia entre arranques)
     private static func stableHash(_ s: String) -> String {
         var h: UInt64 = 0xcbf29ce484222325
         for byte in s.utf8 { h = (h ^ UInt64(byte)) &* 0x100000001b3 }
         return String(h, radix: 36)
-    }
-
-    /// Foto de estudio incluida en la app (mismo nombre que en la rama fotos-ia)
-    static func bundled(_ url: URL) -> Data? {
-        guard isStudioPhoto(url),
-              let file = Bundle.main.url(forResource: url.deletingPathExtension().lastPathComponent, withExtension: "png")
-        else { return nil }
-        return try? Data(contentsOf: file)
     }
 
     static func saved(_ url: URL) -> Data? {
@@ -121,8 +113,8 @@ enum ProductCutout {
     /// 1. Mira el borde: si es de un color parejo, ese es el fondo.
     /// 2. Rellena desde los bordes todo lo parecido y lo vuelve transparente.
     /// 3. Suaviza el contorno, recorta al producto y lo centra en un lienzo cuadrado.
-    /// lightThreshold: cuánto puede diferir un píxel del fondo claro para quitarlo (bajo = solo casi blanco exacto); holeThreshold > 0 también quita los huecos grandes del color del fondo
-    nonisolated static func cutoutAndCenter(_ image: CGImage, padding: Double = 0.06, lightThreshold: Int = 70, holeThreshold: Int = 0) -> CGImage? {
+    /// lightThreshold: cuánto puede diferir un píxel del fondo claro para quitarlo (bajo = solo casi blanco exacto)
+    nonisolated static func cutoutAndCenter(_ image: CGImage, padding: Double = 0.06, lightThreshold: Int = 70) -> CGImage? {
         let w = image.width, h = image.height
         guard w >= 8, h >= 8 else { return nil }
         let space = CGColorSpaceCreateDeviceRGB()
@@ -192,36 +184,11 @@ enum ProductCutout {
                         if y + 1 < h { push(x, y + 1) }
                     }
 
-                    // Huecos encerrados (el asa de un galón, entre las patas…): zonas grandes del mismo
-                    // blanco que el fondo, con umbral aún más estricto. Las pequeñas (letras, brillos) se quedan.
-                    if holeThreshold > 0 {
-                        let minHole = max(40, w * h / 500)
-                        var seen = [Bool](repeating: false, count: w * h)
-                        var comp = [Int](repeating: 0, count: w * h)
-                        func isHole(_ i: Int) -> Bool {
-                            let (r, g, b) = rgb(i)
-                            return abs(r - bgR) + abs(g - bgG) + abs(b - bgB) <= holeThreshold
-                        }
-                        for start in 0..<(w * h) where !visited[start] && !seen[start] && isHole(start) {
-                            var n2 = 0, h2 = 0
-                            seen[start] = true; comp[n2] = start; n2 += 1
-                            while h2 < n2 {
-                                let i = comp[h2]; h2 += 1
-                                let x = i % w, y = i / w
-                                for nb in [x > 0 ? i - 1 : -1, x + 1 < w ? i + 1 : -1, y > 0 ? i - w : -1, y + 1 < h ? i + w : -1]
-                                where nb >= 0 && !visited[nb] && !seen[nb] && isHole(nb) {
-                                    seen[nb] = true; comp[n2] = nb; n2 += 1
-                                }
-                            }
-                            if n2 >= minHole {
-                                for k in 0..<n2 {
-                                    let i = comp[k]
-                                    visited[i] = true
-                                    px[i * 4] = 0; px[i * 4 + 1] = 0; px[i * 4 + 2] = 0; px[i * 4 + 3] = 0
-                                }
-                            }
-                        }
-                    }
+                    // Nota: no se quitan los huecos encerrados del color del fondo. No hay forma de
+                    // distinguir por color un hueco real (el asa de un galón) de una zona blanca del
+                    // propio producto (empaques, etiquetas, productos blancos); quitarlos dejaba el
+                    // interior transparente y en modo oscuro se veía el fondo a través del producto.
+                    // El interior solo pierde opacidad si está conectado al fondo del borde (relleno).
 
                     // Contorno suave (alfa premultiplicado: se escala también el color)
                     let limit = Double(threshold) * 1.8

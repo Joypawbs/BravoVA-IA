@@ -1,11 +1,21 @@
-name: Recortar fotos de estudio (Vision)
+name: Recortar fotos oficiales (Vision)
 
-# Quita el fondo y la sombra de las fotos de la rama fotos-ia con Vision de Apple
-# y las guarda como PNG transparentes (ia-png/<SKU>.png) en la misma rama.
-# Se lanza a mano después de subir fotos nuevas a fotos-ia/ia/<SKU>.jpg.
+# Hace los recortes de las fotos oficiales con Vision de Apple y los deja como WebP con
+# transparencia en la rama fotos-ia, carpeta recorte/<SKU>.webp (solo la foto principal).
+# Las apps bajan ese recorte primero; si falta, recortan el JPG al vuelo.
+# Se lanza a mano. Es re-ejecutable: cada tanda solo recorta lo pendiente.
 
 on:
   workflow_dispatch:
+    inputs:
+      limite:
+        description: "Cuántas fotos recortar en esta tanda (0 = todas las pendientes)"
+        type: number
+        default: "0"
+      publicar:
+        description: "Publicar en fotos-ia (si no, solo sube una muestra como artefacto)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -13,25 +23,177 @@ permissions:
 jobs:
   recortar:
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
           path: app
+
       - uses: actions/checkout@v4
         with:
           ref: fotos-ia
           path: fotos
-      - name: Recortar
+          fetch-depth: 1
+          sparse-checkout: |
+            oficial
+            recorte
+          sparse-checkout-cone-mode: true
+
+      - name: Lista de pendientes
+        shell: bash
         run: |
-          swiftc -O app/tools/recortar_fotos.swift -o recortar
-          ./recortar fotos/ia fotos/ia-png
-      - name: Guardar en fotos-ia
+          set -euo pipefail
+          python3 - "${{ github.event.inputs.limite || '0' }}" <<'PY'
+          import json, os, subprocess, sys
+          limite = int(sys.argv[1] or "0")
+          fotos = "fotos"
+          # SKU -> url (la url puede traer ?v=…; solo nos interesa el SKU, que es la clave)
+          data = json.load(open("app/bravova-ios/BravoVa/Resources/Datos/fotos.json", encoding="utf-8"))
+          # blob sha de cada JPG oficial: identifica la foto de origen (si cambia, hay que rehacer)
+          shas = {}
+          out = subprocess.run(["git", "-C", fotos, "ls-tree", "HEAD", "oficial/"],
+                               capture_output=True, text=True, check=True).stdout
+          for line in out.splitlines():
+              meta, _, path = line.partition("\t")
+              p = meta.split()
+              if len(p) >= 3 and path.endswith(".jpg"):
+                  shas[os.path.basename(path)[:-4]] = p[2]
+          # estado anterior: SKU -> sha ya recortado
+          estado = {}
+          fuentes = os.path.join(fotos, "recorte", "fuentes.txt")
+          if os.path.exists(fuentes):
+              for line in open(fuentes, encoding="utf-8"):
+                  q = line.split()
+                  if len(q) == 2:
+                      estado[q[0]] = q[1]
+          pendientes, hechas, con_foto = [], 0, 0
+          for sku in data:
+              if not os.path.exists(os.path.join(fotos, "oficial", sku + ".jpg")):
+                  continue  # sin foto principal en la rama: nada que recortar
+              con_foto += 1
+              webp = os.path.join(fotos, "recorte", sku + ".webp")
+              if os.path.exists(webp) and estado.get(sku) == shas.get(sku):
+                  hechas += 1
+              else:
+                  pendientes.append(sku)
+          pendientes.sort()
+          total_pendientes = len(pendientes)
+          if limite > 0:
+              pendientes = pendientes[:limite]
+          with open("pending.txt", "w", encoding="utf-8") as f:
+              f.write("\n".join(pendientes))
+          print(f"total con foto={con_foto} · ya hechas={hechas} · pendientes={total_pendientes} · esta tanda={len(pendientes)}")
+          PY
+
+      - name: Recortar con Vision
+        shell: bash
+        run: |
+          set -euo pipefail
+          brew install webp >/dev/null
+          swiftc -O app/tools/recortar_oficiales.swift -o recortar
+          PNGDIR="$RUNNER_TEMP/png"
+          mkdir -p "$PNGDIR"
+          N=$(grep -c . pending.txt 2>/dev/null || true)
+          echo "A recortar: ${N:-0}"
+          T0=$(date +%s)
+          ./recortar pending.txt fotos/oficial "$PNGDIR"
+          T1=$(date +%s)
+          SEG=$((T1 - T0))
+          HECHAS=$(ls "$PNGDIR"/*.png 2>/dev/null | wc -l | tr -d ' ')
+          echo "Recorte: ${SEG}s para ${HECHAS} fotos"
+          if [ "${HECHAS:-0}" -gt 0 ]; then
+            python3 -c "import sys;s=int(sys.argv[1]);n=int(sys.argv[2]);print(f'Promedio: {s/n:.2f}s por foto')" "$SEG" "$HECHAS"
+          fi
+          echo "PNGDIR=$PNGDIR" >> "$GITHUB_ENV"
+
+      - name: Convertir a WebP y guardar
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p fotos/recorte
+          # png → webp en paralelo, conservando la transparencia
+          ls "$PNGDIR"/*.png 2>/dev/null | xargs -P 8 -I{} bash -c '
+            sku=$(basename "$1" .png)
+            cwebp -quiet -q 80 -alpha_q 90 -m 6 "$1" -o "fotos/recorte/$sku.webp"
+          ' _ {} || true
+          # fuentes.txt: cada webp apunta a la sha actual de su JPG de origen
+          python3 <<'PY'
+          import os, subprocess
+          fotos = "fotos"
+          shas = {}
+          out = subprocess.run(["git", "-C", fotos, "ls-tree", "HEAD", "oficial/"],
+                               capture_output=True, text=True, check=True).stdout
+          for line in out.splitlines():
+              meta, _, path = line.partition("\t")
+              p = meta.split()
+              if len(p) >= 3 and path.endswith(".jpg"):
+                  shas[os.path.basename(path)[:-4]] = p[2]
+          fuentes = os.path.join(fotos, "recorte", "fuentes.txt")
+          estado = {}
+          if os.path.exists(fuentes):
+              for line in open(fuentes, encoding="utf-8"):
+                  q = line.split()
+                  if len(q) == 2:
+                      estado[q[0]] = q[1]
+          for name in os.listdir(os.path.join(fotos, "recorte")):
+              if name.endswith(".webp"):
+                  sku = name[:-5]
+                  if sku in shas:
+                      estado[sku] = shas[sku]
+          with open(fuentes, "w", encoding="utf-8") as f:
+              for sku in sorted(estado):
+                  f.write(f"{sku} {estado[sku]}\n")
+          files = [n for n in os.listdir(os.path.join(fotos, "recorte")) if n.endswith(".webp")]
+          tot = sum(os.path.getsize(os.path.join(fotos, "recorte", n)) for n in files)
+          print(f"recorte/: {len(files)} webp · {tot/1024/1024:.1f} MB en total")
+          if files:
+              print(f"promedio por webp: {tot // len(files)} bytes")
+          PY
+
+      - name: Muestra para revisar
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p muestra
+          # Hasta 30 de El Arca (ARC) y 30 de Bravo (BRV), repartidas a lo largo de cada marca
+          i=0
+          for M in ARC BRV; do
+            LISTA=$(ls "$PNGDIR"/$M-*.png 2>/dev/null | sort || true)
+            T=$(printf '%s\n' "$LISTA" | grep -c . || true)
+            [ "${T:-0}" -gt 0 ] || continue
+            PASO=$(( T / 30 )); [ "$PASO" -ge 1 ] || PASO=1
+            j=0
+            while IFS= read -r p; do
+              [ -n "$p" ] || continue
+              j=$((j + 1))
+              [ $(( (j - 1) % PASO )) -eq 0 ] || continue
+              sku=$(basename "$p" .png)
+              if [ -f "fotos/recorte/$sku.webp" ]; then
+                cp "fotos/recorte/$sku.webp" muestra/
+                i=$((i + 1))
+              fi
+            done <<< "$LISTA"
+          done
+          echo "Muestra: $i webp"
+
+      - name: Publicar en fotos-ia
+        if: ${{ github.event.inputs.publicar == 'true' }}
+        shell: bash
         working-directory: fotos
         run: |
+          set -euo pipefail
           git config user.name Joypawbs
           git config user.email 236594970+Joypawbs@users.noreply.github.com
-          git add ia-png
+          git add recorte
           git diff --cached --quiet && { echo "Sin cambios"; exit 0; }
-          git commit -q -m "Fotos de estudio recortadas con Vision (PNG transparente)"
-          git push -q origin fotos-ia
+          git commit -q -m "Recortes de las fotos oficiales con Vision (WebP con transparencia)"
+          # Reintento una vez por si alguien más empujó a la rama mientras tanto
+          git push -q origin fotos-ia || { git pull --rebase origin fotos-ia && git push -q origin fotos-ia; }
+
+      - name: Subir la muestra
+        if: ${{ github.event.inputs.publicar != 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: recortes-muestra
+          path: muestra/
+          retention-days: 7

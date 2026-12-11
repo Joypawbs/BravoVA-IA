@@ -6,7 +6,7 @@ name: Android (compilar, pruebas y capturas)
 
 on:
   pull_request:
-    paths: ["bravova-android/**", "bravova-ios/BravoVa/Resources/Datos/**", "tools/preparar_fotos_android.sh", ".github/workflows/android.yml"]
+    paths: ["bravova-android/**", "bravova-ios/BravoVa/Resources/Datos/**", ".github/workflows/android.yml"]
   workflow_dispatch:
 
 concurrency:
@@ -26,9 +26,6 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-
-      - name: Fotos de estudio dentro del APK
-        run: bash tools/preparar_fotos_android.sh
 
       - name: Pruebas del dominio
         working-directory: bravova-android
