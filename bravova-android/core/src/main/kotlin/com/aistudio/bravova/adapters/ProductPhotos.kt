@@ -67,11 +67,12 @@ object ProductPhotos {
 }
 
 /** Quita el fondo liso y centra el producto (ProductCutout.kt) */
-private class CutoutTransformation(private val lightThreshold: Int, private val holeThreshold: Int, private val padding: Float, name: String) : Transformation() {
+private class CutoutTransformation(private val lightThreshold: Int, private val padding: Float, name: String) : Transformation() {
     companion object {
-        val standard = CutoutTransformation(70, 0, 0.06f, "recorte_v1")
-        // Oficiales: umbral estricto, sin huecos blancos y casi sin margen (la foto llena la tarjeta)
-        val official = CutoutTransformation(24, 12, 0.02f, "recorte_oficial_v2")
+        val standard = CutoutTransformation(70, 0.06f, "recorte_v1")
+        // Oficiales: umbral estricto y casi sin margen (la foto llena la tarjeta). Solo se quita el
+        // fondo pegado al borde; el interior queda opaco (en modo oscuro no se ve el fondo a través).
+        val official = CutoutTransformation(24, 0.02f, "recorte_oficial_v3")
     }
     override val cacheKey: String = name
     private val recent = object : LruCache<Int, Bitmap>(96) {}
@@ -83,7 +84,7 @@ private class CutoutTransformation(private val lightThreshold: Int, private val 
         input.getPixels(pixels, 0, w, 0, 0, w, h)
         val key = cutoutSignature(pixels, w, h)
         recent.get(key)?.let { if (!it.isRecycled) return it }
-        val result = cutoutAndCenter(pixels, w, h, padding, lightThreshold, holeThreshold) ?: return input
+        val result = cutoutAndCenter(pixels, w, h, padding, lightThreshold) ?: return input
         val out = Bitmap.createBitmap(result.width, result.height, Bitmap.Config.ARGB_8888)
         out.setPixels(result.pixels, 0, result.width, 0, 0, result.width, result.height)
         recent.put(key, out)
