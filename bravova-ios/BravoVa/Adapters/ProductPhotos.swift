@@ -36,11 +36,13 @@ final class ProductPhotos {
                 data = remote
             }
             guard let source = ProductCutout.downsample(data, maxSide: 640) else { return nil }
-            // Las oficiales traen fondo blanco puro: umbral estricto para no comerse los empaques blancos
-            // Oficiales: además sin huecos blancos y casi sin margen (la foto llena la tarjeta)
+            // Las oficiales traen fondo blanco puro: umbral estricto para no comerse los empaques blancos.
+            // Oficiales: casi sin margen (la foto llena la tarjeta). Solo se quita el fondo pegado al
+            // borde; el interior del producto (incluidas las zonas blancas) queda opaco, para que en
+            // modo oscuro no se vea el fondo a través del producto.
             let official = PhotoFiles.isOfficial(url)
             let cut = official
-                ? ProductCutout.cutoutAndCenter(source, padding: 0.02, lightThreshold: 24, holeThreshold: 12)
+                ? ProductCutout.cutoutAndCenter(source, padding: 0.02, lightThreshold: 24)
                 : ProductCutout.cutoutAndCenter(source)
             return UIImage(cgImage: cut ?? source)
         }
@@ -121,8 +123,8 @@ enum ProductCutout {
     /// 1. Mira el borde: si es de un color parejo, ese es el fondo.
     /// 2. Rellena desde los bordes todo lo parecido y lo vuelve transparente.
     /// 3. Suaviza el contorno, recorta al producto y lo centra en un lienzo cuadrado.
-    /// lightThreshold: cuánto puede diferir un píxel del fondo claro para quitarlo (bajo = solo casi blanco exacto); holeThreshold > 0 también quita los huecos grandes del color del fondo
-    nonisolated static func cutoutAndCenter(_ image: CGImage, padding: Double = 0.06, lightThreshold: Int = 70, holeThreshold: Int = 0) -> CGImage? {
+    /// lightThreshold: cuánto puede diferir un píxel del fondo claro para quitarlo (bajo = solo casi blanco exacto)
+    nonisolated static func cutoutAndCenter(_ image: CGImage, padding: Double = 0.06, lightThreshold: Int = 70) -> CGImage? {
         let w = image.width, h = image.height
         guard w >= 8, h >= 8 else { return nil }
         let space = CGColorSpaceCreateDeviceRGB()
@@ -192,36 +194,11 @@ enum ProductCutout {
                         if y + 1 < h { push(x, y + 1) }
                     }
 
-                    // Huecos encerrados (el asa de un galón, entre las patas…): zonas grandes del mismo
-                    // blanco que el fondo, con umbral aún más estricto. Las pequeñas (letras, brillos) se quedan.
-                    if holeThreshold > 0 {
-                        let minHole = max(40, w * h / 500)
-                        var seen = [Bool](repeating: false, count: w * h)
-                        var comp = [Int](repeating: 0, count: w * h)
-                        func isHole(_ i: Int) -> Bool {
-                            let (r, g, b) = rgb(i)
-                            return abs(r - bgR) + abs(g - bgG) + abs(b - bgB) <= holeThreshold
-                        }
-                        for start in 0..<(w * h) where !visited[start] && !seen[start] && isHole(start) {
-                            var n2 = 0, h2 = 0
-                            seen[start] = true; comp[n2] = start; n2 += 1
-                            while h2 < n2 {
-                                let i = comp[h2]; h2 += 1
-                                let x = i % w, y = i / w
-                                for nb in [x > 0 ? i - 1 : -1, x + 1 < w ? i + 1 : -1, y > 0 ? i - w : -1, y + 1 < h ? i + w : -1]
-                                where nb >= 0 && !visited[nb] && !seen[nb] && isHole(nb) {
-                                    seen[nb] = true; comp[n2] = nb; n2 += 1
-                                }
-                            }
-                            if n2 >= minHole {
-                                for k in 0..<n2 {
-                                    let i = comp[k]
-                                    visited[i] = true
-                                    px[i * 4] = 0; px[i * 4 + 1] = 0; px[i * 4 + 2] = 0; px[i * 4 + 3] = 0
-                                }
-                            }
-                        }
-                    }
+                    // Nota: no se quitan los huecos encerrados del color del fondo. No hay forma de
+                    // distinguir por color un hueco real (el asa de un galón) de una zona blanca del
+                    // propio producto (empaques, etiquetas, productos blancos); quitarlos dejaba el
+                    // interior transparente y en modo oscuro se veía el fondo a través del producto.
+                    // El interior solo pierde opacidad si está conectado al fondo del borde (relleno).
 
                     // Contorno suave (alfa premultiplicado: se escala también el color)
                     let limit = Double(threshold) * 1.8
