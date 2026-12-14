@@ -77,17 +77,11 @@ struct GroundedItem: Hashable, Codable {
     var reason: String = ""
 }
 
-struct SuggestionDraft: Hashable {
-    let subject: String
-    let summary: String
-}
-
 struct RawAiReply {
     let answer: String
     let products: [GroundedItem]
     let recipeId: String?
     let question: String?
-    let suggestion: SuggestionDraft?
 }
 
 /// Respuesta final: todo lo que hay aquí se puede mostrar sin miedo a datos inventados.
@@ -95,7 +89,6 @@ struct GroundedReply {
     var text: String
     var items: [GroundedItem]
     var recipe: Recipe?
-    var suggestion: SuggestionDraft?
     var total: Int
     var budgetExceededBy: Int?
     var recipeMultiplier: Int = 1
@@ -376,18 +369,10 @@ enum BravIaEngine {
             }
             return GroundedItem(sku: sku, qty: qty, reason: str(o["motivo"]) ?? "")
         }
-        var suggestion: SuggestionDraft?
-        if let s = obj["sugerencia"] as? [String: Any] {
-            let subject = str(s["asunto"]) ?? "", summary = str(s["resumen"]) ?? ""
-            if !(subject.isBlank && summary.isBlank) {
-                suggestion = SuggestionDraft(subject: subject.isBlank ? "Sugerencia de cliente" : subject, summary: summary)
-            }
-        }
         let question = str(obj["pregunta"]).flatMap { $0.isBlank || $0 == "null" ? nil : $0 }
         return RawAiReply(answer: question == nil ? answer : stripTrailingQuestions(answer), products: products,
                           recipeId: str(obj["receta_id"]).flatMap { $0.isBlank || $0 == "null" ? nil : $0 },
-                          question: question,
-                          suggestion: suggestion)
+                          question: question)
     }
 
     /// Quita las preguntas (¿…?) del final de la respuesta: la pregunta de seguimiento va aparte, en "pregunta".
@@ -504,7 +489,7 @@ enum BravIaEngine {
         if let q = reply.question { text = text.isBlank ? sanitize(q) : text + "\n\n" + sanitize(q) }
         let total = totalOf(items, lookup: lookup)
         let shown = people.flatMap { p in recipe?.scaled(to: p) } ?? recipe
-        return GroundedReply(text: text, items: items, recipe: shown, suggestion: reply.suggestion, total: total,
+        return GroundedReply(text: text, items: items, recipe: shown, total: total,
                              budgetExceededBy: budget.flatMap { b in total > b ? total - b : nil },
                              recipeMultiplier: multiplier)
     }
@@ -804,12 +789,12 @@ enum BravIaEngine {
         let n = BravIaText.normalize(query)
         if storePrefix == "BRV", let recipe = matchedRecipe ?? matchRecipe(query) {
             return ground(RawAiReply(answer: "Aquí tienes la receta verificada de **\(recipe.name)**.", products: [],
-                                     recipeId: recipe.id, question: nil, suggestion: nil),
+                                     recipeId: recipe.id, question: nil),
                           lookup: lookup, storePrefix: storePrefix, matchedRecipe: recipe, budget: budget,
                           people: people ?? peopleFromQuery(query))
         }
         let fact: String? = hasImage ? offlineImageNotice : factTopics.first { $0.words.contains { n.contains($0) } }?.fact
-        if let fact { return GroundedReply(text: fact, items: [], recipe: nil, suggestion: nil, total: 0, budgetExceededBy: nil) }
+        if let fact { return GroundedReply(text: fact, items: [], recipe: nil, total: 0, budgetExceededBy: nil) }
 
         let keywords = BravIaText.searchWords(n)
         let matches = keywords.isEmpty ? [] : selectCandidates(query: query, storeProducts: storeProducts, recipe: nil, limit: 6)
@@ -831,7 +816,7 @@ enum BravIaEngine {
         }
         let items = matches.map { GroundedItem(sku: $0.sku, qty: 1) }
         let total = totalOf(items, lookup: lookup)
-        return GroundedReply(text: text, items: items, recipe: nil, suggestion: nil, total: total,
+        return GroundedReply(text: text, items: items, recipe: nil, total: total,
                              budgetExceededBy: budget.flatMap { b in total > b ? total - b : nil })
     }
 
@@ -841,7 +826,7 @@ enum BravIaEngine {
         let text = raw.components(separatedBy: "\n")
             .filter { !$0.trimmingCharacters(in: .whitespaces).uppercased().hasPrefix("SKUS") }
             .joined(separator: "\n")
-        return RawAiReply(answer: text, products: skus, recipeId: nil, question: nil, suggestion: nil)
+        return RawAiReply(answer: text, products: skus, recipeId: nil, question: nil)
     }
 }
 

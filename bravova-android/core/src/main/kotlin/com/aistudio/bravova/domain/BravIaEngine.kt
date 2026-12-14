@@ -36,14 +36,11 @@ object StoreFacts {
 @Serializable
 data class GroundedItem(val sku: String, val qty: Double, val reason: String = "")
 
-data class SuggestionDraft(val subject: String, val summary: String)
-
 data class RawAiReply(
     val answer: String,
     val products: List<GroundedItem>,
     val recipeId: String?,
     val question: String?,
-    val suggestion: SuggestionDraft? = null,
 )
 
 /** Respuesta final: todo lo que hay aquí se puede mostrar sin miedo a datos inventados */
@@ -51,7 +48,6 @@ data class GroundedReply(
     val text: String,
     val items: List<GroundedItem>,
     val recipe: Recipe?,
-    val suggestion: SuggestionDraft?,
     val total: Int,
     val budgetExceededBy: Int?,
     val recipeMultiplier: Int = 1,
@@ -267,17 +263,11 @@ class BravIaEngine(private val recipes: List<Recipe>) {
                 val qty = p?.doubleOrNull ?: p?.contentOrNull?.replace(",", ".")?.trim()?.toDoubleOrNull() ?: 1.0
                 GroundedItem(sku, qty, str(o["motivo"]).orEmpty())
             }
-            val suggestion = (obj["sugerencia"] as? JsonObject)?.let { s ->
-                val subject = str(s["asunto"]).orEmpty()
-                val summary = str(s["resumen"]).orEmpty()
-                if (subject.isBlank() && summary.isBlank()) null else SuggestionDraft(subject.ifBlank { "Sugerencia de cliente" }, summary)
-            }
             val question = str(obj["pregunta"])?.takeUnless { it.isBlank() || it == "null" }
             return RawAiReply(
                 if (question == null) answer else stripTrailingQuestions(answer), products,
                 recipeId = str(obj["receta_id"])?.takeUnless { it.isBlank() || it == "null" },
                 question = question,
-                suggestion = suggestion,
             )
         }
 
@@ -673,7 +663,7 @@ class BravIaEngine(private val recipes: List<Recipe>) {
         reply.question?.let { q -> text = if (text.isBlank()) sanitize(q) else text + "\n\n" + sanitize(q) }
         val total = totalOf(items, lookup)
         val shown = people?.let { p -> recipe?.scaled(p) } ?: recipe
-        return GroundedReply(text, items, shown, reply.suggestion, total, budget?.let { b -> (total - b).takeIf { total > b } }, multiplier)
+        return GroundedReply(text, items, shown, total, budget?.let { b -> (total - b).takeIf { total > b } }, multiplier)
     }
 
     fun recipeCartItems(recipe: Recipe, lookup: (String) -> Product?, factor: Double = 1.0): List<GroundedItem> =
@@ -719,7 +709,7 @@ class BravIaEngine(private val recipes: List<Recipe>) {
             )
         }
         val fact = if (hasImage) OFFLINE_IMAGE else factTopics.firstOrNull { (words, _) -> words.any { it in n } }?.second
-        if (fact != null) return GroundedReply(fact, emptyList(), null, null, 0, null)
+        if (fact != null) return GroundedReply(fact, emptyList(), null, 0, null)
 
         val keywords = BravIaText.searchWords(n)
         val matches = if (keywords.isEmpty()) emptyList() else selectCandidates(query, storeProducts, null, limit = 6).filter { p ->
@@ -735,6 +725,6 @@ class BravIaEngine(private val recipes: List<Recipe>) {
         }
         val items = matches.map { GroundedItem(it.sku, 1.0) }
         val total = totalOf(items, lookup)
-        return GroundedReply(text, items, null, null, total, budget?.let { b -> (total - b).takeIf { total > b } })
+        return GroundedReply(text, items, null, total, budget?.let { b -> (total - b).takeIf { total > b } })
     }
 }

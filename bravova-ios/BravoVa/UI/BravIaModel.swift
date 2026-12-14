@@ -170,7 +170,7 @@ final class BravIaModel {
                 }
                 let bestPartial = [retried, raw].compactMap { BravIaEngine.streamingAnswer($0) }.max(by: { $0.count < $1.count })
                 if let bestPartial, !bestPartial.isBlank {
-                    let partial = RawAiReply(answer: bestPartial, products: [], recipeId: r.recipe?.id, question: nil, suggestion: nil)
+                    let partial = RawAiReply(answer: bestPartial, products: [], recipeId: r.recipe?.id, question: nil)
                     return apply(r.ground(partial), at: index, source: .partial,
                                  notice: "La respuesta quedó incompleta. Toca Reintentar si falta algo.")
                 }
@@ -199,7 +199,7 @@ final class BravIaModel {
         guard let partial = BravIaEngine.streamingAnswer(raw), !partial.isBlank else {
             return applyLocal(r, at: index, reason: reason)
         }
-        let reply = RawAiReply(answer: partial, products: [], recipeId: r.recipe?.id, question: nil, suggestion: nil)
+        let reply = RawAiReply(answer: partial, products: [], recipeId: r.recipe?.id, question: nil)
         apply(r.ground(reply), at: index, source: .partial, notice: "Respuesta incompleta: \(reason)")
     }
 
