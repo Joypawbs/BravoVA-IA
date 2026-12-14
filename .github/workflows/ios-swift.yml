@@ -114,8 +114,10 @@ jobs:
           done
           for HUEVO in spamton toriel; do
             xcrun simctl terminate "$UDID" com.aistudio.bravova.rdshop 2>/dev/null || true
-            xcrun simctl launch "$UDID" com.aistudio.bravova.rdshop -tab home -huevo "$HUEVO" >/dev/null
-            sleep 3
+            rm -f "../huevo_$HUEVO.log"
+            xcrun simctl launch --console-pty "$UDID" com.aistudio.bravova.rdshop -tab home -huevo "$HUEVO" > "../huevo_$HUEVO.log" 2>&1 &
+            for i in $(seq 1 30); do grep -q HUEVO_LISTO "../huevo_$HUEVO.log" 2>/dev/null && break; sleep 0.5; done
+            sleep 1
             xcrun simctl io "$UDID" screenshot "../capturas/huevo_$HUEVO.png"
           done
           # Bravo IA de verdad: una consulta y la línea BRAVIA_FUENTE que imprime la app
@@ -162,12 +164,16 @@ jobs:
           xcrun simctl spawn "$UDID" notifyutil -s com.apple.BiometricKit.enrollmentChanged 1 || true
           xcrun simctl spawn "$UDID" notifyutil -p com.apple.BiometricKit.enrollmentChanged || true
           xcrun simctl terminate "$UDID" com.aistudio.bravova.dev 2>/dev/null || true
-          xcrun simctl launch "$UDID" com.aistudio.bravova.dev -tab productos -sku BRV-1853 -bloqueo >/dev/null
-          sleep 6
+          rm -f ../bloqueo.log
+          xcrun simctl launch --console-pty "$UDID" com.aistudio.bravova.dev -tab productos -sku BRV-1853 -bloqueo > ../bloqueo.log 2>&1 &
+          for i in $(seq 1 25); do grep -q "BRAVDEV_LOCK state=checking" ../bloqueo.log 2>/dev/null && break; sleep 0.5; done
+          sleep 1.5
           xcrun simctl io "$UDID" screenshot "../capturas/bravdev_bloqueo.png"
           xcrun simctl spawn "$UDID" notifyutil -p com.apple.BiometricKit_Sim.pearl.match || true
-          sleep 4
+          for i in $(seq 1 20); do grep -q "BRAVDEV_LOCK state=unlocked" ../bloqueo.log 2>/dev/null && break; sleep 0.5; done
+          sleep 1.5
           xcrun simctl io "$UDID" screenshot "../capturas/bravdev_desbloqueo.png"
+          grep -o "BRAVDEV_LOCK .*" ../bloqueo.log | head -10 || true
           # Cierres inesperados durante las capturas
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -iE "bravova|bravdev" && echo "::warning::Una app se cerró (ver .ips)" || echo "Sin cierres"
       - uses: actions/upload-artifact@v4

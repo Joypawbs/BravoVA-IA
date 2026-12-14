@@ -29,12 +29,12 @@ struct BravDevApp: App {
                 }
                 .onAppear { syncLockWindow(phase: phase) }
                 .onChange(of: phase, initial: true) { _, now in
+                    syncLockWindow(phase: now)
                     switch now {
                     case .active: Task { await lock.unlockIfPending() }
                     case .background: lock.lock()
                     default: break
                     }
-                    syncLockWindow(phase: now)
                 }
                 .onChange(of: lock.state) { syncLockWindow(phase: phase) }
         }

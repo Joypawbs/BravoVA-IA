@@ -198,7 +198,7 @@ enum BravIaEngine {
     6. Imágenes: describe solo lo que se ve con claridad. Si una fecha, número o NCF no se lee, dilo.
     7. Temas ajenos a compras, cocina, hogar o mascotas (política, deportes, tareas, programación): rechaza con amabilidad en una frase, ofrece ayuda con la compra y no recomiendes productos.
     8. "cantidad" es el número de unidades o libras (p. ej. 0.5, 1, 1.5, 2) del producto que conviene comprar (hasta 20). Lo marcado "Por libra" se pide en múltiplos de 0.5. En "motivo" explica brevemente para qué sirve (máximo 5 palabras).
-    9. Si falta un dato clave (para cuántas personas, qué mascota, qué presupuesto), haz una sola pregunta en "pregunta", pero recomienda igualmente lo que ya puedas.
+    9. Si falta un dato clave (para cuántas personas, qué mascota, qué presupuesto), haz una sola pregunta en "pregunta" (y no la repitas dentro de "respuesta"), pero recomienda igualmente lo que ya puedas.
     10. No escribas códigos SKU dentro de "respuesta". Usa **negritas** para nombres de productos. Máximo 110 palabras.
 
     HECHOS DE LA TIENDA:

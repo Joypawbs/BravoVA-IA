@@ -132,7 +132,10 @@ struct RootView: View {
             }
             // Captura del CI: "-huevo spamton" dispara ese huevo de pascua
             if let egg = UserDefaults.standard.string(forKey: "huevo") {
-                Task { try? await Task.sleep(for: .seconds(0.3)); Easter.shared.check(egg) }
+                Task {
+                    try? await Task.sleep(for: .seconds(0.3))
+                    if Easter.shared.check(egg) { print("HUEVO_LISTO=\(egg)") }
+                }
             }
         }
     }
