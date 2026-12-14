@@ -24,7 +24,10 @@ struct BravDevApp: App {
                 .environment(lock)
                 .tint(Brand.bravoRed)
                 .fontDesign(.rounded)
-                .task { await store.reload() }
+                .task(id: lock.isUnlocked) {
+                    if lock.isUnlocked { await store.reload() }
+                }
+                .onAppear { syncLockWindow(phase: phase) }
                 .onChange(of: phase, initial: true) { _, now in
                     switch now {
                     case .active: Task { await lock.unlockIfPending() }

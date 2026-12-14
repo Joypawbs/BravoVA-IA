@@ -7,6 +7,7 @@ struct ProductsScreen: View {
     @State private var query = ""
     @State private var onlyEdited = false
     @State private var editing: Product?
+    @State private var handledLaunchSku = false
 
     private var rows: [Product] {
         let words = query.folded.split(separator: " ").map(String.init)
@@ -59,8 +60,11 @@ struct ProductsScreen: View {
     }
 
     private func openFromLaunchArgument() {
-        guard editing == nil, let sku = UserDefaults.standard.string(forKey: "sku"), let p = store.base(sku) else { return }
-        shop = p.isBravo ? .bravo : .arca
+        guard !handledLaunchSku, editing == nil,
+              let sku = UserDefaults.standard.string(forKey: "sku"),
+              let p = store.base(sku) else { return }
+        handledLaunchSku = true
+        shop = p.sku.hasPrefix("ARC-") ? .arca : .bravo
         editing = p
     }
 }

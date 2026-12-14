@@ -10,7 +10,14 @@ final class LockWindow {
     /// `locked`: pantalla del candado. `covered`: abierta pero fuera de primer plano (selector de
     /// apps, Centro de control), solo una tapa lisa para que no se vean precios ni el token.
     func update(locked: Bool, covered: Bool, lock: AppLock) {
-        guard let scene = UIApplication.shared.connectedScenes.lazy.compactMap({ $0 as? UIWindowScene }).first else { return }
+        guard let scene = UIApplication.shared.connectedScenes.lazy.compactMap({ $0 as? UIWindowScene }).first else {
+            if locked || covered {
+                DispatchQueue.main.async { [weak self] in
+                    self?.update(locked: locked, covered: covered, lock: lock)
+                }
+            }
+            return
+        }
         let window = self.window ?? Self.make(in: scene, lock: lock)
         self.window = window
         if locked {

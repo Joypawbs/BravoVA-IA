@@ -105,8 +105,8 @@ jobs:
             xcrun simctl io "$UDID" screenshot "../capturas/hoja_$HOJA.png"
           done
           # Productos blancos sobre fondo blanco: comprobar que el recorte no se los come
-          # BRV-085 (yuca) se pide por libra: botón «Añadir ½ lb» y precio aproximado
-          for SKU in BRV-020 BRV-017 BRV-039 BRV-121 BRV-320 ARC-001 BRV-085; do
+          # BRV-2441 (yuca) se pide por libra: botón «Añadir ½ lb» y precio aproximado
+          for SKU in BRV-27616 BRV-1853 BRV-1661 BRV-26161 BRV-27764 ARC-9288 BRV-2441; do
             xcrun simctl terminate "$UDID" com.aistudio.bravova.rdshop 2>/dev/null || true
             xcrun simctl launch "$UDID" com.aistudio.bravova.rdshop -tab home -abrir producto -sku "$SKU" >/dev/null
             sleep 10
@@ -115,7 +115,7 @@ jobs:
           for HUEVO in spamton toriel; do
             xcrun simctl terminate "$UDID" com.aistudio.bravova.rdshop 2>/dev/null || true
             xcrun simctl launch "$UDID" com.aistudio.bravova.rdshop -tab home -huevo "$HUEVO" >/dev/null
-            sleep 8
+            sleep 3
             xcrun simctl io "$UDID" screenshot "../capturas/huevo_$HUEVO.png"
           done
           # Bravo IA de verdad: una consulta y la línea BRAVIA_FUENTE que imprime la app
@@ -133,6 +133,7 @@ jobs:
           for i in $(seq 1 45); do grep -q BRAVIA_FUENTE ../ia_lista.log && break; sleep 2; done
           sleep 3
           xcrun simctl io "$UDID" screenshot ../capturas/bravia_lista.png
+          grep -o "BRAVIA_FUENTE=.*" ../ia_lista.log | head -3 || echo "BRAVIA_FUENTE=sin_respuesta"
           # El catálogo completo tiene que cargar en la app (500 de Bravo y 250 de El Arca)
           CAT=$(grep -o "CATALOGO .*" ../ia.log | head -1); echo "$CAT"
           B=$(echo "$CAT" | sed -n 's/.*bravo=\([0-9]*\).*/\1/p'); A=$(echo "$CAT" | sed -n 's/.*arca=\([0-9]*\).*/\1/p')
@@ -148,12 +149,12 @@ jobs:
             xcrun simctl io "$UDID" screenshot "../capturas/bravdev_$TAB.png"
           done
           xcrun simctl terminate "$UDID" com.aistudio.bravova.dev 2>/dev/null || true
-          xcrun simctl launch "$UDID" com.aistudio.bravova.dev -tab productos -sku BRV-001 >/dev/null
+          xcrun simctl launch "$UDID" com.aistudio.bravova.dev -tab productos -sku BRV-1853 >/dev/null
           sleep 8
           xcrun simctl io "$UDID" screenshot "../capturas/bravdev_ficha.png"
           # Ficha de un producto por libra: interruptor «Se vende por libra»
           xcrun simctl terminate "$UDID" com.aistudio.bravova.dev 2>/dev/null || true
-          xcrun simctl launch "$UDID" com.aistudio.bravova.dev -tab productos -sku BRV-085 >/dev/null
+          xcrun simctl launch "$UDID" com.aistudio.bravova.dev -tab productos -sku BRV-2441 >/dev/null
           sleep 8
           xcrun simctl io "$UDID" screenshot "../capturas/bravdev_ficha_libra.png"
           # Candado: Face ID inscrito en el simulador y la ficha de un producto abierta debajo
@@ -161,7 +162,7 @@ jobs:
           xcrun simctl spawn "$UDID" notifyutil -s com.apple.BiometricKit.enrollmentChanged 1 || true
           xcrun simctl spawn "$UDID" notifyutil -p com.apple.BiometricKit.enrollmentChanged || true
           xcrun simctl terminate "$UDID" com.aistudio.bravova.dev 2>/dev/null || true
-          xcrun simctl launch "$UDID" com.aistudio.bravova.dev -tab productos -sku BRV-001 -bloqueo >/dev/null
+          xcrun simctl launch "$UDID" com.aistudio.bravova.dev -tab productos -sku BRV-1853 -bloqueo >/dev/null
           sleep 6
           xcrun simctl io "$UDID" screenshot "../capturas/bravdev_bloqueo.png"
           xcrun simctl spawn "$UDID" notifyutil -p com.apple.BiometricKit_Sim.pearl.match || true

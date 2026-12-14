@@ -13,32 +13,45 @@ final class ProductPhotos {
         c.countLimit = 200
         return c
     }()
-    private var inFlight: [URL: Task<UIImage?, Never>] = [:]
+    private struct RequestKey: Hashable {
+        let url: URL
+        let allowNetwork: Bool
+    }
+    private var inFlight: [RequestKey: Task<UIImage?, Never>] = [:]
 
     func cached(_ url: URL) -> UIImage? { cache.object(forKey: url as NSURL) }
 
-    /// Olvida las fotos ya recortadas (deslizar para actualizar en Inicio)
-    func clear() { cache.removeAllObjects() }
+    /// Olvida las fotos ya recortadas y los reintentos pendientes (deslizar para actualizar en Inicio)
+    func clear() {
+        cache.removeAllObjects()
+        Task.detached(priority: .utility) {
+            await PrecutMisses.shared.clear()
+            PhotoFiles.pruneIfNeeded(keeping: 400)
+        }
+    }
 
     /// Foto del producto, en este orden:
     /// 1. memoria · 2. recorte oficial ya hecho por el CI (PrecutPhotos)
     /// 3. disco (las que ya se bajaron) · 4. internet, si se permite (y se guarda en disco)
     func image(for url: URL, allowNetwork: Bool = true) async -> UIImage? {
         if let hit = cached(url) { return hit }
-        if let task = inFlight[url] { return await task.value }
+        let key = RequestKey(url: url, allowNetwork: allowNetwork)
+        if let task = inFlight[key] { return await task.value }
         let task = Task.detached(priority: .utility) { () -> UIImage? in
             // Recorte oficial ya hecho por el CI (si existe): se usa tal cual, sin recortar aquí
             if let ready = await PrecutPhotos.image(for: url, allowNetwork: allowNetwork) { return ready }
             let data: Data
+            var fetchedFromNetwork = false
             if let local = PhotoFiles.saved(url) {
                 data = local
             } else {
                 guard allowNetwork, let (remote, response) = try? await URLSession.shared.data(from: url) else { return nil }
                 if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) { return nil }
-                PhotoFiles.save(remote, for: url)
                 data = remote
+                fetchedFromNetwork = true
             }
             guard let source = ProductCutout.downsample(data, maxSide: 640) else { return nil }
+            if fetchedFromNetwork { PhotoFiles.save(data, for: url) }
             // Las oficiales traen fondo blanco puro: umbral estricto para no comerse los empaques blancos.
             // Oficiales: casi sin margen (la foto llena la tarjeta). Solo se quita el fondo pegado al
             // borde; el interior del producto (incluidas las zonas blancas) queda opaco, para que en
@@ -49,9 +62,9 @@ final class ProductPhotos {
                 : ProductCutout.cutoutAndCenter(source)
             return UIImage(cgImage: cut ?? source)
         }
-        inFlight[url] = task
+        inFlight[key] = task
         let image = await task.value
-        inFlight[url] = nil
+        inFlight[key] = nil
         if let image { cache.setObject(image, forKey: url as NSURL) }
         return image
     }
@@ -95,6 +108,23 @@ enum PhotoFiles {
     static func save(_ data: Data, for url: URL) {
         guard let file = folder?.appendingPathComponent(name(url)) else { return }
         try? data.write(to: file, options: .atomic)
+        pruneIfNeeded(keeping: 400)
+    }
+
+    static func pruneIfNeeded(keeping limit: Int = 400) {
+        guard let dir = folder else { return }
+        let fm = FileManager.default
+        guard let urls = try? fm.contentsOfDirectory(
+            at: dir,
+            includingPropertiesForKeys: [.contentModificationDateKey],
+            options: .skipsHiddenFiles
+        ), urls.count > limit + 50 else { return }
+        let sorted = urls.sorted {
+            let a = (try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            let b = (try? $1.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            return a > b
+        }
+        for old in sorted.dropFirst(limit) { try? fm.removeItem(at: old) }
     }
 }
 

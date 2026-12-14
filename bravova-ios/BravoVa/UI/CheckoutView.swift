@@ -7,7 +7,8 @@ struct CheckoutView: View {
     @Environment(AppState.self) private var app
     @Environment(\.dismiss) private var dismiss
     @AppStorage("entrega.modo") private var modeRaw = FulfillmentMode.pickup.rawValue
-    @AppStorage("entrega.sucursal") private var branch = ""
+    @AppStorage("entrega.sucursal") private var bravoBranch = ""
+    @AppStorage("entrega.sucursal.arca") private var arcaBranch = ""
     /// Dirección guardada a la que va este pedido (se propone la última usada)
     @State private var addressID: UUID?
     @AppStorage("pago.forma") private var paymentRaw = PaymentOption.offered[0].rawValue
@@ -15,6 +16,13 @@ struct CheckoutView: View {
     @State private var placed: Order?
     @State private var working = false
 
+    private var branch: String { app.store == .bravo ? bravoBranch : arcaBranch }
+    private var branchSelection: Binding<String> {
+        Binding(
+            get: { app.store == .bravo ? bravoBranch : arcaBranch },
+            set: { if app.store == .bravo { bravoBranch = $0 } else { arcaBranch = $0 } }
+        )
+    }
     private var mode: FulfillmentMode { FulfillmentMode(rawValue: modeRaw) ?? .pickup }
     private var branches: [String] { Catalog.shared.branches(for: app.store) }
     @State private var extras = OrderExtras()
@@ -41,7 +49,7 @@ struct CheckoutView: View {
 
     var body: some View {
         if let placed {
-            OrderPlacedView(order: placed) { dismiss() }
+            OrderPlacedView(order: placed) { app.showCart = false }
         } else {
             form
         }
@@ -69,7 +77,7 @@ struct CheckoutView: View {
                 .pickerStyle(.inline)
                 .labelsHidden()
                 if mode == .pickup {
-                    Picker("Sucursal", selection: $branch) {
+                    Picker("Sucursal", selection: branchSelection) {
                         Text("Elige una").tag("")
                         ForEach(branches, id: \.self) { Text($0).tag($0) }
                     }
@@ -224,7 +232,7 @@ struct CheckoutView: View {
         }
         .onAppear {
             // La sucursal guardada puede ser de la otra tienda: solo vale si está en la lista de esta
-            if !branches.contains(branch) { branch = branches.count == 1 ? branches[0] : "" }
+            if !branches.contains(branch) { branchSelection.wrappedValue = branches.count == 1 ? branches[0] : "" }
             // La dirección de la vez pasada, o la que se acaba de borrar deja de valer
             if address == nil { addressID = app.addresses.preferred?.id }
         }
@@ -267,9 +275,11 @@ struct CheckoutView: View {
                                      address: mode == .delivery ? address?.text ?? "" : "",
                                      payment: payment,
                                      extras: final, point: address?.point, online: !Connectivity.shared.isOffline,
-                                     pointsUsed: redeem)
+                                     pointsUsed: redeem, owner: app.auth.user?.uid)
         Haptics.shared.play(.orderPlaced)
         Motion.run(Motion.bouncy) { placed = order }
+        let track = OrderProgress(order: order)
+        LiveOrder.update(order: order, track: track, stage: track.stage())
         Task { await Notifier.schedule(for: order) }
     }
 }

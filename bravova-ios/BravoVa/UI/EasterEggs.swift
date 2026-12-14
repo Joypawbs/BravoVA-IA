@@ -48,7 +48,7 @@ let easterEggs: [EasterEgg] = [
     EasterEgg(keywords: ["determinacion", "determination"], line: "* Ver tantas ofertas te llena de DETERMINACIÓN.", sound: S("C5 E5 G5 C6", 80, .pulse, 1)),
     EasterEgg(keywords: ["sans"], line: "* jeje. ¿sabías que el kétchup combina con todo?",
               sound: [ChipNote(note: "C4", ms: 70, wave: .triangle), ChipNote(note: "-", ms: 40), ChipNote(note: "G3", ms: 140, wave: .triangle, slide: -2)]),
-    EasterEgg(keywords: ["papyrus", "espagueti", "spaghetti"], line: "* ¡NYEH HEH HEH! El gran Papyrus aprueba este espagueti.", sound: S("G4 G4 A4 G4 C5", 70, .square, 1)),
+    EasterEgg(keywords: ["papyrus"], line: "* ¡NYEH HEH HEH! El gran Papyrus aprueba este espagueti.", sound: S("G4 G4 A4 G4 C5", 70, .square, 1)),
     EasterEgg(keywords: ["temmie", "tem"], line: "* hOI!! bienbenidos a... ¡BRAVO!", sound: S("C6 E6 C6 G6", 50, .pulse, 1)),
     EasterEgg(keywords: ["perro molesto", "annoying dog", "toby fox", "toby"], line: "* (Un perro molesto se llevó tu búsqueda. Guau.)",
               sound: [ChipNote(note: "A4", ms: 90, slide: 5), ChipNote(note: "-", ms: 60), ChipNote(note: "A4", ms: 90, slide: 5)]),

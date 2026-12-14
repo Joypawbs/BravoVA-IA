@@ -106,7 +106,7 @@ struct Order: Codable, Identifiable, Hashable {
     var deliveryFee: Int { mode == .delivery ? extras?.deliveryFee ?? 0 : 0 }
     /// Lo que se descontó con puntos Bravísima
     var pointsDiscount: Int { pointsUsed ?? 0 }
-    var total: Int { subtotal + (extras?.tip ?? 0) + deliveryFee - pointsDiscount }
+    var total: Int { max(0, subtotal + (extras?.tip ?? 0) + deliveryFee - pointsDiscount) }
     var itemCount: Int { lines.reduce(0) { $0 + $1.sale.itemCount($1.qty) } }
     /// Bravísimo Club: 1 punto por cada RD$100 pagados (estimado; el club acredita en caja)
     var earnedPoints: Int { BravisimaPoints.earned(subtotal: subtotal, used: pointsDiscount) }
@@ -138,7 +138,8 @@ final class OrderHistory {
     @discardableResult
     func place(cart: Cart, store: StoreMode, mode: FulfillmentMode, branch: String,
                address: String, payment: PaymentOption, extras: OrderExtras? = nil,
-               point: DeliveryPoint? = nil, online: Bool = true, pointsUsed: Int = 0) -> Order {
+               point: DeliveryPoint? = nil, online: Bool = true, pointsUsed: Int = 0,
+               owner: String? = nil) -> Order {
         let lines = cart.lines(store).map(Self.line)
         // Número corto y único entre los pedidos guardados (se usa para borrar, calificar y seguir)
         var number = Int(Date().timeIntervalSince1970) % 1_000_000
@@ -151,6 +152,7 @@ final class OrderHistory {
         order.latitude = mode == .delivery ? point?.latitude : nil
         order.longitude = mode == .delivery ? point?.longitude : nil
         order.pointsUsed = pointsUsed > 0 ? pointsUsed : nil
+        order.owner = owner
         order.updatedAt = .now
         orders.insert(order, at: 0)
         cart.clear(store)
@@ -164,6 +166,7 @@ final class OrderHistory {
         let sale = product.saleUnit
         if let j = orders[i].lines.firstIndex(where: { $0.sku == product.sku }) {
             orders[i].lines[j].qty = sale.normalized(orders[i].lines[j].qty + amount)
+            orders[i].lines[j].byWeight = sale == .pound ? true : nil
         } else {
             var line = Self.line(CartLine(product: product, amount: sale.normalized(amount), note: ""))
             line.addedLater = true
@@ -190,12 +193,15 @@ final class OrderHistory {
     }
 
     func remove(_ order: Order) {
-        pendingDeletions[OrderSync.key(order)] = OrderSync.millis(.now)
-        orders.removeAll { $0.id == order.id }
+        let k = OrderSync.key(order)
+        pendingDeletions[k] = OrderSync.millis(.now)
+        orders.removeAll { OrderSync.key($0) == k || $0.id == order.id }
     }
 
     func rate(_ order: Order, stars: Int) {
-        guard let i = orders.firstIndex(where: { $0.id == order.id }) else { return }
+        let k = OrderSync.key(order)
+        guard let i = orders.firstIndex(where: { OrderSync.key($0) == k })
+                ?? orders.firstIndex(where: { $0.id == order.id }) else { return }
         orders[i].rating = min(max(stars, 1), 5)
         orders[i].updatedAt = .now
     }

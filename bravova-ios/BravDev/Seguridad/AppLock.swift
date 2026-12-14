@@ -19,6 +19,8 @@ final class AppLock {
     private(set) var biometry = LABiometryType.none
     /// Se pide sola al abrir o al volver del fondo; si se cancela, espera al botón
     private var promptPending = true
+    private var activeContext: LAContext?
+    private var attemptID: UUID?
 
     init() {
         state = Self.enforced ? .locked : .unlocked
@@ -28,6 +30,9 @@ final class AppLock {
 
     func lock() {
         guard Self.enforced else { return }
+        activeContext?.invalidate()
+        activeContext = nil
+        attemptID = nil
         state = .locked
         promptPending = true
     }
@@ -48,10 +53,16 @@ final class AppLock {
             state = .unavailable
             return
         }
+        let myAttempt = UUID()
+        activeContext = context
+        attemptID = myAttempt
         biometry = context.biometryType
         state = .checking
         let passed = (try? await context.evaluatePolicy(.deviceOwnerAuthentication,
                                                         localizedReason: "Abre BravDev para administrar la tienda")) ?? false
+        guard attemptID == myAttempt else { return }
+        activeContext = nil
+        attemptID = nil
         state = passed ? .unlocked : .locked
     }
 

@@ -16,12 +16,16 @@ final class Dictation {
     private let engine = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
+    private var starting = false
 
     func toggle() async {
         if isRecording { stop() } else { await start() }
     }
 
     func start() async {
+        guard !starting && !isRecording else { return }
+        starting = true
+        defer { starting = false }
         error = nil
         let speech = await withCheckedContinuation { c in
             SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0) }
@@ -42,7 +46,14 @@ final class Dictation {
             if recognizer.supportsOnDeviceRecognition { req.requiresOnDeviceRecognition = true }
             request = req
 
-            Self.installTap(on: engine.inputNode, feeding: req)
+            let input = engine.inputNode
+            let format = input.outputFormat(forBus: 0)
+            guard format.sampleRate > 0, format.channelCount > 0 else {
+                error = "El micrófono no está disponible en este dispositivo."
+                stop()
+                return
+            }
+            Self.installTap(on: input, format: format, feeding: req)
             engine.prepare()
             try engine.start()
             text = ""
@@ -60,9 +71,9 @@ final class Dictation {
     }
 
     /// Fuera del actor principal: el audio llega en otro hilo.
-    nonisolated private static func installTap(on input: AVAudioInputNode, feeding req: SFSpeechAudioBufferRecognitionRequest) {
+    nonisolated private static func installTap(on input: AVAudioInputNode, format: AVAudioFormat, feeding req: SFSpeechAudioBufferRecognitionRequest) {
         input.removeTap(onBus: 0)
-        input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)) { buffer, _ in
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
             req.append(buffer)
         }
     }
@@ -77,7 +88,6 @@ final class Dictation {
     }
 
     func stop() {
-        guard isRecording || task != nil else { return }
         engine.stop()
         engine.inputNode.removeTap(onBus: 0)
         request?.endAudio()

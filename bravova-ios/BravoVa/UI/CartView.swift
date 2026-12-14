@@ -180,7 +180,7 @@ struct CartView: View {
             .padding(.horizontal, 16).padding(.vertical, 12)
             .glassEffect(.regular, in: .capsule)
             .padding(.horizontal)
-            .padding(.bottom, 90)
+            .padding(.bottom, lines.isEmpty ? 16 : 90)
             .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }

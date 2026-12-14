@@ -4,7 +4,9 @@ import CoreLocation
 /// app" la primera vez; si se niega o tarda más de 10 s, devuelve nil.
 enum CurrentLocation {
     static func once(timeout seconds: Double = 10) async -> CLLocationCoordinate2D? {
-        await withTaskGroup(of: CLLocationCoordinate2D?.self) { group in
+        let session = CLServiceSession(authorization: .whenInUse)
+        defer { session.invalidate() }
+        return await withTaskGroup(of: CLLocationCoordinate2D?.self) { group in
             group.addTask {
                 do {
                     for try await update in CLLocationUpdate.liveUpdates() {
