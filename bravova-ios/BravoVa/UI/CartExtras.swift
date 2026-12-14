@@ -11,10 +11,11 @@ struct NoteEditor: View {
     /// Ideas para escribir más rápido (se pueden cambiar a mano)
     private static let ideas: [String: [String]] = [
         "Frutas y vegetales": ["Maduros", "Verdes", "Para hoy", "Para la semana", "Pequeños", "Grandes"],
-        "Carne res y cerdo": ["Sin grasa", "En trozos", "En bistec", "Molida", "Sin hueso"],
-        "Pescadería y mariscos": ["Limpio", "En filete", "Sin espinas", "Entero"],
+        "Víveres": ["Maduros", "Verdes", "Pequeños", "Grandes", "Para hervir"],
+        "Pollo y aves": ["Sin piel", "En trozos", "En filete", "Con hueso", "Para guisar"],
+        "Pescados y mariscos": ["Limpio", "En filete", "Sin espinas", "Entero"],
         "Embutidos": ["En lonjas finas", "En lonjas gruesas", "En un pedazo"],
-        "Lácteos y huevos": ["En lonjas finas", "En un pedazo", "Fecha de vencimiento lejana"],
+        "Lácteos": ["En lonjas finas", "En un pedazo", "Fecha de vencimiento lejana"],
     ]
     private static let general = ["Fecha de vencimiento lejana", "Empaque en buen estado"]
     private var ideas: [String] { Self.ideas[product.category] ?? Self.general }

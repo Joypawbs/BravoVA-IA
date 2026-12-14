@@ -14,7 +14,7 @@ struct AddToOrderView: View {
 
     /// Con búsqueda, los resultados; sin ella, lo que más compras en esta tienda
     private var products: [Product] {
-        query.isBlank ? app.usuals(limit: 12).filter { StoreMode.owning(sku: $0.sku) == store }
+        query.isBlank ? app.usuals(for: store, limit: 12)
                       : Array(Catalog.shared.search(query, in: store).prefix(40))
     }
 

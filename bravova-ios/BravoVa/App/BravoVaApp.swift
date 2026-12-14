@@ -19,6 +19,7 @@ struct BravoVaApp: App {
                     _ = Catalog.shared
                     // Lo publicado desde BravDev: hasta 1 s de espera; si tarda, entra en el próximo arranque
                     await RemoteUpdates.refresh(app, waitingAtMost: 1)
+                    app.cart.pruneUnavailable()
                     Motion.run(Motion.smooth) { ready = true }
                 }
                 .environment(app)
@@ -126,12 +127,15 @@ struct RootView: View {
                     ?? Catalog.shared.products(for: app.store).first
             case "escaner": app.showScanner = true
             // Lo que se ve al abrir un enlace de carrito compartido
-            case "compartido": app.incomingCart = SharedCart(code: "BRV-001*2,BRV-085*1.5,BRV-003*0.5")
+            case "compartido": app.incomingCart = SharedCart(code: "BRV-27614*2,BRV-2441*1.5,BRV-1853*1")
             default: break
             }
             // Captura del CI: "-huevo spamton" dispara ese huevo de pascua
             if let egg = UserDefaults.standard.string(forKey: "huevo") {
-                Task { try? await Task.sleep(for: .seconds(1)); Easter.shared.check(egg) }
+                Task {
+                    try? await Task.sleep(for: .seconds(0.3))
+                    if Easter.shared.check(egg) { print("HUEVO_LISTO=\(egg)") }
+                }
             }
         }
     }

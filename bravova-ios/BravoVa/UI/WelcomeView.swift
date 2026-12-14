@@ -72,6 +72,7 @@ struct WelcomeView: View {
                         }
                         .buttonStyle(.glass)
                         .controlSize(.large)
+                        .disabled(app.auth.busy)
                         Button("Entrar como invitado", action: done)
                             .font(.body.weight(.semibold))
                             .padding(.top, 4)

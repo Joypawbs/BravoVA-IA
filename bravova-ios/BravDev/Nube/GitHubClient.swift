@@ -45,7 +45,7 @@ struct GitHubClient {
         switch code {
         case 200:
             guard let file = try? JSONDecoder().decode(ContentFile.self, from: data),
-                  let raw = Data(base64Encoded: file.content.replacingOccurrences(of: "\n", with: "")),
+                  let raw = Data(base64Encoded: file.content, options: .ignoreUnknownCharacters),
                   let content = try? RemoteContent.decoder.decode(RemoteContent.self, from: raw)
             else { throw CloudError.invalidData }
             return Snapshot(content: content, sha: file.sha)
@@ -72,10 +72,8 @@ struct GitHubClient {
         case 200, 201:
             guard let reply = try? JSONDecoder().decode(WriteReply.self, from: data) else { throw CloudError.invalidData }
             return reply.content.sha
-        case 409:
-            throw CloudError.conflict
-        case 422 where sha != nil:
-            // GitHub responde 422 cuando el sha ya no es el del archivo: otro publicó antes
+        case 409, 422:
+            // GitHub responde 409 o 422 cuando el sha ya no coincide o el archivo ya existe
             throw CloudError.conflict
         case 404:
             throw CloudError.repoMissing

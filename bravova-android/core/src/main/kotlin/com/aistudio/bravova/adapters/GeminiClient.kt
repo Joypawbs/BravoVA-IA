@@ -96,7 +96,7 @@ class GeminiClient(
     private val systemInstruction: String?,
     /** Esquema JSON como TEXTO: se pega tal cual para que Gemini respete el orden de las claves */
     private val jsonSchema: String?,
-    private val maxOutputTokens: Int = 1024,
+    private val maxOutputTokens: Int = 2048,
 ) {
     /** Respuesta por fragmentos (SSE): cada texto nuevo llega a `onText` */
     suspend fun stream(history: List<AssistantTurn>, prompt: String, image: ByteArray?, onText: suspend (String) -> Unit) {
@@ -118,7 +118,7 @@ class GeminiClient(
             .post(body(history, prompt, image, schema).toRequestBody("application/json".toMediaType()))
             .build()
         client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw GeminiFailure(response.code, response.body.string().take(400))
+            if (!response.isSuccessful) throw GeminiFailure(response.code, response.body.string().take(2000))
             val source = response.body.source()
             while (true) {
                 currentCoroutineContext().ensureActive()
@@ -160,8 +160,10 @@ class GeminiClient(
                 put("systemInstruction", buildJsonObject { put("parts", buildJsonArray { add(buildJsonObject { put("text", sys) }) }) })
             }
         }.toString()
-        // Un objeto JSON pierde el orden de las claves: el esquema se pega como texto literal
-        return if (schemaText != null) root.replace("\"$SCHEMA_MARKER\"", schemaText) else root
+        // Un objeto JSON pierde el orden de las claves: el esquema se pega como texto literal en su clave exacta
+        if (schemaText == null) return root
+        val target = "\"responseJsonSchema\":\"$SCHEMA_MARKER\""
+        return if (target in root) root.replace(target, "\"responseJsonSchema\":$schemaText") else root.replace("\"$SCHEMA_MARKER\"", schemaText)
     }
 
     /** Junta el texto de todas las partes del primer candidato (sin los "pensamientos") */

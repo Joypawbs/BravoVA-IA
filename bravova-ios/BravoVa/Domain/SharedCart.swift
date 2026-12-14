@@ -24,10 +24,11 @@ struct SharedCart: Identifiable, Equatable {
     init?(code: String) {
         let parsed = code.split(separator: ",").prefix(Self.maxItems).compactMap { part -> Item? in
             let pieces = part.split(separator: "*")
+            let sku = String(pieces.first ?? "").trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
             guard pieces.count == 2,
-                  pieces[0].range(of: #"^(BRV|ARC)-\d{3,4}$"#, options: .regularExpression) != nil,
-                  let amount = Double(pieces[1]), amount > 0, amount <= 99 else { return nil }
-            return Item(sku: String(pieces[0]), amount: amount)
+                  sku.range(of: #"^(BRV|ARC)-\d{3,6}$"#, options: .regularExpression) != nil,
+                  let amount = Double(pieces[1].trimmingCharacters(in: .whitespaces)), amount > 0, amount <= 99 else { return nil }
+            return Item(sku: sku, amount: amount)
         }
         guard !parsed.isEmpty else { return nil }
         items = parsed
@@ -47,10 +48,9 @@ struct SharedCart: Identifiable, Equatable {
     /// Lo que sigue a la venta en el catálogo, todo de una sola tienda (la del primer producto)
     func lines() -> [CartLine] {
         let found = items.compactMap { item in
-            Catalog.shared.product(sku: item.sku).map { CartLine(product: $0, amount: $0.saleUnit.normalized(item.amount), note: "") }
+            Catalog.shared.availableProduct(sku: item.sku).map { CartLine(product: $0, amount: $0.saleUnit.normalized(item.amount), note: "") }
         }
         guard let store = found.first.map({ StoreMode.owning(sku: $0.product.sku) }) else { return [] }
-        let visible = Set(Catalog.shared.products(for: store).map(\.sku))
-        return found.filter { StoreMode.owning(sku: $0.product.sku) == store && visible.contains($0.product.sku) }
+        return found.filter { StoreMode.owning(sku: $0.product.sku) == store }
     }
 }

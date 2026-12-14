@@ -9,6 +9,7 @@ final class OrderCloudSync {
     private var running = false
     /// La revisión de los pedidos que ya está en la nube (-1 = todavía no se sincronizó)
     private var syncedRevision = -1
+    private var generation = 0
 
     init(orders: OrderHistory, cloud: OrderCloudPort) {
         self.orders = orders
@@ -24,11 +25,13 @@ final class OrderCloudSync {
         guard !running else { return false }
         running = true
         defer { running = false }
+        let startGeneration = generation
         let revision = orders.revision
-        guard let remote = await cloud.fetch(uid: uid) else { return false }
+        guard let remote = await cloud.fetch(uid: uid), generation == startGeneration else { return false }
         let result = OrderSync.merge(uid: uid, local: orders.orders, tombstones: orders.pendingDeletions, remote: remote)
         orders.apply(result)
         let pushed = result.push.isEmpty ? true : await cloud.push(uid: uid, orders: result.push)
+        guard generation == startGeneration else { return false }
         if pushed {
             orders.forgetDeletions(result.push.filter(\.deleted).map(\.key))
             syncedRevision = revision
@@ -38,6 +41,7 @@ final class OrderCloudSync {
 
     /// Al cerrar sesión: si todo está en la nube, los pedidos de la cuenta salen del teléfono
     func signedOut(uid: String) {
+        generation += 1
         if isUpToDate { orders.forget(uid: uid) }
         syncedRevision = -1
     }

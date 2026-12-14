@@ -154,7 +154,7 @@ struct ProductThumb: View {
         .accessibilityHidden(true)
         .task(id: "\(url?.absoluteString ?? "")|\(dataSaver)") {
             guard let url else { return }
-            if let hit = ProductPhotos.shared.cached(url) { image = hit; return }
+            if let hit = ProductPhotos.shared.cached(url) { image = hit; failed = false; return }
             let loaded = await ProductPhotos.shared.image(for: url, allowNetwork: !dataSaver)
             Motion.run(Motion.fade) {
                 image = loaded

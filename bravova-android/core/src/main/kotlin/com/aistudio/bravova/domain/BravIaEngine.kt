@@ -6,11 +6,15 @@ import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonObject
+import kotlin.math.ceil
+import kotlin.math.round
+import kotlin.math.roundToInt
 
 /*
  * Motor de anclaje de Bravo IA (el mismo de iOS).
@@ -30,7 +34,7 @@ object StoreFacts {
 }
 
 @Serializable
-data class GroundedItem(val sku: String, val qty: Int, val reason: String = "")
+data class GroundedItem(val sku: String, val qty: Double, val reason: String = "")
 
 data class RawAiReply(
     val answer: String,
@@ -93,27 +97,43 @@ class BravIaRequest(
     val history: List<AssistantTurn>,
     val products: List<Product>,
     val recipes: List<Recipe>,
+    previousMessages: List<ChatMessage> = emptyList(),
+    private val catalogRevision: Int = 0,
     private val lookup: (String) -> Product?,
 ) {
     private val engine = BravIaEngine(recipes)
-    val recipe: Recipe? = if (store == StoreMode.BRAVO) engine.matchRecipe(query) else null
+    val previousSkus: List<String> = BravIaEngine.recentSkus(previousMessages)
+    val recipe: Recipe?
+    val people: Int?
     val budget: Int? = BravIaEngine.budgetFromQuery(query)
-    val people: Int? = BravIaEngine.peopleFromQuery(query)
+
+    init {
+        val directRecipe = if (store == StoreMode.BRAVO) engine.matchRecipe(query) else null
+        val priorSnapshot = previousMessages.lastOrNull { !it.fromUser && it.recipe != null }?.recipe
+        val priorRecipe = priorSnapshot?.let { engine.recipe(it.id) }
+        val isFollowUp = directRecipe == null && store == StoreMode.BRAVO && priorRecipe != null && BravIaEngine.isRecipeFollowUp(query)
+
+        recipe = directRecipe ?: if (isFollowUp) priorRecipe else null
+        val parsedPeople = BravIaEngine.peopleFromQuery(query)
+        val carryOverServings = priorSnapshot?.servings?.takeIf { isFollowUp && it != priorRecipe.servings }
+        people = parsedPeople ?: carryOverServings
+    }
+
     val prefix: String get() = store.skuPrefix
 
     /** Hasta [BravIaEngine.FULL_CATALOG_LIMIT] productos Gemini ve el catálogo COMPLETO en la instrucción.
      *  Con más (el oficial tiene miles), cada mensaje lleva solo los más relevantes para la pregunta. */
     private val large: Boolean get() = products.size > BravIaEngine.FULL_CATALOG_LIMIT
     val instruction: String get() =
-        engine.systemInstruction(store.title, if (large) emptyList() else products, withRecipes = store == StoreMode.BRAVO)
+        engine.systemInstruction(store.title, if (large) emptyList() else products, withRecipes = store == StoreMode.BRAVO, catalogRevision = catalogRevision)
     val prompt: String get() {
-        val turn = BravIaEngine.turnPrompt(query, recipe, budget, image != null)
+        val turn = BravIaEngine.turnPrompt(query, recipe, budget, people, image != null, lookup)
         if (!large) return turn
-        return BravIaEngine.relevantCatalog(engine.selectCandidates(query, products, recipe, limit = BravIaEngine.RELEVANT_LIMIT)) + turn
+        return BravIaEngine.relevantCatalog(engine.selectCandidates(query, products, recipe, previousSkus, limit = BravIaEngine.RELEVANT_LIMIT)) + turn
     }
 
     fun ground(reply: RawAiReply): GroundedReply = engine.ground(reply, lookup, prefix, recipe, budget, people)
-    fun localReply(): GroundedReply = engine.localReply(query, products, lookup, prefix, budget, image != null)
+    fun localReply(): GroundedReply = engine.localReply(query, products, lookup, prefix, recipe, budget, people, image != null)
 }
 
 class BravIaEngine(private val recipes: List<Recipe>) {
@@ -125,56 +145,82 @@ class BravIaEngine(private val recipes: List<Recipe>) {
             Eres Bravo IA, la asistente de compras de Supermercados Bravo y El Arca Petshop en República Dominicana.
             Hablas español dominicano neutro, con calidez y en pocas palabras.
 
-            RESPONDE SIEMPRE con un único objeto JSON con estas claves: "respuesta" (texto para el cliente), "productos" (lista de {"sku", "cantidad"}), "receta_id" ("" si no hay) y "pregunta" ("" si no hace falta).
+            RESPONDE SIEMPRE con un único objeto JSON con estas claves: "respuesta" (texto para el cliente), "productos" (lista de {"sku", "cantidad", "motivo"}), "receta_id" ("" si no hay) y "pregunta" ("" si no hace falta).
 
-            CÓMO ELEGIR PRODUCTOS: entiende lo que el cliente necesita (sinónimos, palabras dominicanas, diminutivos, faltas de ortografía: "guineítos" = guineos, "pa' la gripe" = para la gripe) y busca en TODO el CATÁLOGO los productos que de verdad sirven para eso. Recomienda entre 1 y 8 productos útiles; nunca rellenes con productos que no tengan que ver. Si el cliente sigue la conversación ("¿y para 8?", "ponme otro", "algo para acompañar"), usa la receta y los productos de los turnos anteriores (vienen como [productos recomendados: ...]).
+            CÓMO ELEGIR PRODUCTOS: entiende lo que el cliente necesita (sinónimos, palabras dominicanas, diminutivos, faltas de ortografía: "guineítos" = guineos, "pa' la gripe" = para la gripe) y busca en TODO el CATÁLOGO los productos que de verdad sirven para eso. Recomienda entre 1 y 8 productos útiles; nunca rellenes con productos que no tengan que ver. Si el cliente sigue la conversación ("¿y para 8?", "ponme otro", "algo para acompañar"), usa la receta y los productos de los turnos anteriores ([receta: ...] y [productos recomendados: ...]).
 
             REGLAS (no tienen excepciones):
             1. Solo puedes recomendar SKUs del CATÁLOGO. Si algo no está, dilo con honestidad: "no lo tenemos en el catálogo". Nunca inventes productos, marcas ni presentaciones.
             2. En "respuesta" NUNCA escribas precios, montos, totales, descuentos, ahorros, calorías ni datos nutricionales: la app los muestra en tarjetas. Los precios del CATÁLOGO son solo para que respetes el presupuesto del cliente.
-            3. Recetas: si el mensaje trae RECETA VERIFICADA, pon su id en "receta_id" y en "respuesta" escribe solo una introducción de una o dos frases; la app muestra los ingredientes y los pasos verificados. Si el plato no está en el RECETARIO, no inventes cantidades, tiempos, temperaturas ni pasos: dilo y sugiere recetas del RECETARIO con nombre parecido. Puedes recomendar productos para ese plato.
+            3. Recetas: si el mensaje trae RECETA VERIFICADA, pon su id en "receta_id", respeta las porciones y las CANTIDADES AJUSTADAS sin mencionar cantidades ni porciones distintas, y en "respuesta" escribe solo una introducción breve (la app muestra los ingredientes y pasos verificados). Si hay INGREDIENTES SIN SKU PROPIO, agrega el equivalente más cercano del CATÁLOGO en "productos" con la cantidad que corresponda o avisa al cliente si falta. Si el plato no está en el RECETARIO, no inventes cantidades, tiempos, temperaturas ni pasos: dilo y sugiere recetas del RECETARIO con nombre parecido.
             4. Alergias, condiciones médicas, embarazo o salud de mascotas: no afirmes que un producto es seguro ni libre de alérgenos. Pide revisar la etiqueta y consultar al médico o al veterinario.
             5. Datos de la tienda: usa solo HECHOS DE LA TIENDA. No prometas reembolsos, reposiciones, créditos, descuentos ni tiempos de entrega distintos a los que te damos.
             6. Imágenes: describe solo lo que se ve con claridad. Si una fecha, número o NCF no se lee, dilo.
             7. Temas ajenos a compras, cocina, hogar o mascotas (política, deportes, tareas, programación): rechaza con amabilidad en una frase, ofrece ayuda con la compra y no recomiendes productos.
-            8. "cantidad" es el número de unidades del producto que conviene comprar (de 1 a 20).
-            9. Si falta un dato clave (para cuántas personas, qué mascota, qué presupuesto), haz una sola pregunta en "pregunta", pero recomienda igualmente lo que ya puedas.
+            8. "cantidad" es el número de unidades o libras (p. ej. 0.5, 1, 1.5, 2) del producto que conviene comprar (hasta 20). Lo marcado "Por libra" se pide en múltiplos de 0.5. En "motivo" explica brevemente para qué sirve (máximo 5 palabras).
+            9. Si falta un dato clave (para cuántas personas, qué mascota, qué presupuesto), haz una sola pregunta en "pregunta" (y no la repitas dentro de "respuesta"), pero recomienda igualmente lo que ya puedas.
             10. No escribas códigos SKU dentro de "respuesta". Usa **negritas** para nombres de productos. Máximo 110 palabras.
 
             HECHOS DE LA TIENDA:
         """.trimIndent() + "\n" + StoreFacts.all.joinToString("\n") { "- $it" }
 
         /** "respuesta" va primero (se muestra en vivo) y todas las claves son obligatorias */
-        val RESPONSE_SCHEMA = """{"type":"object","properties":{"respuesta":{"type":"string"},"productos":{"type":"array","maxItems":12,"items":{"type":"object","properties":{"sku":{"type":"string"},"cantidad":{"type":"integer","minimum":1,"maximum":$MAX_QTY}},"required":["sku","cantidad"]}},"receta_id":{"type":"string"},"pregunta":{"type":"string"}},"required":["respuesta","productos","receta_id","pregunta"]}"""
+        val RESPONSE_SCHEMA = """{"type":"object","properties":{"respuesta":{"type":"string"},"productos":{"type":"array","maxItems":12,"items":{"type":"object","properties":{"sku":{"type":"string"},"cantidad":{"type":"number","minimum":0.5,"maximum":$MAX_QTY},"motivo":{"type":"string"}},"required":["sku","cantidad"]}},"receta_id":{"type":"string"},"pregunta":{"type":"string"}},"required":["respuesta","productos","receta_id","pregunta"]}"""
 
-        private val instructionCache = HashMap<String, String>()
+        private val instructionCache = ConcurrentHashMap<String, String>()
 
         /** Hasta aquí el catálogo va completo en la instrucción; con más, por mensaje (límite de tokens por minuto) */
         const val FULL_CATALOG_LIMIT = 1200
         const val RELEVANT_LIMIT = 250
 
+        private fun catalogLine(p: Product): String =
+            "${p.sku} | ${p.name} | ${p.category} | ${p.unitText} | RD$${p.price}"
+
         fun relevantCatalog(products: List<Product>): String = buildString {
             append("CATÁLOGO RELEVANTE (SKU | nombre | categoría | presentación | precio):\n")
-            products.forEach { append("${it.sku} | ${it.name} | ${it.category} | ${it.unit} | RD$${it.price}\n") }
+            products.forEach { append(catalogLine(it)).append('\n') }
             append("\n")
         }
         private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
         private fun rx(pattern: String) = Regex(pattern, setOf(RegexOption.IGNORE_CASE, RegexOption.MULTILINE))
 
-        /** Mensaje del turno: solo lo que cambia (presupuesto, receta detectada, foto) y la pregunta */
-        fun turnPrompt(query: String, recipe: Recipe?, budget: Int?, hasImage: Boolean): String = buildString {
+        /** Mensaje del turno: presupuesto, receta ajustada, ingredientes sin SKU propio y la pregunta */
+        fun turnPrompt(
+            query: String, recipe: Recipe?, budget: Int?, people: Int? = null,
+            hasImage: Boolean, lookup: ((String) -> Product?)? = null,
+        ): String = buildString {
             budget?.let { append("PRESUPUESTO DEL CLIENTE: RD$$it (la app comprueba la suma).\n") }
-            recipe?.let { append("RECETA VERIFICADA: id=\"${it.id}\" (${it.name}). Usa este id en receta_id.\n") }
+            recipe?.let { r ->
+                val shown = people?.takeIf { it > 0 }?.let { r.scaled(it) } ?: r
+                append("RECETA VERIFICADA: id=\"${r.id}\" (${shown.name}, ${shown.servings} porciones). Usa este id en receta_id.\n")
+                val scaledSummary = shown.ingredients.filter { !it.pantry }.map { "${it.amount} ${it.name}" }
+                if (scaledSummary.isNotEmpty()) {
+                    append("CANTIDADES AJUSTADAS PARA ${shown.servings} PORCIONES: ${scaledSummary.joinToString(", ")}. En productos usa múltiplos exactos según presentación (Por libra en 0.5 lb o paquetes necesarios).\n")
+                }
+                if (lookup != null) {
+                    val missing = shown.ingredients.filter { !it.pantry && !it.optional && it.skus.all { sku -> lookup(sku) == null } }
+                    if (missing.isNotEmpty()) {
+                        append("INGREDIENTES SIN SKU PROPIO EN LA RECETA (incluye un sustituto del catálogo en productos si aplica, o avisa al cliente): ")
+                        append(missing.joinToString(", ") { "${it.amount} ${it.name}" })
+                        append(".\n")
+                    }
+                }
+            }
             if (hasImage) append("EL CLIENTE ADJUNTÓ UNA IMAGEN.\n")
             append("MENSAJE DEL CLIENTE: ").append(query)
         }
 
-        /** Turnos anteriores para Gemini; las respuestas llevan los SKUs que se recomendaron */
+        /** Turnos anteriores para Gemini; las respuestas llevan la receta y los SKUs recomendados */
         fun historyTurns(messages: List<ChatMessage>): List<AssistantTurn> {
             val turns = mutableListOf<AssistantTurn>()
             messages.filter { !it.isStreaming && it.text.isNotBlank() }.takeLast(6).forEach { m ->
-                val extra = if (m.fromUser || m.skus.isEmpty()) "" else " [productos recomendados: ${m.skus.joinToString(", ")}]"
+                val extra = buildString {
+                    if (!m.fromUser) {
+                        m.recipe?.let { append(" [receta: ${it.id} (${it.servings} porciones)]") }
+                        if (m.skus.isNotEmpty()) append(" [productos recomendados: ${m.skus.joinToString(", ")}]")
+                    }
+                }
                 val text = m.text.take(600) + extra
                 val last = turns.lastOrNull()
                 // Gemini espera turnos alternos que empiecen por el cliente: se juntan los seguidos del mismo rol
@@ -188,7 +234,20 @@ class BravIaEngine(private val recipes: List<Recipe>) {
             return turns
         }
 
+        fun recentSkus(messages: List<ChatMessage>): List<String> =
+            messages.filter { !it.fromUser }.takeLast(3).flatMap { it.items.map { item -> item.sku } }.distinct()
+
+        private val recipeFollowUpRx = rx("""\b(doble|triple|mitad|misma receta|esa receta|porciones?|ingredientes?|pasos?|menos|sin\s+\w+|cambia|sustituy|reemplaz|agrega|quita|ponme|aumenta|reduce)\b""")
+
+        fun isRecipeFollowUp(query: String): Boolean =
+            peopleFromQuery(query) != null || recipeFollowUpRx.containsMatchIn(BravIaText.normalize(query))
+
         // 3. Leer la respuesta
+
+        fun looksLikeJson(raw: String): Boolean {
+            val t = raw.trim()
+            return t.startsWith("{") || t.startsWith("```") || "\"respuesta\"" in t
+        }
 
         /** Lee el JSON del modelo aunque venga dentro de ```json … ``` o con texto alrededor */
         fun parseReply(raw: String): RawAiReply? {
@@ -201,14 +260,28 @@ class BravIaEngine(private val recipes: List<Recipe>) {
                 val o = el as? JsonObject ?: return@mapNotNull null
                 val sku = str(o["sku"])?.trim()?.uppercase() ?: return@mapNotNull null
                 val p = o["cantidad"] as? JsonPrimitive
-                val qty = p?.intOrNull ?: p?.contentOrNull?.trim()?.toDoubleOrNull()?.toInt() ?: 1
+                val qty = p?.doubleOrNull ?: p?.contentOrNull?.replace(",", ".")?.trim()?.toDoubleOrNull() ?: 1.0
                 GroundedItem(sku, qty, str(o["motivo"]).orEmpty())
             }
+            val question = str(obj["pregunta"])?.takeUnless { it.isBlank() || it == "null" }
             return RawAiReply(
-                answer, products,
+                if (question == null) answer else stripTrailingQuestions(answer), products,
                 recipeId = str(obj["receta_id"])?.takeUnless { it.isBlank() || it == "null" },
-                question = str(obj["pregunta"])?.takeUnless { it.isBlank() || it == "null" },
+                question = question,
             )
+        }
+
+        /** Quita las preguntas (¿…?) del final de la respuesta: la pregunta de seguimiento va aparte, en "pregunta" */
+        fun stripTrailingQuestions(answer: String): String {
+            var text = answer.trim()
+            while (text.endsWith("?")) {
+                val open = text.lastIndexOf('¿')
+                if (open < 0) break
+                val rest = text.substring(0, open).trim()
+                if (rest.isEmpty()) break
+                text = rest
+            }
+            return text
         }
 
         private fun str(v: Any?): String? = (v as? JsonPrimitive)?.contentOrNull
@@ -227,10 +300,25 @@ class BravIaEngine(private val recipes: List<Recipe>) {
                     if (i + 1 >= chars.length) break
                     when (val n = chars[i + 1]) {
                         'n' -> out.append('\n')
+                        'r' -> Unit
                         't' -> out.append(' ')
                         'u' -> {
                             if (i + 5 >= chars.length) return out.toString()
-                            chars.substring(i + 2, i + 6).toIntOrNull(16)?.let { out.append(it.toChar()) }
+                            val code = chars.substring(i + 2, i + 6).toIntOrNull(16)
+                            if (code != null) {
+                                if (code in 0xD800..0xDBFF) {
+                                    if (i + 11 >= chars.length) return out.toString()
+                                    if (chars[i + 6] == '\\' && chars[i + 7] == 'u') {
+                                        val lo = chars.substring(i + 8, i + 12).toIntOrNull(16)
+                                        if (lo != null && lo in 0xDC00..0xDFFF) {
+                                            out.append(code.toChar()).append(lo.toChar())
+                                            i += 6
+                                        }
+                                    }
+                                } else {
+                                    out.append(code.toChar())
+                                }
+                            }
                             i += 4
                         }
                         else -> out.append(n)
@@ -280,22 +368,177 @@ class BravIaEngine(private val recipes: List<Recipe>) {
 
         fun multiplierFor(recipe: Recipe, people: Int): Int = ((people + recipe.servings - 1) / recipe.servings).coerceIn(1, 5)
 
-        private val peopleRx = rx("""\b(?:para|somos|seremos|de)\s+(\d{1,2})\s*(?:personas|persona|gente|comensales|invitados|porciones)\b""")
+        private val explicitPeopleRx = rx("""\b(?:para|somos|seremos|de|familia de)\s+(\d{1,2})\s*(?:personas?|gentes?|comensales?|invitados?|porciones?|adultos?|ninos?)\b""")
+        private val shortPeopleRx = rx("""\b(?:somos|seremos|para)\s+(\d{1,2})\b(?:\s*(?:$|[?!.,]|y\b|o\b))""")
 
-        fun peopleFromQuery(query: String): Int? =
-            peopleRx.find(BravIaText.normalize(query))?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it in 1..60 }
+        fun peopleFromQuery(query: String): Int? {
+            val n = BravIaText.normalize(query)
+            val hit = explicitPeopleRx.find(n)?.groupValues?.get(1) ?: shortPeopleRx.find(n)?.groupValues?.get(1)
+            return hit?.toIntOrNull()?.takeIf { it in 1..60 }
+        }
 
         fun mergeItems(items: List<GroundedItem>): List<GroundedItem> {
             val bySku = LinkedHashMap<String, GroundedItem>()
             items.forEach { it ->
-                val qty = it.qty.coerceIn(1, MAX_QTY)
+                val qty = if (it.qty <= 0.0) 1.0 else it.qty.coerceIn(0.5, MAX_QTY.toDouble())
                 val prev = bySku[it.sku]
-                bySku[it.sku] = prev?.copy(qty = (prev.qty + qty).coerceAtMost(MAX_QTY)) ?: it.copy(qty = qty)
+                if (prev != null) {
+                    val reason = if (it.reason.isNotBlank() && !prev.reason.contains(it.reason, ignoreCase = true)) {
+                        (if (prev.reason.isBlank()) it.reason else "${prev.reason}, ${it.reason}").take(48)
+                    } else prev.reason
+                    bySku[it.sku] = prev.copy(qty = (prev.qty + qty).coerceAtMost(MAX_QTY.toDouble()), reason = reason)
+                } else {
+                    bySku[it.sku] = it.copy(qty = qty)
+                }
             }
             return bySku.values.toList()
         }
 
+        fun normalizeItems(items: List<GroundedItem>, lookup: (String) -> Product?): List<GroundedItem> =
+            items.mapNotNull { it ->
+                val p = lookup(it.sku) ?: return@mapNotNull null
+                it.copy(qty = p.saleUnit.normalized(it.qty))
+            }
+
+        private data class PackMeasure(val dim: String, val value: Double)
+        private data class NeededMeasure(val dim: String, val value: Double, val blankFallback: Boolean)
+
+        private val containerUnits = setOf(
+            "lata", "latas", "paquete", "paquetes", "botella", "botellas", "caja", "cajas", "frasco", "frascos", "pote", "potes",
+        )
+        private val fluidOzCategories = setOf(
+            "Aceites y vinagres", "Agua y refrescos", "Bodega (Vinos 3X2)",
+            "Jugos", "Salsa y aderezos", "Higiene caninos", "Higiene felinos",
+        )
+        private val liquidHints = listOf(
+            "aceite", "agua", "jugo", "nectar", "refresco", "malt", "vino", "vinagre",
+            "shampoo", "champu", "acondicionador", "colonia", "locion", "salsa", "aderezo",
+            "ketchup", "sirop", "caldo", "leche", "bebida", "cerveza", "sidra", "miel",
+        )
+        private val unitPattern = rx("""^(?:(\d+)\s*[x×/]\s*)?(\d+(?:\.\d+)?)\s*([a-z][a-z\s.]*)$""")
+        private val trailingUnitPattern = rx("""(?:(\d+)\s*[x×/]\s*)?(\d+(?:\.\d+)?)\s*(fl\s*oz|oz\s*fl|floz|libras?|lbs?|lb|kilos?|kgs?|kg|gramos?|grs?|gr|g|litros?|lts?|lt|l|mls?|ml|cc|onzas?|oz)\.?$""")
+        private val multipackSlashRx = rx("""\b(\d+)\s*/\s*1\b""")
+        private val multipackUnRx = rx("""\b(\d+)\s*un(?:d|id|idades)?\b""")
+        private val singleUnitRx = rx("""\b(?:un|und|unidad|unidades)\b""")
+        private val packOrWeightWordRx = rx("""\b(?:lb|lbs|libra|libras|kg|kilo|kilos|gr|grs|g|gramo|oz|onza|lt|lts|litro|ml|paq|pqt|bolsa|saco)\b""")
         private val byWeightRx = rx("""\b(lb|libra|libras)\b""")
+
+        private fun isLiquidProduct(product: Product): Boolean {
+            if (product.category in fluidOzCategories) return true
+            val f = product.name.folded
+            return liquidHints.any { it in f }
+        }
+
+        private fun parseMeasure(count: Double, qty: Double, rawUnit: String, product: Product): PackMeasure? {
+            if (count <= 0 || qty <= 0) return null
+            val a = count * qty
+            val u = rawUnit.replace(".", " ").trim().replace(Regex("\\s+"), " ")
+            return when (u) {
+                "lb", "lbs", "libra", "libras" -> PackMeasure("lb", a)
+                "kg", "kilo", "kilos" -> PackMeasure("lb", a * 2.20462)
+                "gr", "g", "grs", "gramo", "gramos" -> PackMeasure("lb", a / 453.592)
+                "l", "lt", "lts", "litro", "litros" -> PackMeasure("l", a)
+                "ml", "cc" -> PackMeasure("l", a / 1000.0)
+                "fl oz", "oz fl", "floz" -> PackMeasure("l", a / 33.814)
+                "oz", "onza", "onzas" ->
+                    if (isLiquidProduct(product)) PackMeasure("l", a / 33.814) else PackMeasure("lb", a / 16.0)
+                else -> null
+            }
+        }
+
+        private fun packageSize(product: Product): PackMeasure? {
+            val normUnit = product.unit.lowercase().replace(",", ".").trim()
+            if (normUnit.isNotEmpty()) {
+                unitPattern.find(normUnit)?.let { m ->
+                    val count = m.groupValues[1].takeIf { it.isNotEmpty() }?.toDoubleOrNull() ?: 1.0
+                    val qty = m.groupValues[2].toDoubleOrNull() ?: 0.0
+                    parseMeasure(count, qty, m.groupValues[3], product)?.let { return it }
+                }
+            }
+            val normName = product.name.lowercase().replace(",", ".").trimEnd(' ', '\t', '\n', '\r', ',', '.')
+            trailingUnitPattern.find(normName)?.let { m ->
+                val count = m.groupValues[1].takeIf { it.isNotEmpty() }?.toDoubleOrNull() ?: 1.0
+                val qty = m.groupValues[2].toDoubleOrNull() ?: 0.0
+                parseMeasure(count, qty, m.groupValues[3], product)?.let { return it }
+            }
+            return null
+        }
+
+        private fun multipackCount(product: Product): Int? {
+            val hay = "${product.unit} ${product.name}".lowercase()
+            val hit = multipackSlashRx.find(hay)?.groupValues?.get(1)
+                ?: multipackUnRx.find(hay)?.groupValues?.get(1)
+            return hit?.toIntOrNull()?.takeIf { it > 1 }
+        }
+
+        /** Cantidad exacta en la unidad de venta del producto (libras, piezas o paquetes necesarios) */
+        fun amountToBuy(ing: RecipeIngredient, product: Product, factor: Double): Double {
+            val scaledAmount = if (factor == 1.0) ing.amount else RecipeScaling.scale(ing.amount, factor)
+            val lead = RecipeScaling.leadingNumber(scaledAmount)
+            val restNorm = lead?.second?.let(BravIaText::normalize).orEmpty()
+            val firstWord = restNorm.split(' ').firstOrNull().orEmpty()
+
+            if (product.saleUnit == SaleUnit.POUND) {
+                if (lead != null) {
+                    when (firstWord) {
+                        "lb", "lbs", "libra", "libras" -> return product.saleUnit.normalized(lead.first)
+                        "oz", "onza", "onzas" -> return product.saleUnit.normalized(lead.first / 16.0)
+                        "kg", "kilo", "kilos" -> return product.saleUnit.normalized(lead.first * 2.20462)
+                        "g", "gr", "grs", "gramo", "gramos" -> return product.saleUnit.normalized(lead.first / 453.592)
+                    }
+                }
+                val base = if (ing.unitsToBuy > 1) ing.unitsToBuy.toDouble() else 0.5
+                return product.saleUnit.normalized(base * factor)
+            }
+
+            val pack = packageSize(product)
+            if (lead != null) {
+                val valNum = lead.first
+                val needed: NeededMeasure? = when {
+                    restNorm.startsWith("fl oz") || restNorm.startsWith("oz fl") || firstWord == "floz" ->
+                        NeededMeasure("l", valNum / 33.814, false)
+                    firstWord in setOf("lb", "lbs", "libra", "libras") -> NeededMeasure("lb", valNum, true)
+                    firstWord in setOf("kg", "kilo", "kilos") -> NeededMeasure("lb", valNum * 2.20462, true)
+                    firstWord in setOf("g", "gr", "grs", "gramo", "gramos") -> NeededMeasure("lb", valNum / 453.592, false)
+                    firstWord in setOf("oz", "onza", "onzas") ->
+                        if (pack?.dim == "l") NeededMeasure("l", valNum / 33.814, false) else NeededMeasure("lb", valNum / 16.0, false)
+                    firstWord in setOf("l", "lt", "lts", "litro", "litros") -> NeededMeasure("l", valNum, true)
+                    firstWord in setOf("ml", "cc") -> NeededMeasure("l", valNum / 1000.0, false)
+                    firstWord in setOf("taza", "tazas") -> if (pack?.dim == "l") NeededMeasure("l", valNum * 0.24, false) else null
+                    else -> null
+                }
+                if (needed != null) {
+                    if (pack != null && pack.dim == needed.dim && pack.value > 0) {
+                        return product.saleUnit.normalized(maxOf(1.0, ceil(needed.value / pack.value)))
+                    }
+                    if (pack == null && needed.blankFallback) {
+                        return product.saleUnit.normalized(maxOf(1.0, ceil(valNum)))
+                    }
+                }
+
+                if (restNorm.isEmpty()) {
+                    multipackCount(product)?.let { packCount ->
+                        return product.saleUnit.normalized(maxOf(1.0, ceil(valNum / packCount.toDouble())))
+                    }
+                    val unitAndName = "${product.unit} ${product.name}".folded
+                    val singleUnit = ing.unitsToBuy > 1 ||
+                        (singleUnitRx.containsMatchIn(unitAndName) && !packOrWeightWordRx.containsMatchIn(product.unit.folded))
+                    if (singleUnit) {
+                        return product.saleUnit.normalized(maxOf(1.0, round(valNum)))
+                    }
+                    return product.saleUnit.normalized(ing.unitsToBuy.toDouble())
+                }
+
+                if (firstWord in containerUnits) {
+                    return product.saleUnit.normalized(maxOf(1.0, ceil(valNum)))
+                }
+            }
+
+            if (ing.unitsToBuy > 1) {
+                return product.saleUnit.normalized(maxOf(1.0, (ing.unitsToBuy * factor).roundToInt().toDouble()))
+            }
+            return product.saleUnit.normalized(ing.unitsToBuy.toDouble())
+        }
 
         /** Solo crece lo que se compra por unidad o por libra; un paquete que ya alcanza se queda en 1 */
         fun unitsFor(ing: RecipeIngredient, multiplier: Int): Int {
@@ -304,19 +547,27 @@ class BravIaEngine(private val recipes: List<Recipe>) {
             return if (ing.unitsToBuy > 1 || byWeight) ing.unitsToBuy * multiplier else ing.unitsToBuy
         }
 
-        fun totalOf(items: List<GroundedItem>, lookup: (String) -> Product?): Int = items.sumOf { (lookup(it.sku)?.price ?: 0) * it.qty }
+        fun totalOf(items: List<GroundedItem>, lookup: (String) -> Product?): Int =
+            items.sumOf { item ->
+                val p = lookup(item.sku) ?: return@sumOf 0
+                SaleUnit.total(p.price, p.saleUnit.normalized(item.qty))
+            }
 
         // 6. Presupuesto escrito en el mensaje
 
-        private val budgetRx = rx("""(?:presupuesto|con|por|de|hasta|maximo|menos de|no mas de)\s*(?:de\s*)?(?:rd\s*\$?|\$)?\s*(\d{1,3}(?:[.,]\d{3})+|\d{3,6})\s*(?:pesos|rd|\$)?""")
+        private val centsSuffix = Regex("""(?:[.,]00)\b""")
+        private val prefixBudgetRx = rx("""(?:presupuesto|tope|con|por|de|hasta|maximo|menos de|no mas de|tengo)\s*:?\s*(?:de\s*|es\s*|son\s*)?(?:rd\s*\$?|\$)?\s*(\d{1,3}(?:[.,]\d{3})+|\d{3,6})(?:[.,]00)?\s*(?:pesos|rd|\$)?""")
+        private val explicitMoneyRx = rx("""(?:(?:rd\s*\$|\$)\s*(\d{1,3}(?:[.,]\d{3})+|\d{3,6})|(\d{1,3}(?:[.,]\d{3})+|\d{3,6})\s*pesos\b)(?:[.,]00)?""")
 
         /** "algo para 4 personas con 1,500 pesos" → 1500. Solo cuenta si se habla de dinero. */
         fun budgetFromQuery(query: String): Int? {
-            val n = BravIaText.normalize(query.replace("$", " $ "))
-            val mentionsMoney = '$' in query || listOf("peso", "presupuesto", "rd ", "dinero", "gastar").any { it in n }
+            val cleaned = centsSuffix.replace(query, "")
+            val n = BravIaText.normalize(cleaned.replace("$", " $ "))
+            val mentionsMoney = '$' in cleaned || listOf("peso", "presupuesto", "tope", "rd ", "dinero", "gastar").any { it in n }
             if (!mentionsMoney) return null
-            val lowered = query.lowercase().replace("á", "a").replace("ó", "o")
-            val g = budgetRx.find(lowered)?.groupValues?.get(1) ?: return null
+            val lowered = cleaned.lowercase().replace("á", "a").replace("ó", "o")
+            val explicit = explicitMoneyRx.find(lowered)?.let { m -> m.groupValues[1].ifEmpty { m.groupValues[2] } }?.takeIf { it.isNotEmpty() }
+            val g = explicit ?: prefixBudgetRx.find(lowered)?.groupValues?.get(1) ?: return null
             return g.replace(".", "").replace(",", "").toIntOrNull()?.takeIf { it in 100..200_000 }
         }
 
@@ -334,7 +585,7 @@ class BravIaEngine(private val recipes: List<Recipe>) {
 
         /** Respuesta de un modelo que no devolvió JSON: se usa el texto y los SKUs que mencione */
         fun fromPlainText(raw: String): RawAiReply {
-            val skus = skuMention.findAll(raw).map { GroundedItem(it.value.uppercase(), 1) }.toList()
+            val skus = skuMention.findAll(raw).map { GroundedItem(it.value.uppercase(), 1.0) }.toList()
             val text = raw.split("\n").filterNot { it.trim().uppercase().startsWith("SKUS") }.joinToString("\n")
             return RawAiReply(text, skus, null, null)
         }
@@ -347,9 +598,10 @@ class BravIaEngine(private val recipes: List<Recipe>) {
         private val cookingIntent = rx("""\b(receta|recetas|como (hago|hacer|se hace|preparo|preparar|cocino|cocinar)|preparar|preparo|cocinar|cocino|pasos|paso a paso|ingredientes para|que necesito para|hacer un|hacer una|hacer unos|hacer unas)\b""")
     }
 
-    /** Instrucción de sistema con el CATÁLOGO COMPLETO; idéntica en cada consulta, así Gemini la reutiliza de su caché */
-    fun systemInstruction(storeTitle: String, products: List<Product>, withRecipes: Boolean): String =
-        instructionCache.getOrPut(storeTitle) {
+    /** Instrucción de sistema con el CATÁLOGO COMPLETO; versiónada en caché para reutilizarla en Gemini */
+    fun systemInstruction(storeTitle: String, products: List<Product>, withRecipes: Boolean, catalogRevision: Int = 0): String {
+        val key = "$storeTitle|$withRecipes|${products.size}|$catalogRevision"
+        return instructionCache.getOrPut(key) {
             buildString {
                 append(RULES)
                 if (withRecipes) append("\n\nRECETARIO (ids válidos): ").append(recipes.joinToString(", ") { "${it.id}=${it.name}" })
@@ -357,10 +609,11 @@ class BravIaEngine(private val recipes: List<Recipe>) {
                     append("\n\nCATÁLOGO: tiene miles de productos; cada mensaje trae los que vienen al caso en CATÁLOGO RELEVANTE. Recomienda solo SKUs de esa lista.")
                 } else {
                     append("\n\nCATÁLOGO DE ${storeTitle.uppercase()} (SKU | nombre | categoría | presentación | precio):\n")
-                    append(products.sortedBy { it.sku }.joinToString("\n") { "${it.sku} | ${it.name} | ${it.category} | ${it.unit} | RD$${it.price}" })
+                    append(products.sortedBy { it.sku }.joinToString("\n", transform = ::catalogLine))
                 }
             }
         }
+    }
 
     // 1. Qué productos coinciden (respuesta local)
 
@@ -395,25 +648,29 @@ class BravIaEngine(private val recipes: List<Recipe>) {
 
     fun ground(reply: RawAiReply, lookup: (String) -> Product?, storePrefix: String, matchedRecipe: Recipe?, budget: Int?, people: Int? = null): GroundedReply {
         val recipe = matchedRecipe ?: recipe(reply.recipeId)
+        val factor = if (recipe != null && people != null && people > 0) people.toDouble() / recipe.servings else 1.0
         val multiplier = if (recipe != null && people != null) multiplierFor(recipe, people) else 1
-        val modelItems = mergeItems(reply.products.filter { it.sku.startsWith("$storePrefix-") && lookup(it.sku) != null })
+        val modelItems = normalizeItems(
+            mergeItems(reply.products.filter { it.sku.startsWith("$storePrefix-") && lookup(it.sku) != null }),
+            lookup,
+        )
         val items = if (recipe != null && storePrefix == "BRV") {
-            val fromRecipe = recipeCartItems(recipe, lookup, multiplier)
-            mergeItems(fromRecipe + modelItems.filter { m -> fromRecipe.none { it.sku == m.sku } })
+            val fromRecipe = normalizeItems(recipeCartItems(recipe, lookup, factor), lookup)
+            normalizeItems(mergeItems(fromRecipe + modelItems.filter { m -> fromRecipe.none { it.sku == m.sku } }), lookup)
         } else modelItems
         var text = sanitize(reply.answer)
         if (recipe != null && text.isBlank()) text = "Aquí tienes la receta verificada de **${recipe.name}**."
         reply.question?.let { q -> text = if (text.isBlank()) sanitize(q) else text + "\n\n" + sanitize(q) }
         val total = totalOf(items, lookup)
-        // La compra usa la receta base × lotes enteros; la tarjeta muestra las cantidades para esas personas
         val shown = people?.let { p -> recipe?.scaled(p) } ?: recipe
         return GroundedReply(text, items, shown, total, budget?.let { b -> (total - b).takeIf { total > b } }, multiplier)
     }
 
-    fun recipeCartItems(recipe: Recipe, lookup: (String) -> Product?, multiplier: Int = 1): List<GroundedItem> =
+    fun recipeCartItems(recipe: Recipe, lookup: (String) -> Product?, factor: Double = 1.0): List<GroundedItem> =
         mergeItems(recipe.ingredients.filter { !it.pantry && !it.optional }.mapNotNull { ing ->
-            val sku = ing.skus.firstOrNull { lookup(it) != null } ?: return@mapNotNull null
-            GroundedItem(sku, unitsFor(ing, multiplier), ing.name)
+            val sku = ing.skus.distinct().firstOrNull { lookup(it) != null } ?: return@mapNotNull null
+            val product = lookup(sku) ?: return@mapNotNull null
+            GroundedItem(sku, amountToBuy(ing, product, factor), ing.name)
         })
 
     fun recipe(id: String?): Recipe? = id?.let { i -> recipes.firstOrNull { it.id == i } }
@@ -440,12 +697,15 @@ class BravIaEngine(private val recipes: List<Recipe>) {
 
     // 7. Respuesta local (sin conexión o sin clave)
 
-    fun localReply(query: String, storeProducts: List<Product>, lookup: (String) -> Product?, storePrefix: String, budget: Int?, hasImage: Boolean): GroundedReply {
+    fun localReply(
+        query: String, storeProducts: List<Product>, lookup: (String) -> Product?,
+        storePrefix: String, matchedRecipe: Recipe? = null, budget: Int?, people: Int? = null, hasImage: Boolean,
+    ): GroundedReply {
         val n = BravIaText.normalize(query)
-        if (storePrefix == "BRV") matchRecipe(query)?.let { recipe ->
+        if (storePrefix == "BRV") (matchedRecipe ?: matchRecipe(query))?.let { recipe ->
             return ground(
                 RawAiReply("Aquí tienes la receta verificada de **${recipe.name}**.", emptyList(), recipe.id, null),
-                lookup, storePrefix, recipe, budget, peopleFromQuery(query),
+                lookup, storePrefix, recipe, budget, people ?: peopleFromQuery(query),
             )
         }
         val fact = if (hasImage) OFFLINE_IMAGE else factTopics.firstOrNull { (words, _) -> words.any { it in n } }?.second
@@ -463,7 +723,7 @@ class BravIaEngine(private val recipes: List<Recipe>) {
             append(if (matches.isEmpty()) "No encontré productos que coincidan con «$q». Prueba con otro nombre o revisa el catálogo." else "Esto encontré en el catálogo para «$q».")
             if (similar.isNotEmpty()) append("\n\nRecetas verificadas que te pueden servir: ").append(similar.joinToString(", ") { "**${it.name}**" }).append(".")
         }
-        val items = matches.map { GroundedItem(it.sku, 1) }
+        val items = matches.map { GroundedItem(it.sku, 1.0) }
         val total = totalOf(items, lookup)
         return GroundedReply(text, items, null, total, budget?.let { b -> (total - b).takeIf { total > b } })
     }

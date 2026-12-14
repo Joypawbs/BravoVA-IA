@@ -28,9 +28,9 @@ struct DayProvider: TimelineProvider {
 }
 
 private let dayThemes = [
-    "Domingo familiar y de embutidos", "Lunes de frutas y vegetales", "Martes de carnes y mariscos",
-    "Miércoles de despensa y bebidas", "Jueves de lácteos y panadería", "Viernes de limpieza y hogar",
-    "Sábado de hogar y cuidado personal"
+    "Domingo familiar y de embutidos", "Lunes de frutas y vegetales", "Martes de pollo y mariscos",
+    "Miércoles de despensa y bebidas", "Jueves de lácteos y panadería", "Viernes de bodega y picaderas",
+    "Sábado de cocina, bebés y vida sana"
 ]
 
 struct OffersWidget: Widget {
@@ -99,24 +99,24 @@ private struct StageProgressBar: View {
     let progress: Double
     var body: some View {
         GeometryReader { geo in
-            let w = geo.size.width
+            let w = max(0, geo.size.width)
             let p = min(max(progress, 0), 1)
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.white.opacity(0.18)).frame(height: 6)
                 Capsule().fill(LinearGradient(colors: [bravoOrange, bravoRed], startPoint: .leading, endPoint: .trailing))
-                    .frame(width: max(6, w * p), height: 6)
+                    .frame(width: min(w, max(6, w * p)), height: 6)
                 ForEach([0.0, 0.33, 0.66, 1.0], id: \.self) { mark in
                     Circle()
                         .fill(p >= mark ? Color.white : Color.white.opacity(0.35))
                         .frame(width: 10, height: 10)
-                        .offset(x: min(w - 10, max(0, w * mark - 5)))
+                        .offset(x: min(max(0, w - 10), max(0, w * mark - 5)))
                 }
                 Image(systemName: "scooter")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(.white)
                     .padding(4)
                     .background(Circle().fill(bravoRed))
-                    .offset(x: min(w - 22, max(0, w * p - 11)), y: -12)
+                    .offset(x: min(max(0, w - 22), max(0, w * p - 11)), y: -12)
             }
             .frame(height: 22, alignment: .bottom)
         }

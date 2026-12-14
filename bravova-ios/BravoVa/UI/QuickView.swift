@@ -87,7 +87,7 @@ struct FavoritesView: View {
     @Environment(AppState.self) private var app
 
     var body: some View {
-        let items = app.favorites.skus.compactMap { Catalog.shared.product(sku: $0) }
+        let items = app.favorites.skus.compactMap { Catalog.shared.availableProduct(sku: $0) }
         Group {
             if items.isEmpty {
                 ContentUnavailableView("Sin favoritos", systemImage: "heart",
@@ -105,37 +105,57 @@ struct FavoritesView: View {
 }
 
 extension Product {
-    /// Precio por libra, onza, litro o kilo, calculado con la unidad del catálogo ("2.2 Lb",
-    /// "32 Oz", "1.5 L", "500 Ml", "170 Gr"). Nil si la unidad no trae cantidad.
+    private static let unitPattern = try! NSRegularExpression(
+        pattern: #"^(?:(\d+)\s*[x×]\s*)?(\d+(?:\.\d+)?)\s*([a-z][a-z\s\.]*)$"#
+    )
+    private static let fluidOzCategories: Set<String> = [
+        "Aceites y vinagres", "Agua y refrescos", "Bodega (Vinos 3X2)",
+        "Jugos", "Salsa y aderezos", "Higiene caninos", "Higiene felinos",
+    ]
+    private static let liquidHints = [
+        "aceite", "agua", "jugo", "nectar", "refresco", "malt", "vino", "vinagre",
+        "shampoo", "champu", "acondicionador", "colonia", "locion", "salsa", "aderezo",
+        "ketchup", "sirop", "caldo", "leche", "bebida", "cerveza", "sidra", "miel",
+    ]
+
+    /// Precio por libra o litro, calculado con la unidad del catálogo ("2.2 Lb",
+    /// "32 Oz", "2kg", "1.5 L", "500 Ml", "170 Gr"). Nil si la unidad no trae cantidad.
     var unitPriceText: String? {
-        let parts = unit.lowercased().replacingOccurrences(of: ",", with: ".").split(separator: " ")
-        guard parts.count >= 2, let amount = Double(parts[0]), amount > 0 else { return nil }
-        let u = String(parts[1])
-        let (per, label): (Double, String)
-        switch u {
-        case "lb", "lbs", "libra", "libras": (per, label) = (amount, "libra")
-        case "oz": (per, label) = (amount / 16, "libra")
-        case "kg": (per, label) = (amount * 2.2046, "libra")
-        case "gr", "g": (per, label) = (amount / 453.6, "libra")
-        case "l", "lt", "litro", "litros": (per, label) = (amount, "litro")
-        case "ml": (per, label) = (amount / 1000, "litro")
-        default: return nil
-        }
-        guard per > 0 else { return nil }
+        guard let (per, kind) = comparable, per > 0 else { return nil }
+        let label = kind == "lb" ? "libra" : "litro"
         return "\(Money.rd(Int((Double(price) / per).rounded()))) por \(label)"
     }
 
     /// Cantidad comparable (en libras o litros) para buscar la opción más barata.
     var comparable: (value: Double, kind: String)? {
-        let parts = unit.lowercased().replacingOccurrences(of: ",", with: ".").split(separator: " ")
-        guard parts.count >= 2, let a = Double(parts[0]), a > 0 else { return nil }
-        switch String(parts[1]) {
+        let normalized = unit.lowercased()
+            .replacingOccurrences(of: ",", with: ".")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let ns = normalized as NSString
+        guard let match = Self.unitPattern.firstMatch(in: normalized, range: NSRange(location: 0, length: ns.length)) else {
+            return nil
+        }
+        let multRange = match.range(at: 1)
+        let count = multRange.location != NSNotFound ? (Double(ns.substring(with: multRange)) ?? 1) : 1
+        guard count > 0,
+              let qty = Double(ns.substring(with: match.range(at: 2))), qty > 0 else { return nil }
+        let a = count * qty
+        let u = ns.substring(with: match.range(at: 3))
+            .replacingOccurrences(of: ".", with: " ")
+            .split(separator: " ")
+            .joined(separator: " ")
+        switch u {
         case "lb", "lbs", "libra", "libras": return (a, "lb")
-        case "oz": return (a / 16, "lb")
-        case "kg": return (a * 2.2046, "lb")
-        case "gr", "g": return (a / 453.6, "lb")
-        case "l", "lt", "litro", "litros": return (a, "l")
-        case "ml": return (a / 1000, "l")
+        case "kg", "kilo", "kilos": return (a * 2.2046, "lb")
+        case "gr", "g", "grs", "gramo", "gramos": return (a / 453.6, "lb")
+        case "l", "lt", "lts", "litro", "litros": return (a, "l")
+        case "ml", "cc": return (a / 1000, "l")
+        case "fl oz", "oz fl", "floz": return (a / 33.814, "l")
+        case "oz", "onza", "onzas":
+            let foldedName = name.folded
+            let isFluid = Self.fluidOzCategories.contains(category)
+                || Self.liquidHints.contains(where: { foldedName.contains($0) })
+            return isFluid ? (a / 33.814, "l") : (a / 16, "lb")
         default: return nil
         }
     }

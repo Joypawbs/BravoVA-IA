@@ -8,24 +8,35 @@ import Foundation
 enum RemoteUpdates {
     private enum Outcome { case arrived(RemoteContent?), late }
 
+    @MainActor
+    private final class OneShot {
+        private var cont: CheckedContinuation<Outcome, Never>?
+        init(_ cont: CheckedContinuation<Outcome, Never>) { self.cont = cont }
+        func resume(_ value: Outcome) {
+            cont?.resume(returning: value)
+            cont = nil
+        }
+    }
+
     static func refresh(_ app: AppState, waitingAtMost seconds: Double) async {
         app.notice = Catalog.shared.content.notice
         let download = Task.detached(priority: .utility) { await Ports.remoteContent.fetch() }
-        let outcome = await withTaskGroup(of: Outcome.self) { group in
-            group.addTask { .arrived(await download.value) }
-            group.addTask {
-                try? await Task.sleep(for: .seconds(seconds))
-                return .late
+        let outcome = await withCheckedContinuation { (cont: CheckedContinuation<Outcome, Never>) in
+            let oneShot = OneShot(cont)
+            Task { @MainActor in
+                let content = await download.value
+                oneShot.resume(.arrived(content))
             }
-            let first = await group.next() ?? .late
-            group.cancelAll()
-            return first
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(seconds))
+                oneShot.resume(.late)
+            }
         }
         switch outcome {
         case .arrived(let content):
             receive(content, app: app, applyNow: true)
         case .late:
-            Task { receive(await download.value, app: app, applyNow: false) }
+            Task { @MainActor in receive(await download.value, app: app, applyNow: false) }
         }
     }
 

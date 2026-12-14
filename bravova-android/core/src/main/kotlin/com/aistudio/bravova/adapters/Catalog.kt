@@ -137,7 +137,12 @@ class Catalog private constructor(read: (String) -> String?) {
     /** Sucursales para recoger: las de Bravo vienen del catálogo; El Arca tiene una sola tienda */
     fun branches(store: StoreMode): List<String> = if (store == StoreMode.BRAVO) bravoBranches else listOf(store.title)
 
+    fun isHidden(sku: String): Boolean = content.products[sku]?.hidden == true
+
     fun product(sku: String): Product? = bySku[sku]
+
+    /** Producto solo si no está oculto en BravDev (para comprar, compartir y recomendar en IA) */
+    fun availableProduct(sku: String): Product? = if (isHidden(sku)) null else bySku[sku]
 
     fun description(sku: String): ProductDescription? = descriptions[sku]
 

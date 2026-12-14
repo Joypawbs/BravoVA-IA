@@ -60,9 +60,15 @@ final class AppState {
         didSet { UserDefaults.standard.set(store.rawValue, forKey: Keys.store) }
     }
 
+    /// Pedidos de la cuenta activa (o los hechos sin sesión cuando no hay sesión iniciada)
+    var visibleOrders: [Order] {
+        let uid = auth.user?.uid
+        return orders.orders.filter { $0.owner == nil || (uid != nil && $0.owner == uid) }
+    }
+
     /// Puntos Bravísima de los pedidos de Bravo hechos en BravoVa (saldo, movimientos y
     /// vencimientos), calculados con el historial real; nunca se siembra un valor de ejemplo.
-    var bravisimaPoints: BravisimaPoints.Ledger { BravisimaPoints.ledger(orders: orders.orders) }
+    var bravisimaPoints: BravisimaPoints.Ledger { BravisimaPoints.ledger(orders: visibleOrders) }
 
     let cart = Cart()
     let orders = OrderHistory()
@@ -101,6 +107,8 @@ final class AppState {
     var showCart = false
     /// Pedir el foco en la búsqueda de Inicio (atajo "Buscar")
     var focusSearch = false
+    /// Desplazar Inicio hasta "Lo del día" (enlace bravova://ofertas)
+    var scrollToDailyPicks = false
     /// Pregunta que llega por enlace bravova://bravia?q=… para enviarla a Bravo IA
     var braviaPrompt: String?
     /// Pedido cuyo seguimiento se muestra en hoja (desde un enlace o la Live Activity)
@@ -109,7 +117,7 @@ final class AppState {
     var notice: RemoteContent.Notice?
 
     /// Pedido más reciente que sigue en curso (para "Tu pedido va en camino")
-    var activeOrder: Order? { orders.orders.first { OrderProgress(order: $0).isActive } }
+    var activeOrder: Order? { visibleOrders.first { OrderProgress(order: $0).isActive } }
     var showScanner = false
 
     private enum Keys { static let store = "tienda" }
@@ -129,24 +137,26 @@ final class AppState {
     }
 
     /// "Lo de siempre": lo que más se ha pedido en esta tienda (por cantidad), del historial real.
-    func usuals(limit: Int = 10) -> [Product] {
+    func usuals(for targetStore: StoreMode? = nil, limit: Int = 10) -> [Product] {
+        let target = targetStore ?? store
         var count: [String: Double] = [:]
-        for order in orders.orders where order.store == store.rawValue {
+        for order in visibleOrders where order.store == target.rawValue {
             for line in order.lines { count[line.sku, default: 0] += line.qty }
         }
         return count.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }
-            .compactMap { Catalog.shared.product(sku: $0.key) }
+            .compactMap { Catalog.shared.availableProduct(sku: $0.key) }
             .prefix(limit).map { $0 }
     }
 
-    /// Vistos hace poco que pertenecen a la tienda activa
+    /// Vistos hace poco que pertenecen a la tienda activa y siguen visibles
     var recentProducts: [Product] {
-        recentSkus.compactMap { Catalog.shared.product(sku: $0) }
+        recentSkus
+            .compactMap { Catalog.shared.availableProduct(sku: $0) }
             .filter { StoreMode.owning(sku: $0.sku) == store }
     }
 
     /// Último pedido de la tienda activa, para "¿Repetimos tu última compra?"
-    var lastOrder: Order? { orders.orders.first { $0.store == store.rawValue } }
+    var lastOrder: Order? { visibleOrders.first { $0.store == store.rawValue } }
 
     /// Pone en el carrito las líneas del pedido que sigan en el catálogo y cambia a la tienda del
     /// pedido (su carrito es el que se ve). Devuelve cuántas líneas se pusieron.
@@ -154,7 +164,7 @@ final class AppState {
     func reorder(_ order: Order) -> Int {
         store = StoreMode.named(order.store)
         var added = 0
-        for line in order.lines where Catalog.shared.product(sku: line.sku) != nil {
+        for line in order.lines where Catalog.shared.availableProduct(sku: line.sku) != nil {
             cart.add(line.sku, amount: line.qty)
             if let note = line.note { cart.setNote(line.sku, note) }
             added += 1

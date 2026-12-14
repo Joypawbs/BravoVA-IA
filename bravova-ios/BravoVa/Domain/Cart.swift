@@ -38,8 +38,17 @@ final class Cart {
     init(store: PersistencePort = Ports.persistence) {
         self.store = store
         let saved = store.load([String: Double].self, key: Self.key) ?? [:]
-        quantities = saved.filter { $0.value > 0 && Catalog.shared.product(sku: $0.key) != nil }
-        notes = (store.load([String: String].self, key: Self.notesKey) ?? [:]).filter { saved[$0.key] != nil }
+        let initialQuantities = saved.filter { $0.value > 0 }
+        quantities = initialQuantities
+        notes = (store.load([String: String].self, key: Self.notesKey) ?? [:]).filter { initialQuantities[$0.key] != nil }
+    }
+
+    /// Quita productos que ya no existen o quedaron ocultos (tras cargar el catálogo y las actualizaciones remotas)
+    func pruneUnavailable() {
+        let validQuantities = quantities.filter { $0.value > 0 && Catalog.shared.availableProduct(sku: $0.key) != nil }
+        if validQuantities != quantities { quantities = validQuantities }
+        let validNotes = notes.filter { validQuantities[$0.key] != nil }
+        if validNotes != notes { notes = validNotes }
     }
 
     /// Cantidad en su unidad (unidades o libras). Si BravDev cambió cómo se vende, se ajusta al paso
@@ -80,7 +89,7 @@ final class Cart {
     /// Líneas de una tienda con su producto, en orden estable (por nombre).
     func lines(_ store: StoreMode) -> [CartLine] {
         quantities.keys.filter { StoreMode.owning(sku: $0) == store }
-            .compactMap { sku in Catalog.shared.product(sku: sku).map { CartLine(product: $0, amount: quantity(sku), note: note(sku)) } }
+            .compactMap { sku in Catalog.shared.availableProduct(sku: sku).map { CartLine(product: $0, amount: quantity(sku), note: note(sku)) } }
             .sorted { $0.product.name < $1.product.name }
     }
 

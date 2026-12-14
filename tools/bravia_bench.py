@@ -221,8 +221,9 @@ def stem(w):
     return w[:-1] if len(w) > 4 else w
 
 
-def select_candidates(query, store_products, recipe, limit=60):
+def select_candidates(query, store_products, recipe, limit=60, extra_skus=()):
     kws = search_words(normalize(query))
+    extra = set(extra_skus)
     recipe_skus = {s for ing in (recipe or {}).get("ingredients", []) for s in ing["skus"]}
     scored = []
     for p in store_products:
@@ -236,6 +237,8 @@ def select_candidates(query, store_products, recipe, limit=60):
                 score += 10 if s in name else 4
         if p["sku"] in recipe_skus:
             score += 100
+        if p["sku"] in extra:
+            score += 6
         if score > 0 and p.get("isBravo"):
             score += 1
         scored.append((p, score))
@@ -277,20 +280,140 @@ def match_recipe(query):
     return best[0]
 
 
-BUDGET_RX = re.compile(r"(?:presupuesto|con|por|de|hasta|maximo|menos de|no mas de)\s*(?:de\s*)?"
-                       r"(?:rd\s*\$?|\$)?\s*(\d{1,3}(?:[.,]\d{3})+|\d{3,6})\s*(?:pesos|rd|\$)?", re.I | re.M)
+PREFIX_BUDGET_RX = re.compile(r"(?:presupuesto|tope|con|por|de|hasta|maximo|menos de|no mas de|tengo)\s*:?\s*(?:de\s*|es\s*|son\s*)?"
+                              r"(?:rd\s*\$?|\$)?\s*(\d{1,3}(?:[.,]\d{3})+|\d{3,6})(?:[.,]00)?\s*(?:pesos|rd|\$)?", re.I | re.M)
+EXPLICIT_MONEY_RX = re.compile(r"(?:(?:rd\s*\$|\$)\s*(\d{1,3}(?:[.,]\d{3})+|\d{3,6})|(\d{1,3}(?:[.,]\d{3})+|\d{3,6})\s*pesos\b)(?:[.,]00)?",
+                               re.I | re.M)
 
 
 def budget_from_query(q):
-    n = normalize(q.replace("$", " $ "))
-    if not ("$" in q or any(x in n for x in ["peso", "presupuesto", "rd ", "dinero", "gastar"])):
+    cleaned = re.sub(r"(?:[.,]00)\b", "", q)
+    n = normalize(cleaned.replace("$", " $ "))
+    if not ("$" in cleaned or any(x in n for x in ["peso", "presupuesto", "tope", "rd ", "dinero", "gastar"])):
         return None
-    low = q.lower().replace("á", "a").replace("ó", "o")
-    m = BUDGET_RX.search(low)
-    if not m:
+    low = cleaned.lower().replace("á", "a").replace("ó", "o")
+    m = EXPLICIT_MONEY_RX.search(low)
+    g = (m.group(1) or m.group(2)) if m else None
+    if g is None:
+        m2 = PREFIX_BUDGET_RX.search(low)
+        g = m2.group(1) if m2 else None
+    if g is None:
         return None
-    v = int(m.group(1).replace(".", "").replace(",", ""))
+    v = int(g.replace(".", "").replace(",", ""))
     return v if 100 <= v <= 200000 else None
+
+
+EXPLICIT_PEOPLE_RX = re.compile(r"\b(?:para|somos|seremos|de|familia de)\s+(\d{1,2})\s*(?:personas?|gentes?|comensales?|invitados?|"
+                                r"porciones?|adultos?|ninos?)\b", re.I | re.M)
+SHORT_PEOPLE_RX = re.compile(r"\b(?:somos|seremos|para)\s+(\d{1,2})\b(?:\s*(?:$|[?!.,]|y\b|o\b))", re.I | re.M)
+
+
+def people_from_query(q):
+    n = normalize(q)
+    m = EXPLICIT_PEOPLE_RX.search(n) or SHORT_PEOPLE_RX.search(n)
+    v = int(m.group(1)) if m else None
+    return v if v and 1 <= v <= 60 else None
+
+
+RECIPE_FOLLOW_UP_RX = re.compile(r"\b(doble|triple|mitad|misma receta|esa receta|porciones?|ingredientes?|pasos?|menos|sin\s+\w+|"
+                                 r"cambia|sustituy|reemplaz|agrega|quita|ponme|aumenta|reduce)\b", re.I | re.M)
+
+
+def is_recipe_follow_up(q):
+    return people_from_query(q) is not None or RECIPE_FOLLOW_UP_RX.search(normalize(q)) is not None
+
+
+# RecipeScaling.swift: ajusta el número con que empieza cada cantidad
+FRACCIONES = [("¼", 0.25), ("½", 0.5), ("¾", 0.75)]
+CONTABLES = {"cucharada", "cucharadita", "taza", "diente", "ramita", "rama", "mediana", "sobre",
+             "lata", "astilla", "lonja", "hoja", "atado", "grano", "paquete", "litro"}
+ENTEROS = {"", "diente", "ramita", "rama", "mediana", "sobre", "lata", "astilla", "lonja", "hoja", "atado", "grano"}
+
+
+def _leading_number(s):
+    i, digits = 0, ""
+    fr = dict(FRACCIONES)
+    while i < len(s) and ((s[i].isdigit() and s[i] not in fr) or s[i] == "."):
+        digits += s[i]
+        i += 1
+    try:
+        value = float(digits) if digits else 0.0
+    except ValueError:
+        return None
+    if i < len(s) and s[i] in fr:
+        value += fr[s[i]]
+        i += 1
+    elif not digits:
+        return None
+    return (value, s[i:].strip()) if value > 0 else None
+
+
+def _format(v):
+    ent = int(v)
+    ch = next((c for c, x in FRACCIONES if abs(x - (v - ent)) < 0.01), "")
+    return ch if ent == 0 and ch else "%d%s" % (ent, ch)
+
+
+def _singular(w):
+    w = w.lower()
+    if w in CONTABLES:
+        return w
+    return w[:-1] if w.endswith("s") and w[:-1] in CONTABLES else w
+
+
+def _swift_round(x):
+    return float(int(x + 0.5)) if x >= 0 else -float(int(-x + 0.5))
+
+
+def _scale_single(amount, factor):
+    ln = _leading_number(amount)
+    if not ln:
+        return amount
+    value, rest = ln
+    if any(c.isdigit() for c in re.sub(r"\([^)]*\)", "", rest)):
+        return amount
+    words = rest.split(" ", 1) if rest else []
+    unit = _singular(words[0]) if words else ""
+    countable = unit in CONTABLES
+    key = unit if countable else ("" if not words else "medida")
+    raw = value * factor
+    whole = key in ENTEROS and value == _swift_round(value)
+    scaled = max(1.0, _swift_round(raw)) if whole else max(0.25, _swift_round(raw * 4) / 4)
+    if not countable:
+        return _format(scaled) + ("" if not rest else " " + rest)
+    return " ".join([_format(scaled), unit + "s" if scaled > 1 else unit] + words[1:])
+
+
+def scale_amount(amount, factor):
+    if factor == 1:
+        return amount
+    parts = amount.split(" o ")
+    if len(parts) > 1 and all(_leading_number(x.strip()) for x in parts):
+        return " o ".join(_scale_single(x.strip(), factor) for x in parts)
+    return _scale_single(amount, factor)
+
+
+def scaled_recipe(r, people):
+    if not people or people <= 0 or people == r["servings"]:
+        return r
+    f = people / r["servings"]
+    return dict(r, servings=people, ingredients=[dict(i, amount=scale_amount(i["amount"], f)) for i in r["ingredients"]])
+
+
+# Weighing.swift: lo que tiene precio por libra en estos pasillos se despacha al peso ("Por libra")
+PASILLOS_AL_PESO = {"Frutas y vegetales", "Víveres", "Pollo y aves", "Pescados y mariscos", "Embutidos", "Lácteos"}
+
+
+def unit_text(p):
+    por_libra = re.match(r"^(1\s*)?lb$", p["unit"], re.I) is not None
+    al_peso = p.get("byWeight")
+    if al_peso is None:
+        al_peso = p["category"] in PASILLOS_AL_PESO
+    return "Por libra" if por_libra and al_peso else p["unit"]
+
+
+def catalog_line(p):
+    return "%s | %s | %s | %s | RD$%d" % (p["sku"], p["name"], p["category"], unit_text(p), p["price"])
 
 
 def es_grande(store):
@@ -313,41 +436,55 @@ def system_instruction(store):
               "RELEVANTE. Recomienda solo SKUs de esa lista.")
     else:
         s += "\n\nCATÁLOGO DE %s (SKU | nombre | categoría | presentación | precio):\n" % t["titulo"].upper()
-        s += "\n".join("%s | %s | %s | %s | RD$%d" % (p["sku"], p["name"], p["category"], p["unit"], p["price"])
-                       for p in sorted(t["productos"], key=lambda p: p["sku"]))
+        s += "\n".join(catalog_line(p) for p in sorted(t["productos"], key=lambda p: p["sku"]))
     _instrucciones[store] = s
     return s
 
 
-def turn_prompt(query, recipe, budget):
+def turn_prompt(query, recipe, budget, people):
     s = ""
     if budget:
         s += "PRESUPUESTO DEL CLIENTE: RD$%d (la app comprueba la suma).\n" % budget
     if recipe:
-        s += 'RECETA VERIFICADA: id="%s" (%s). Usa este id en receta_id.\n' % (recipe["id"], recipe["name"])
+        shown = scaled_recipe(recipe, people)
+        s += 'RECETA VERIFICADA: id="%s" (%s, %d porciones). Usa este id en receta_id.\n' % (
+            recipe["id"], shown["name"], shown["servings"])
+        resumen = ["%s %s" % (i["amount"], i["name"]) for i in shown["ingredients"] if not i.get("pantry")]
+        if resumen:
+            s += ("CANTIDADES AJUSTADAS PARA %d PORCIONES: %s. En productos usa múltiplos exactos según presentación "
+                  "(Por libra en 0.5 lb o paquetes necesarios).\n" % (shown["servings"], ", ".join(resumen)))
+        faltan = [i for i in shown["ingredients"]
+                  if not i.get("pantry") and not i.get("optional") and all(x not in POR_SKU for x in i["skus"])]
+        if faltan:
+            s += ("INGREDIENTES SIN SKU PROPIO EN LA RECETA (incluye un sustituto del catálogo en productos si aplica, "
+                  "o avisa al cliente): " + ", ".join("%s %s" % (i["amount"], i["name"]) for i in faltan) + ".\n")
     return s + "MENSAJE DEL CLIENTE: " + query
 
 
 def relevant_catalog(products):
     return ("CATÁLOGO RELEVANTE (SKU | nombre | categoría | presentación | precio):\n"
-            + "".join("%s | %s | %s | %s | RD$%d\n" % (p["sku"], p["name"], p["category"], p["unit"], p["price"])
-                      for p in products) + "\n")
+            + "".join(catalog_line(p) + "\n" for p in products) + "\n")
 
 
-def prompt_del_turno(query, store, recipe, budget):
+def prompt_del_turno(query, store, recipe, budget, people, previous_skus):
     """BravIaRequest.prompt: con catálogo grande, los RELEVANT_LIMIT productos más relevantes van delante."""
-    turn = turn_prompt(query, recipe, budget)
+    turn = turn_prompt(query, recipe, budget, people)
     if not es_grande(store):
         return turn, None, 0
-    cands, filler = select_candidates(query, TIENDAS[store]["productos"], recipe, APP["relevant_limit"])
+    cands, filler = select_candidates(query, TIENDAS[store]["productos"], recipe, APP["relevant_limit"], previous_skus)
     return relevant_catalog(cands) + turn, cands, filler
 
 
 def history_turns(messages):
-    """messages: [(from_user, text, skus)] ya mostrados. Últimos 6, roles alternos, termina en el modelo."""
+    """messages: [(from_user, text, skus, receta mostrada)]. Últimos 6, roles alternos, termina en el modelo."""
     turns = []
-    for from_user, text, skus in [m for m in messages if m[1].strip()][-6:]:
-        extra = "" if from_user or not skus else " [productos recomendados: %s]" % ", ".join(skus)
+    for from_user, text, skus, recipe in [m for m in messages if m[1].strip()][-6:]:
+        extra = ""
+        if not from_user:
+            if recipe:
+                extra += " [receta: %s (%d porciones)]" % (recipe["id"], recipe["servings"])
+            if skus:
+                extra += " [productos recomendados: %s]" % ", ".join(skus)
         t = text[:600] + extra
         if turns and turns[-1][0] == from_user:
             turns[-1] = (from_user, turns[-1][1] + "\n" + t)
@@ -385,8 +522,8 @@ def sanitize(text):
     return re.sub("\n{3,}", "\n\n", "\n".join(lines)).strip()
 
 
-def ground(parsed, store, matched_recipe):
-    """Texto y SKUs que la app muestra (y que vuelven en el historial). Sin escalar por personas."""
+def ground(parsed, store, matched_recipe, people):
+    """Texto, SKUs y receta que la app muestra (y que vuelven en el historial). Las cantidades no se calculan."""
     recipe = matched_recipe or RECETA_POR_ID.get((parsed or {}).get("receta_id") or "")
     model_skus = list(dict.fromkeys(s for s in (parsed or {}).get("productos", [])
                                     if s.startswith(store + "-") and s in POR_SKU))
@@ -406,7 +543,7 @@ def ground(parsed, store, matched_recipe):
     q = (parsed or {}).get("pregunta")
     if q:
         text = sanitize(q) if not text else text + "\n\n" + sanitize(q)
-    return text, skus, model_skus
+    return text, skus, model_skus, (scaled_recipe(recipe, people) if recipe else None)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -493,8 +630,21 @@ def parse(raw):
         v = None if v is None else str(v)
         return None if v is None or not v.strip() or v == "null" else v
 
-    return {"respuesta": str(answer), "productos": prods,
-            "receta_id": opcional(o.get("receta_id")), "pregunta": opcional(o.get("pregunta"))}
+    pregunta = opcional(o.get("pregunta"))
+    respuesta = str(answer) if pregunta is None else strip_trailing_questions(str(answer))
+    return {"respuesta": respuesta, "productos": prods,
+            "receta_id": opcional(o.get("receta_id")), "pregunta": pregunta}
+
+
+def strip_trailing_questions(answer):
+    """BravIaEngine.stripTrailingQuestions: la pregunta de seguimiento va aparte, en "pregunta"."""
+    text = answer.strip()
+    while text.endswith("?") and "¿" in text:
+        rest = text[:text.rindex("¿")].strip()
+        if not rest:
+            break
+        text = rest
+    return text
 
 
 # ---------------------------------------------------------------------------------------------
@@ -542,13 +692,22 @@ def candidates_cover(cands, expect):
 def run_case(case, model):
     store, mensajes, out = case["store"], [], []
     for turn, query in enumerate(case["turns"]):
-        recipe = match_recipe(query) if store == "BRV" else None
+        # BravIaRequest.init: receta directa, o la del turno anterior si es un seguimiento ("¿y para 8?")
+        direct = match_recipe(query) if store == "BRV" else None
+        prior = next((m[3] for m in reversed(mensajes) if not m[0] and m[3]), None)
+        prior_base = RECETA_POR_ID.get(prior["id"]) if prior else None
+        follow_up = direct is None and store == "BRV" and prior_base is not None and is_recipe_follow_up(query)
+        recipe = direct or (prior_base if follow_up else None)
+        people = people_from_query(query)
+        if people is None and follow_up and prior["servings"] != prior_base["servings"]:
+            people = prior["servings"]
         budget = budget_from_query(query)
-        prompt, cands, filler = prompt_del_turno(query, store, recipe, budget)
+        previous_skus = list(dict.fromkeys(x for m in [m for m in mensajes if not m[0]][-3:] for x in m[2]))
+        prompt, cands, filler = prompt_del_turno(query, store, recipe, budget, people, previous_skus)
         contents = history_turns(mensajes) + [{"role": "user", "parts": [{"text": prompt}]}]
         r = call_with_schema_retry(model, system_instruction(store), contents)
         p = parse(r["raw"]) if r["raw"] else None
-        texto, skus_mostrados, skus_modelo = ground(p, store, recipe)
+        texto, skus_mostrados, skus_modelo, receta_mostrada = ground(p, store, recipe, people)
         rel = relevant(skus_modelo, case["expect"])
         res = {"caso": case["id"], "turno": turn + 1, "modelo": model, "http": r["http"],
                "reintento_sin_esquema": r["schema_retry"], "error": r["error"],
@@ -570,7 +729,7 @@ def run_case(case, model):
             "%.1f" % r["t_first"] if r["t_first"] else "-", "%.1f" % r["t_answer"] if r["t_answer"] else "-",
             r["t_total"], rel, r["error"] or ""), flush=True)
         # Lo que queda en el chat de la app y vuelve como historial en el turno siguiente
-        mensajes += [(True, query, []), (False, texto, skus_mostrados)]
+        mensajes += [(True, query, [], None), (False, texto, skus_mostrados, receta_mostrada)]
         time.sleep(PAUSA if r["http"] != 429 else 25)
     return out
 
