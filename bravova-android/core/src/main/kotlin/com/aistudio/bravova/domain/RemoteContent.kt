@@ -51,14 +51,14 @@ data class RemoteContent(
             val patch = raw.copy(
                 price = raw.price?.takeIf { it in 1..1_000_000 },
                 name = raw.name?.cleaned(80),
-                badge = raw.badge?.cleaned(24),
+                badge = raw.badge?.let { it.cleaned(24) ?: "" },
                 hidden = raw.hidden?.takeIf { it },
             )
             if (patch.isEmpty) null else sku to patch
         }.toMap()
         val cleanNotice = notice?.let { n ->
             val title = n.title.cleaned(60)
-            val message = n.message.cleaned(240)
+            val message = n.message.cleaned(240, multiline = true)
             if (title == null && message == null) null else Notice(title ?: "", message ?: "", n.active)
         }
         val fees = deliveryFees.orEmpty().filter { it.key in SHOPS && it.value in 0..MAX_DELIVERY_FEE }
@@ -91,8 +91,9 @@ data class RemoteContent(
     }
 }
 
-/** Sin espacios sobrantes y con tope de largo; vacío → null */
-private fun String.cleaned(max: Int): String? = trim().takeIf { it.isNotEmpty() }?.take(max)
+/** Sin espacios sobrantes ni caracteres de control y con tope de largo; vacío → null */
+private fun String.cleaned(max: Int, multiline: Boolean = false): String? =
+    filter { !it.isISOControl() || (multiline && it == '\n') }.trim().takeIf { it.isNotEmpty() }?.take(max)
 
 /** El producto con los cambios publicados desde BravDev (lo que no cambia se queda igual) */
 fun Product.patched(patch: RemoteContent.ProductPatch?): Product = patch?.let {

@@ -1,11 +1,6 @@
 import Foundation
 import Observation
 
-/// De dónde salió una respuesta. Solo `.gemini` cuenta como "respondió la IA".
-enum ReplySource: String, Codable {
-    case gemini, local, partial
-}
-
 struct ChatMessage: Identifiable, Codable {
     var id = UUID()
     let fromUser: Bool
@@ -38,9 +33,10 @@ final class BravIaModel {
     var messages: [ChatMessage] = []
     var isBusy = false
     private(set) var history: [Conversation] = BravIaModel.loadHistory()
+    private(set) var store = StoreMode.bravo
     private var conversationID = UUID()
-    private var store = StoreMode.bravo
     private var task: Task<Void, Never>?
+    private var pendingImages: [UUID: Data] = [:]
     private let assistant: AssistantPort
 
     init(assistant: AssistantPort = Ports.assistant) { self.assistant = assistant }
@@ -50,12 +46,15 @@ final class BravIaModel {
     func newConversation() {
         detach()
         messages = []
+        pendingImages.removeAll()
         conversationID = UUID()
     }
 
     func open(_ c: Conversation) {
         detach()
+        store = StoreMode.named(c.store)
         messages = c.messages.map { var m = $0; m.isStreaming = false; return m }
+        pendingImages.removeAll()
         conversationID = c.id
     }
 
@@ -88,13 +87,15 @@ final class BravIaModel {
         saveConversation()
     }
 
-    /// Vuelve a pedir la respuesta a la pregunta anterior a ese mensaje.
+    /// Vuelve a pedir la respuesta a la pregunta anterior a ese mensaje (incluyendo su foto si aún está en memoria).
     func retry(_ id: UUID, store: StoreMode) {
         guard !isBusy, let i = messages.firstIndex(where: { $0.id == id }), i > 0,
               messages[i - 1].fromUser else { return }
-        let question = messages[i - 1].text
+        let prev = messages[i - 1]
+        let image = pendingImages.removeValue(forKey: prev.id)
         messages.removeSubrange((i - 1)...i)
-        send(question, store: store)
+        self.store = store
+        sendResolved(prev.text, store: store, image: image)
     }
 
     func send(_ raw: String, store: StoreMode, imageJpeg: Data? = nil) {
@@ -106,15 +107,23 @@ final class BravIaModel {
     }
 
     private func sendResolved(_ query: String, store: StoreMode, image: Data?) {
-        let history = BravIaEngine.historyTurns(messages)
+        let priorMessages = messages
+        let history = BravIaEngine.historyTurns(priorMessages)
         var userMsg = ChatMessage(fromUser: true, text: query)
         userMsg.hadImage = image != nil
+        if let image {
+            pendingImages[userMsg.id] = image
+            if pendingImages.count > 6 {
+                let keep = Set(priorMessages.suffix(12).map(\.id) + [userMsg.id])
+                pendingImages = pendingImages.filter { keep.contains($0.key) }
+            }
+        }
         messages.append(userMsg)
         messages.append(ChatMessage(fromUser: false, text: "", isStreaming: true))
         let index = messages.count - 1
         isBusy = true
 
-        let request = BravIaRequest(query: query, store: store, image: image, history: history)
+        let request = BravIaRequest(query: query, store: store, image: image, history: history, previousMessages: priorMessages)
         let owner = conversationID
         task = Task { [weak self] in
             guard let self else { return }
@@ -130,6 +139,17 @@ final class BravIaModel {
         }
     }
 
+    private func streamOnce(_ r: BravIaRequest, at index: Int) async throws -> String {
+        var raw = ""
+        for try await chunk in assistant.stream(instruction: r.instruction, schema: BravIaEngine.responseSchema,
+                                                history: r.history, prompt: r.prompt, imageJpeg: r.image) {
+            try Task.checkCancellation()
+            raw += chunk
+            showLive(raw, at: index)
+        }
+        return raw
+    }
+
     /// Pide la respuesta al asistente (puerto) y la ancla al catálogo; si no hay IA, responde el motor local.
     private func answer(_ r: BravIaRequest, at index: Int) async {
         guard assistant.isAvailable else {
@@ -137,14 +157,27 @@ final class BravIaModel {
         }
         var raw = ""
         do {
-            for try await chunk in assistant.stream(instruction: r.instruction, schema: BravIaEngine.responseSchema,
-                                                    history: r.history, prompt: r.prompt, imageJpeg: r.image) {
-                try Task.checkCancellation()
-                raw += chunk
-                showLive(raw, at: index)
+            raw = try await streamOnce(r, at: index)
+            if let parsed = BravIaEngine.parseReply(raw), !parsed.answer.isBlank || !parsed.products.isEmpty || parsed.recipeId != nil {
+                return apply(r.ground(parsed), at: index, source: .gemini, notice: nil)
             }
-            let parsed = BravIaEngine.parseReply(raw) ?? BravIaEngine.fromPlainText(raw)
-            guard !parsed.answer.isBlank || !parsed.products.isEmpty || parsed.recipeId != nil else {
+            // Si el JSON vino cortado o sin cerrar, reintentamos una vez antes de usar texto parcial o respuesta local
+            if BravIaEngine.looksLikeJson(raw) {
+                if messages.indices.contains(index) { messages[index].text = "" }
+                let retried = try await streamOnce(r, at: index)
+                if let parsed = BravIaEngine.parseReply(retried), !parsed.answer.isBlank || !parsed.products.isEmpty || parsed.recipeId != nil {
+                    return apply(r.ground(parsed), at: index, source: .gemini, notice: nil)
+                }
+                let bestPartial = [retried, raw].compactMap { BravIaEngine.streamingAnswer($0) }.max(by: { $0.count < $1.count })
+                if let bestPartial, !bestPartial.isBlank {
+                    let partial = RawAiReply(answer: bestPartial, products: [], recipeId: r.recipe?.id, question: nil, suggestion: nil)
+                    return apply(r.ground(partial), at: index, source: .partial,
+                                 notice: "La respuesta quedó incompleta. Toca Reintentar si falta algo.")
+                }
+                return applyLocal(r, at: index, reason: GeminiClient.Failure.empty.localizedDescription)
+            }
+            let parsed = BravIaEngine.fromPlainText(raw)
+            guard !parsed.answer.isBlank || !parsed.products.isEmpty else {
                 return applyLocal(r, at: index, reason: GeminiClient.Failure.empty.localizedDescription)
             }
             apply(r.ground(parsed), at: index, source: .gemini, notice: nil)
@@ -166,7 +199,7 @@ final class BravIaModel {
         guard let partial = BravIaEngine.streamingAnswer(raw), !partial.isBlank else {
             return applyLocal(r, at: index, reason: reason)
         }
-        let reply = RawAiReply(answer: partial, products: [], recipeId: nil, question: nil, suggestion: nil)
+        let reply = RawAiReply(answer: partial, products: [], recipeId: r.recipe?.id, question: nil, suggestion: nil)
         apply(r.ground(reply), at: index, source: .partial, notice: "Respuesta incompleta: \(reason)")
     }
 

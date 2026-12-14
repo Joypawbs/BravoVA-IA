@@ -1,5 +1,6 @@
 import LocalAuthentication
 import SwiftUI
+import UIKit
 
 /// Candado de BravDev: Face ID (o Touch ID) con el código del iPhone de respaldo.
 /// Se pide al abrir la app y cada vez que vuelve del fondo. Sin código en el iPhone no se abre.
@@ -19,6 +20,8 @@ final class AppLock {
     private(set) var biometry = LABiometryType.none
     /// Se pide sola al abrir o al volver del fondo; si se cancela, espera al botón
     private var promptPending = true
+    private var activeContext: LAContext?
+    private var attemptID: UUID?
 
     init() {
         state = Self.enforced ? .locked : .unlocked
@@ -28,6 +31,9 @@ final class AppLock {
 
     func lock() {
         guard Self.enforced else { return }
+        activeContext?.invalidate()
+        activeContext = nil
+        attemptID = nil
         state = .locked
         promptPending = true
     }
@@ -36,6 +42,11 @@ final class AppLock {
     func unlockIfPending() async {
         guard promptPending, state == .locked else { return }
         promptPending = false
+        try? await Task.sleep(for: .milliseconds(250))
+        guard state == .locked, UIApplication.shared.applicationState == .active else {
+            if state == .locked { promptPending = true }
+            return
+        }
         await unlock()
     }
 
@@ -48,11 +59,31 @@ final class AppLock {
             state = .unavailable
             return
         }
+        let myAttempt = UUID()
+        activeContext = context
+        attemptID = myAttempt
         biometry = context.biometryType
         state = .checking
-        let passed = (try? await context.evaluatePolicy(.deviceOwnerAuthentication,
-                                                        localizedReason: "Abre BravDev para administrar la tienda")) ?? false
+        #if targetEnvironment(simulator)
+        print("BRAVDEV_LOCK state=checking")
+        #endif
+        let passed: Bool
+        do {
+            passed = try await context.evaluatePolicy(.deviceOwnerAuthentication,
+                                                      localizedReason: "Abre BravDev para administrar la tienda")
+        } catch {
+            #if targetEnvironment(simulator)
+            print("BRAVDEV_LOCK error=\((error as NSError).domain):\((error as NSError).code)")
+            #endif
+            passed = false
+        }
+        guard attemptID == myAttempt else { return }
+        activeContext = nil
+        attemptID = nil
         state = passed ? .unlocked : .locked
+        #if targetEnvironment(simulator)
+        print("BRAVDEV_LOCK state=\(state)")
+        #endif
     }
 
     /// Simulador (capturas del CI): sin candado, salvo `-bloqueo` para ver la pantalla del candado.

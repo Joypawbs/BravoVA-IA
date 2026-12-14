@@ -23,18 +23,17 @@ data class SharedCart(val items: List<Item>) {
     /** Lo que sigue a la venta en el catálogo, todo de una sola tienda (la del primer producto) */
     fun lines(): List<CartLine> {
         val found = items.mapNotNull { item ->
-            Catalog.shared.product(item.sku)?.let { CartLine(it, it.saleUnit.normalized(item.amount), "") }
+            Catalog.shared.availableProduct(item.sku)?.let { CartLine(it, it.saleUnit.normalized(item.amount), "") }
         }
         val shop = found.firstOrNull()?.let { StoreMode.owning(it.product.sku) } ?: return emptyList()
-        val visible = Catalog.shared.products(shop).mapTo(HashSet()) { it.sku }
-        return found.filter { StoreMode.owning(it.product.sku) == shop && it.product.sku in visible }
+        return found.filter { StoreMode.owning(it.product.sku) == shop }
     }
 
     companion object {
         const val MAX_ITEMS = 80
         /** Página pública que pasa el enlace a la app (docs/carrito.html, en GitHub Pages) */
         private const val WEB = "https://joypawbs.github.io/BravoVA-IA/carrito.html"
-        private val skuPattern = Regex("^(BRV|ARC)-\\d{3,4}$")
+        private val skuPattern = Regex("^(BRV|ARC)-\\d{3,6}$")
 
         fun fromLines(lines: List<CartLine>) =
             SharedCart(lines.take(MAX_ITEMS).map { Item(it.product.sku, it.amount) })
@@ -43,9 +42,10 @@ data class SharedCart(val items: List<Item>) {
         fun parse(code: String): SharedCart? {
             val parsed = code.split(',').filter { it.isNotEmpty() }.take(MAX_ITEMS).mapNotNull { part ->
                 val pieces = part.split('*')
-                val amount = pieces.getOrNull(1)?.toDoubleOrNull()
-                if (pieces.size == 2 && skuPattern.matches(pieces[0]) && amount != null && amount > 0 && amount <= 99) {
-                    Item(pieces[0], amount)
+                val sku = pieces.getOrNull(0)?.trim()?.uppercase().orEmpty()
+                val amount = pieces.getOrNull(1)?.trim()?.toDoubleOrNull()
+                if (pieces.size == 2 && skuPattern.matches(sku) && amount != null && amount > 0 && amount <= 99) {
+                    Item(sku, amount)
                 } else {
                     null
                 }

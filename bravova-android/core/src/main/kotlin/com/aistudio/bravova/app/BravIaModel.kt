@@ -31,21 +31,26 @@ class BravIaModel(private val scope: CoroutineScope, private val assistant: Assi
         private set
     val history = mutableStateListOf<Conversation>().apply { addAll(Ports.persistence.load<List<Conversation>>(HISTORY_KEY).orEmpty()) }
     private var conversationId = UUID.randomUUID().toString()
-    private var store = StoreMode.BRAVO
+    var store: StoreMode = StoreMode.BRAVO
+        private set
     private var job: Job? = null
+    private val pendingImages = HashMap<String, ByteArray>()
 
     // Historial
 
     fun newConversation() {
         detach()
         messages.clear()
+        pendingImages.clear()
         conversationId = UUID.randomUUID().toString()
     }
 
     fun open(c: Conversation) {
         detach()
+        store = StoreMode.named(c.store)
         messages.clear()
         messages.addAll(c.messages.map { it.copy(isStreaming = false) })
+        pendingImages.clear()
         conversationId = c.id
     }
 
@@ -78,10 +83,12 @@ class BravIaModel(private val scope: CoroutineScope, private val assistant: Assi
     fun retry(id: String, store: StoreMode) {
         val i = messages.indexOfFirst { it.id == id }
         if (isBusy || i < 1 || !messages[i - 1].fromUser) return
-        val question = messages[i - 1].text
+        val prev = messages[i - 1]
+        val image = pendingImages.remove(prev.id)
         messages.removeAt(i)
         messages.removeAt(i - 1)
-        send(question, store)
+        this.store = store
+        resolve(prev.text, store, image)
     }
 
     fun send(raw: String, store: StoreMode, imageJpeg: ByteArray? = null) {
@@ -92,13 +99,25 @@ class BravIaModel(private val scope: CoroutineScope, private val assistant: Assi
     }
 
     private fun resolve(query: String, store: StoreMode, image: ByteArray?) {
-        val turns = BravIaEngine.historyTurns(messages)
-        messages += ChatMessage(fromUser = true, text = query, hadImage = image != null)
+        val priorMessages = messages.toList()
+        val turns = BravIaEngine.historyTurns(priorMessages)
+        val userMsg = ChatMessage(fromUser = true, text = query, hadImage = image != null)
+        if (image != null) {
+            pendingImages[userMsg.id] = image
+            if (pendingImages.size > 6) {
+                val keep = priorMessages.takeLast(12).map { it.id }.toSet() + userMsg.id
+                pendingImages.keys.retainAll(keep)
+            }
+        }
+        messages += userMsg
         messages += ChatMessage(fromUser = false, text = "", isStreaming = true)
         val index = messages.lastIndex
         isBusy = true
         val catalog = Catalog.shared
-        val request = BravIaRequest(query, store, image, turns, catalog.products(store), catalog.recipes) { catalog.product(it) }
+        val request = BravIaRequest(
+            query, store, image, turns, catalog.products(store), catalog.recipes,
+            previousMessages = priorMessages, catalogRevision = catalog.content.revision,
+        ) { catalog.availableProduct(it) }
         val owner = conversationId
         job = scope.launch {
             try {
@@ -114,17 +133,43 @@ class BravIaModel(private val scope: CoroutineScope, private val assistant: Assi
         }
     }
 
+    private suspend fun streamOnce(r: BravIaRequest, index: Int): String {
+        var raw = ""
+        assistant.stream(r.instruction, BravIaEngine.RESPONSE_SCHEMA, r.history, r.prompt, r.image).collect { chunk ->
+            raw += chunk
+            showLive(raw, index)
+        }
+        return raw
+    }
+
     /** Pide la respuesta al asistente y la ancla al catálogo; si no hay IA, responde el motor local */
     private suspend fun answer(r: BravIaRequest, index: Int) {
         if (!assistant.isAvailable) return applyLocal(r, index, "esta versión no tiene acceso al asistente.")
         var raw = ""
         try {
-            assistant.stream(r.instruction, BravIaEngine.RESPONSE_SCHEMA, r.history, r.prompt, r.image).collect { chunk ->
-                raw += chunk
-                showLive(raw, index)
+            raw = streamOnce(r, index)
+            BravIaEngine.parseReply(raw)?.takeIf {
+                it.answer.isNotBlank() || it.products.isNotEmpty() || it.recipeId != null
+            }?.let { return apply(r.ground(it), index, ReplySource.GEMINI, null) }
+
+            // Si el JSON vino cortado o sin cerrar, reintentamos una vez antes de usar texto parcial o respuesta local
+            if (BravIaEngine.looksLikeJson(raw)) {
+                if (index in messages.indices) messages[index] = messages[index].copy(text = "")
+                val retried = streamOnce(r, index)
+                BravIaEngine.parseReply(retried)?.takeIf {
+                    it.answer.isNotBlank() || it.products.isNotEmpty() || it.recipeId != null
+                }?.let { return apply(r.ground(it), index, ReplySource.GEMINI, null) }
+
+                val bestPartial = listOf(retried, raw).mapNotNull { BravIaEngine.streamingAnswer(it) }.maxByOrNull { it.length }
+                if (!bestPartial.isNullOrBlank()) {
+                    val partial = RawAiReply(bestPartial, emptyList(), r.recipe?.id, null)
+                    return apply(r.ground(partial), index, ReplySource.PARTIAL, "La respuesta quedó incompleta. Toca Reintentar si falta algo.")
+                }
+                return applyLocal(r, index, "Gemini no devolvió texto.")
             }
-            val parsed = BravIaEngine.parseReply(raw) ?: BravIaEngine.fromPlainText(raw)
-            if (parsed.answer.isBlank() && parsed.products.isEmpty() && parsed.recipeId == null) {
+
+            val parsed = BravIaEngine.fromPlainText(raw)
+            if (parsed.answer.isBlank() && parsed.products.isEmpty()) {
                 return applyLocal(r, index, "Gemini no devolvió texto.")
             }
             apply(r.ground(parsed), index, ReplySource.GEMINI, null)
@@ -145,7 +190,7 @@ class BravIaModel(private val scope: CoroutineScope, private val assistant: Assi
         val reason = error.message ?: "sin conexión con el asistente"
         val partial = BravIaEngine.streamingAnswer(raw)
         if (partial.isNullOrBlank()) return applyLocal(r, index, reason)
-        apply(r.ground(RawAiReply(partial, emptyList(), null, null)), index, ReplySource.PARTIAL, "Respuesta incompleta: $reason")
+        apply(r.ground(RawAiReply(partial, emptyList(), r.recipe?.id, null)), index, ReplySource.PARTIAL, "Respuesta incompleta: $reason")
     }
 
     private fun applyLocal(r: BravIaRequest, index: Int, reason: String) =

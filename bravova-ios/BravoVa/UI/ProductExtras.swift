@@ -34,11 +34,14 @@ struct PhotoZoomView: View {
 /// Otro producto del mismo pasillo que sale más barato por libra o litro.
 struct CheaperOption: View {
     let product: Product
+    var onSelect: ((Product) -> Void)? = nil
     @Environment(AppState.self) private var app
 
     var body: some View {
         if let (alt, saving) = cheaper {
-            Button { app.selectedProduct = alt } label: {
+            Button {
+                if let onSelect { onSelect(alt) } else { app.selectedProduct = alt }
+            } label: {
                 HStack(spacing: 12) {
                     ProductThumb(product: alt).frame(width: 48, height: 48)
                     VStack(alignment: .leading, spacing: 2) {

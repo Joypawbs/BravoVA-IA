@@ -59,12 +59,12 @@ enum SaleUnit: String, Codable {
 extension Product {
     /// Pasillos donde lo que tiene precio por libra se despacha al peso
     static let weighedAisles: Set<String> = [
-        "Frutas y vegetales", "Carne res y cerdo", "Pescadería y mariscos", "Embutidos", "Lácteos y huevos",
+        "Frutas y vegetales", "Víveres", "Pollo y aves", "Pescados y mariscos", "Embutidos", "Lácteos",
     ]
 
     /// El precio es por libra ("1 Lb" o "Lb"); "1.5 Lb" o "5 Lb" son paquetes cerrados
     var isPricedPerPound: Bool {
-        unit.range(of: #"^(1 )?lb$"#, options: [.regularExpression, .caseInsensitive]) != nil
+        unit.range(of: #"^(1\s*)?lb$"#, options: [.regularExpression, .caseInsensitive]) != nil
     }
 
     /// Por peso según su pasillo, antes de lo que diga BravDev

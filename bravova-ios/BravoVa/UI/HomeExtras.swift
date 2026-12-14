@@ -12,22 +12,22 @@ enum DailyPicks {
 
     private static let week: [StoreMode: [Day]] = [
         .bravo: [
-            Day(theme: "Domingo familiar y de embutidos", categories: ["Embutidos", "Panes y galletas", "Snacks y dulces"]),
-            Day(theme: "Lunes de frutas y vegetales", categories: ["Frutas y vegetales"]),
-            Day(theme: "Martes de carnes y mariscos", categories: ["Carne res y cerdo", "Pescadería y mariscos"]),
-            Day(theme: "Miércoles de despensa y bebidas", categories: ["Alimentación general", "Aceite y vinagres", "Agua y refrescos"]),
-            Day(theme: "Jueves de lácteos y panadería", categories: ["Lácteos y huevos", "Panes y galletas"]),
-            Day(theme: "Viernes de limpieza y hogar", categories: ["Hogar y limpieza"]),
-            Day(theme: "Sábado de hogar y cuidado personal", categories: ["Hogar y limpieza", "Cuidado personal", "Bebés"]),
+            Day(theme: "Domingo familiar y de embutidos", categories: ["Embutidos", "Panes y galletas", "Picaderas, Snacks, Chips"]),
+            Day(theme: "Lunes de frutas y vegetales", categories: ["Frutas y vegetales", "Víveres"]),
+            Day(theme: "Martes de pollo y mariscos", categories: ["Pollo y aves", "Pescados y mariscos"]),
+            Day(theme: "Miércoles de despensa y bebidas", categories: ["Alimentación general", "Aceites y vinagres", "Agua y refrescos"]),
+            Day(theme: "Jueves de lácteos y panadería", categories: ["Lácteos", "Panes y galletas"]),
+            Day(theme: "Viernes de bodega y picaderas", categories: ["Bodega (Vinos 3X2)", "Picaderas, Snacks, Chips", "Aceitunas y encurtidos"]),
+            Day(theme: "Sábado de cocina, bebés y vida sana", categories: ["Desechables", "Bebés", "Vida sana", "Comida mascotas"]),
         ],
         .arca: [
-            Day(theme: "Domingo de snacks y premios", categories: ["Alimentos Húmedos y Snacks", "Juguetes y Confort"]),
-            Day(theme: "Lunes de aves y exóticos", categories: ["Aves, Peces y Exóticos"]),
-            Day(theme: "Martes de alimentos secos", categories: ["Alimentos Secos"]),
-            Day(theme: "Miércoles de húmedos y snacks", categories: ["Alimentos Húmedos y Snacks"]),
-            Day(theme: "Jueves de salud veterinaria", categories: ["Salud y Cuidado Veterinario", "Farmacia y Suplementos"]),
-            Day(theme: "Viernes de arena e higiene", categories: ["Hogar y Arena Sanitaria"]),
-            Day(theme: "Sábado de mascotas y hogar", categories: ["Hogar y Arena Sanitaria", "Accesorios y Paseo", "Juguetes y Confort"]),
+            Day(theme: "Domingo de treats y accesorios", categories: ["Treats caninos", "Accesorios caninos", "Accesorios felinos y otros"]),
+            Day(theme: "Lunes de acuario y otras mascotas", categories: ["Acuario", "Alimentos otras mascotas"]),
+            Day(theme: "Martes de nutrición canina", categories: ["Pro Plan caninos", "Royal Canin caninos", "Taste of the Wild caninos"]),
+            Day(theme: "Miércoles de gatos felices", categories: ["Alimentos felinos", "Accesorios felinos y otros"]),
+            Day(theme: "Jueves de salud y bienestar", categories: ["Salud y bienestar"]),
+            Day(theme: "Viernes de higiene y cuidado", categories: ["Higiene caninos", "Higiene felinos"]),
+            Day(theme: "Sábado de ofertas y paseos", categories: ["OFERTAS", "Accesorios caninos", "Treats caninos"]),
         ],
     ]
     static let dayNames = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"]
@@ -96,31 +96,33 @@ struct ActiveOrderCard: View {
             TimelineView(.periodic(from: .now, by: 30)) { ctx in
                 let track = OrderProgress(order: order)
                 let stage = track.stage(at: ctx.date)
-                Button { app.trackingOrder = order } label: {
-                    HStack(spacing: 14) {
-                        Image(systemName: track.symbol(stage))
-                            .symbolVariant(.fill)
-                            .font(.title3)
-                            .foregroundStyle(.white)
-                            .frame(width: 44, height: 44)
-                            .background(app.store.accent, in: .circle)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(stage == .onTheWay ? "Tu pedido va en camino" : track.title(stage)).font(.headline)
-                            ProgressView(value: track.progress(at: ctx.date)).tint(app.store.accent)
-                            Text(stage == .waiting
-                                 ? "\(order.id) · se confirma al volver internet"
-                                 : "\(order.id) · cerca de las \(track.arrival.formatted(date: .omitted, time: .shortened))")
-                                .font(.caption).foregroundStyle(.secondary)
+                if stage != .done {
+                    Button { app.trackingOrder = order } label: {
+                        HStack(spacing: 14) {
+                            Image(systemName: track.symbol(stage))
+                                .symbolVariant(.fill)
+                                .font(.title3)
+                                .foregroundStyle(.white)
+                                .frame(width: 44, height: 44)
+                                .background(app.store.accent, in: .circle)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(stage == .onTheWay ? "Tu pedido va en camino" : track.title(stage)).font(.headline)
+                                ProgressView(value: track.progress(at: ctx.date)).tint(app.store.accent)
+                                Text(stage == .waiting
+                                     ? "\(order.id) · se confirma al volver internet"
+                                     : "\(order.id) · cerca de las \(track.arrival.formatted(date: .omitted, time: .shortened))")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            Image(systemName: "chevron.right").foregroundStyle(.tertiary)
                         }
-                        Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                        .padding(Space.m + 2)
+                        .surface(Radius.card, tint: app.store.accent)
                     }
-                    .padding(Space.m + 2)
-                    .surface(Radius.card, tint: app.store.accent)
+                    .pressable()
+                    .padding(.horizontal)
+                    // Cada vez que el pedido avanza de etapa se siente un doble toque
+                    .onChange(of: stage) { Haptics.shared.play(.stageChange) }
                 }
-                .pressable()
-                .padding(.horizontal)
-                // Cada vez que el pedido avanza de etapa se siente un doble toque
-                .onChange(of: stage) { Haptics.shared.play(.stageChange) }
             }
         }
     }
@@ -230,8 +232,10 @@ struct RepeatOrderCard: View {
             .padding(Space.m + 2)
             .surface(Radius.card)
             .padding(.horizontal)
-            // Otra tienda, otro "último pedido"
+            // Otra tienda, otro pedido o carrito vaciado: vuelve a dejar repetir
             .onChange(of: app.store) { done = false }
+            .onChange(of: app.lastOrder?.id) { done = false }
+            .onChange(of: app.cart.itemCount(app.store) == 0) { _, empty in if empty { done = false } }
         }
     }
 }
@@ -273,7 +277,7 @@ struct SeasonalCombo: Identifiable {
     ]
 
     /// Los productos que siguen en el catálogo (si alguno sale del catálogo, el combo se achica)
-    var products: [Product] { skus.compactMap { Catalog.shared.product(sku: $0) } }
+    var products: [Product] { skus.compactMap { Catalog.shared.availableProduct(sku: $0) } }
 }
 
 struct SeasonalCombosSection: View {
@@ -287,6 +291,8 @@ struct SeasonalCombosSection: View {
                 SectionHeader("Combos de temporada", subtitle: "Todo lo que necesitas con un toque")
                 Carousel(items: combos.map(ResolvedCombo.init)) { card($0.combo, $0.items) }
             }
+            .onChange(of: app.store) { added.removeAll() }
+            .onChange(of: app.cart.itemCount(app.store) == 0) { _, empty in if empty { added.removeAll() } }
         }
     }
 

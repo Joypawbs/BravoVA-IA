@@ -48,8 +48,8 @@ struct GeminiClient {
         var jsonOutput = true
         /// nil = valor por defecto del modelo (Gemini 3 recomienda no bajar de 1.0: puede entrar en bucle)
         var temperature: Double?
-        /// Tope de salida: corta cualquier bucle en lugar de esperar al tiempo agotado
-        var maxOutputTokens = 1024
+        /// Tope de salida: evita que listas o recetas largas se corten a mitad de JSON
+        var maxOutputTokens = 2048
         /// Esquema JSON como TEXTO: se envía tal cual para que Gemini respete el orden de las claves
         /// ("respuesta" primero = se ve en vivo). Si el modelo lo rechaza con 400, se repite sin él.
         var jsonSchema: String?
@@ -155,8 +155,8 @@ struct GeminiClient {
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(code) else {
             var raw = ""
-            for try await line in bytes.lines { raw += line; if raw.count > 400 { break } }
-            throw Failure.http(code, raw)
+            for try await line in bytes.lines { raw += line; if raw.count > 2000 { break } }
+            throw Failure.http(code, String(raw.prefix(2000)))
         }
         for try await line in bytes.lines {
             guard line.hasPrefix("data:") else { continue }
@@ -186,8 +186,13 @@ struct GeminiClient {
         if let sys = config.systemInstruction { root["systemInstruction"] = ["parts": [["text": sys]]] }
         let data = try JSONSerialization.data(withJSONObject: root)
         guard let schemaText, var json = String(data: data, encoding: .utf8) else { return data }
-        // Un diccionario pierde el orden de las claves: el esquema se pega como texto literal
-        json = json.replacingOccurrences(of: "\"\(Self.schemaMarker)\"", with: schemaText)
+        // Un diccionario pierde el orden de las claves: el esquema se pega como texto literal en su clave exacta
+        let target = "\"responseJsonSchema\":\"\(Self.schemaMarker)\""
+        if json.contains(target) {
+            json = json.replacingOccurrences(of: target, with: "\"responseJsonSchema\":\(schemaText)")
+        } else {
+            json = json.replacingOccurrences(of: "\"\(Self.schemaMarker)\"", with: schemaText)
+        }
         return Data(json.utf8)
     }
 

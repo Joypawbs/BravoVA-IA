@@ -334,10 +334,11 @@ private fun SubstitutionScreen() {
 
 private val noteIdeas = mapOf(
     "Frutas y vegetales" to listOf("Maduros", "Verdes", "Para hoy", "Para la semana", "Pequeños", "Grandes"),
-    "Carne res y cerdo" to listOf("Sin grasa", "En trozos", "En bistec", "Molida", "Sin hueso"),
-    "Pescadería y mariscos" to listOf("Limpio", "En filete", "Sin espinas", "Entero"),
+    "Víveres" to listOf("Maduros", "Verdes", "Pequeños", "Grandes", "Para hervir"),
+    "Pollo y aves" to listOf("Sin piel", "En trozos", "En filete", "Con hueso", "Para guisar"),
+    "Pescados y mariscos" to listOf("Limpio", "En filete", "Sin espinas", "Entero"),
     "Embutidos" to listOf("En lonjas finas", "En lonjas gruesas", "En un pedazo"),
-    "Lácteos y huevos" to listOf("En lonjas finas", "En un pedazo", "Fecha de vencimiento lejana"),
+    "Lácteos" to listOf("En lonjas finas", "En un pedazo", "Fecha de vencimiento lejana"),
 )
 private val generalIdeas = listOf("Fecha de vencimiento lejana", "Empaque en buen estado")
 

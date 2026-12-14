@@ -58,10 +58,10 @@ enum class SaleUnit {
 
 /** Pasillos donde lo que tiene precio por libra se despacha al peso */
 val weighedAisles = setOf(
-    "Frutas y vegetales", "Carne res y cerdo", "Pescadería y mariscos", "Embutidos", "Lácteos y huevos",
+    "Frutas y vegetales", "Víveres", "Pollo y aves", "Pescados y mariscos", "Embutidos", "Lácteos",
 )
 
-private val perPound = Regex("^(1 )?lb$", RegexOption.IGNORE_CASE)
+private val perPound = Regex("^(1\\s*)?lb$", RegexOption.IGNORE_CASE)
 
 /** El precio es por libra ("1 Lb" o "Lb"); "1.5 Lb" o "5 Lb" son paquetes cerrados */
 val Product.isPricedPerPound: Boolean get() = perPound.matches(unit)

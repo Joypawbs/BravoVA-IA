@@ -44,6 +44,7 @@ final class Catalog {
         let withPhoto = (baseBravo + baseArca).filter { Catalog.photoURL(for: $0, overrides: overrides) != nil }.count
         // Control del CI: el catálogo completo debe cargar (ver ios-swift.yml y release.yml)
         print("CATALOGO bravo=\(baseBravo.count) arca=\(baseArca.count) conFoto=\(withPhoto)")
+        rebuildIndexes()
         // Lo último publicado que ya se había descargado (funciona sin conexión)
         if let cached = RemoteContentCache.load() { apply(cached) }
     }
@@ -60,8 +61,11 @@ final class Catalog {
         arcaProducts = baseArca.map(patch).filter(visible)
         // Los ocultos siguen aquí: los pedidos y listas viejas los encuentran
         bySku = Dictionary((baseBravo + baseArca).map { ($0.sku, patch($0)) }, uniquingKeysWith: { a, _ in a })
+        rebuildIndexes()
         return true
     }
+
+    func isHidden(_ sku: String) -> Bool { content.products[sku]?.hidden == true }
 
     private let photoOverrides: [String: String?]
 
@@ -84,21 +88,26 @@ final class Catalog {
 
     func products(for store: StoreMode) -> [Product] { store == .bravo ? bravoProducts : arcaProducts }
 
-    // MARK: Pasillos (agrupados una vez; antes cada fila recorría los 500 productos)
+    // MARK: Pasillos y búsqueda (se reconstruyen tras aplicar cambios remotos)
 
-    private lazy var byCategory: [StoreMode: [String: [Product]]] = [
-        .bravo: Dictionary(grouping: bravoProducts, by: \.category),
-        .arca: Dictionary(grouping: arcaProducts, by: \.category),
-    ]
+    private var byCategory: [StoreMode: [String: [Product]]] = [:]
 
     func products(in category: String, store: StoreMode) -> [Product] { byCategory[store]?[category] ?? [] }
 
-    // MARK: Búsqueda (índice precalculado: sin tildes ni mayúsculas, se calcula una sola vez)
+    private var searchIndex: [String: (name: String, all: String)] = [:]
 
-    private lazy var searchIndex: [String: (name: String, all: String)] = Dictionary(
-        uniqueKeysWithValues: (bravoProducts + arcaProducts).map { p in
-            (p.sku, (p.name.folded, "\(p.name) \(p.category) \(p.badge)".folded))
-        })
+    private func rebuildIndexes() {
+        byCategory = [
+            .bravo: Dictionary(grouping: bravoProducts, by: \.category),
+            .arca: Dictionary(grouping: arcaProducts, by: \.category),
+        ]
+        searchIndex = Dictionary(
+            (bravoProducts + arcaProducts).map { p in
+                (p.sku, (p.name.folded, "\(p.name) \(p.category) \(p.badge)".folded))
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
+    }
 
     /// Productos que contienen TODAS las palabras buscadas ("arroz 5 lb"), los que empiezan
     /// con lo buscado primero. Ignora tildes y mayúsculas.
@@ -125,6 +134,8 @@ final class Catalog {
     /// Sucursales para recoger: las de Bravo vienen del catálogo; El Arca tiene una sola tienda
     func branches(for store: StoreMode) -> [String] { store == .bravo ? bravoBranches : [store.title] }
     func product(sku: String) -> Product? { bySku[sku] }
+    /// Producto solo si no está oculto en BravDev (para comprar, compartir y recomendar en IA)
+    func availableProduct(sku: String) -> Product? { isHidden(sku) ? nil : bySku[sku] }
     func description(for sku: String) -> ProductDescription? { descriptions[sku] }
 
     private static func load<T: Decodable>(_ name: String) -> T? {

@@ -216,7 +216,7 @@ fun BravIaScreen() {
     // Otra tienda, otro catálogo: la conversación anterior queda en el historial
     var lastStore by remember { mutableStateOf(app.store) }
     LaunchedEffect(app.store) {
-        if (app.store != lastStore && model.messages.isNotEmpty()) model.newConversation()
+        if (app.store != lastStore && app.store != model.store && model.messages.isNotEmpty()) model.newConversation()
         lastStore = app.store
     }
     // Enlace bravova://bravia?q=… y la prueba del CI
@@ -425,7 +425,17 @@ private fun RecipeCard(recipe: Recipe) {
         recipe.originalServings?.let {
             Text("Cantidades ajustadas de $it a ${recipe.servings} porciones. En los pasos, ajusta el agua en la misma proporción.", style = Type.footnote, color = palette.secondaryLabel)
         }
-        recipe.ingredients.forEach { Text("• ${it.amount} ${it.name}", style = Type.subheadline, color = palette.label) }
+        recipe.ingredients.forEach { ing ->
+            val tag = when {
+                ing.pantry -> " (despensa)"
+                ing.optional -> " (opcional)"
+                else -> ""
+            }
+            Text("• ${ing.amount} ${ing.name}$tag", style = Type.subheadline, color = palette.label)
+        }
+        recipe.serveWith?.takeIf { it.isNotBlank() }?.let { side ->
+            Text("Acompaña con: $side", style = Type.footnote, color = palette.secondaryLabel)
+        }
         HorizontalDivider(color = palette.separator)
         recipe.steps.forEachIndexed { i, step -> Text("${i + 1}. $step", style = Type.subheadline, color = palette.label) }
     }
@@ -438,7 +448,13 @@ private fun ItemsCard(message: ChatMessage) {
     var added by remember(message.id) { mutableStateOf(false) }
     var saved by remember(message.id) { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
-    val lines = message.items.mapNotNull { item -> Catalog.shared.product(item.sku)?.let { CartLine(it, it.saleUnit.normalized(item.qty.toDouble()), "") } }
+    val rows = message.items.mapNotNull { item ->
+        Catalog.shared.product(item.sku)?.let { product ->
+            item to CartLine(product, product.saleUnit.normalized(item.qty), "")
+        }
+    }
+    val lines = rows.map { it.second }
+    val liveTotal = if (lines.isEmpty()) message.total else lines.sumOf { it.total }
 
     // Una sola vez por respuesta: "Agregar todo" y luego "Pedir por mí" no duplican el carrito
     fun addAll() {
@@ -450,7 +466,7 @@ private fun ItemsCard(message: ChatMessage) {
 
     Column(Modifier.fillMaxWidth().surface(Radius.card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // Cada producto con su foto, el nombre en negrita y la cantidad debajo; tocarlo abre su ficha
-        lines.forEach { line ->
+        rows.forEach { (item, line) ->
             Row(
                 Modifier.fillMaxWidth().pressable(label = "Ver ${line.product.name}") { app.open(line.product) },
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m),
@@ -458,7 +474,9 @@ private fun ItemsCard(message: ChatMessage) {
                 ProductThumb(line.product, Modifier.size(ITEM_PHOTO))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(line.product.name, style = Type.subheadline.copy(fontWeight = FontWeight.Bold), color = palette.label, maxLines = 2)
-                    Text("${line.amountText} × ${Money.rd(line.product.price)}", style = Type.footnote, color = palette.secondaryLabel)
+                    val subtitle = "${line.amountText} × ${Money.rd(line.product.price)}" +
+                        item.reason.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
+                    Text(subtitle, style = Type.footnote, color = palette.secondaryLabel, maxLines = 2)
                 }
                 Text(Money.rd(line.total), style = Type.subheadline.copy(fontWeight = FontWeight.Bold), color = palette.label)
             }
@@ -466,7 +484,7 @@ private fun ItemsCard(message: ChatMessage) {
         HorizontalDivider(color = palette.separator)
         Row {
             Text("Total", style = Type.headline, color = palette.label, modifier = Modifier.weight(1f))
-            Text(Money.rd(message.total), style = Type.headline, color = palette.label)
+            Text(Money.rd(liveTotal), style = Type.headline, color = palette.label)
         }
         message.budgetExceededBy?.let { Text("Pasa tu presupuesto por ${Money.rd(it)}.", style = Type.footnote, color = Color(0xFFFF9500)) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -544,6 +562,7 @@ private fun BudgetScreen(store: StoreMode, send: (String) -> Unit) {
 /** Historial de conversaciones guardadas en el teléfono */
 @Composable
 private fun HistoryScreen(model: BravIaModel) {
+    val app = LocalApp.current
     val dismiss = LocalDismiss.current
     val palette = LocalPalette.current
     Screen("Historial", background = palette.groupedBackground, leading = { TextAction("Cerrar") { dismiss?.invoke() } }) { padding ->
@@ -559,7 +578,12 @@ private fun HistoryScreen(model: BravIaModel) {
                         SwipeToRemove(c.id, onRemove = { model.deleteConversation(c.id) }) {
                             GroupRow(
                                 c.title, subtitle = "${StoreMode.named(c.store).profile.shortName} · ${Dates.relative(c.date)}",
-                                onClick = { model.open(c); dismiss?.invoke() },
+                                onClick = {
+                                    val target = StoreMode.named(c.store)
+                                    model.open(c)
+                                    app.switchStore(target)
+                                    dismiss?.invoke()
+                                },
                             )
                         }
                     }

@@ -25,7 +25,7 @@ struct ListsView: View {
                                 Text(Money.rd(list.total)).monospacedDigit()
                             } label: {
                                 Text(list.name)
-                                Text("\(list.items.count) productos")
+                                Text("\(list.products.count) productos")
                             }
                         }
                     }
@@ -84,8 +84,14 @@ struct ListDetailView: View {
                 if !list.products.isEmpty {
                     Section {
                         Button {
-                            for line in list.products { app.cart.add(line.product.sku, amount: line.amount) }
-                            app.showCart = true
+                            if let first = list.products.first {
+                                let target = StoreMode.owning(sku: first.product.sku)
+                                app.store = target
+                                for line in list.products where StoreMode.owning(sku: line.product.sku) == target {
+                                    app.cart.add(line.product.sku, amount: line.amount)
+                                }
+                                app.showCart = true
+                            }
                         } label: {
                             Label("Pasar todo al carrito", systemImage: "cart.badge.plus")
                         }

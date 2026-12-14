@@ -48,4 +48,5 @@ actor PrecutMisses {
     private var urls: Set<URL> = []
     func contains(_ url: URL) -> Bool { urls.contains(url) }
     func insert(_ url: URL) { urls.insert(url) }
+    func clear() { urls.removeAll() }
 }

@@ -19,8 +19,17 @@ enum RecipeScaling {
     private static let parenthesis = try! NSRegularExpression(pattern: #"\([^)]*\)"#)
 
     static func scale(_ amount: String, by factor: Double) -> String {
-        guard factor != 1, let (value, rest) = leadingNumber(amount) else { return amount }
-        // "1 lb de pulpa o 5 chinolas": dos cantidades en una; mejor no tocarla que ajustar solo una
+        guard factor != 1 else { return amount }
+        let parts = amount.components(separatedBy: " o ")
+        if parts.count > 1, parts.allSatisfy({ leadingNumber($0.trimmingCharacters(in: .whitespaces)) != nil }) {
+            return parts.map { scaleSingle($0.trimmingCharacters(in: .whitespaces), by: factor) }.joined(separator: " o ")
+        }
+        return scaleSingle(amount, by: factor)
+    }
+
+    private static func scaleSingle(_ amount: String, by factor: Double) -> String {
+        guard let (value, rest) = leadingNumber(amount) else { return amount }
+        // Dos cantidades juntas no separadas por " o ": mejor no tocarlas que ajustar solo una
         let outside = parenthesis.stringByReplacingMatches(in: rest, range: NSRange(rest.startIndex..., in: rest), withTemplate: "")
         guard !outside.contains(where: \.isNumber) else { return amount }
         let words = rest.split(separator: " ", maxSplits: 1).map(String.init)

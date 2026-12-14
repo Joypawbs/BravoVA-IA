@@ -40,8 +40,8 @@ capturar inicio 10 --es tab home
 capturar catalogo 8 --es tab catalog
 capturar bravisima 8 --es tab bravisima
 capturar cuenta 8 --es tab account
-capturar producto 10 --es tab home --es abrir producto --es sku BRV-001
-capturar carrito 10 --es tab home --es abrir carrito --es sku BRV-001
+capturar producto 10 --es tab home --es abrir producto --es sku BRV-27614
+capturar carrito 10 --es tab home --es abrir carrito --es sku BRV-27614
 adb logcat -c
 capturar bravia 25 --es tab bravia --es bravia "'Como hago un sancocho para 8 personas'"
 adb logcat -d | grep -o "BRAVIA_FUENTE=[a-z]*" | head -1 || echo "BRAVIA_FUENTE=sin respuesta"
@@ -67,7 +67,7 @@ capturar_dev productos --es tab productos
 capturar_dev tienda --es tab aviso
 capturar_dev publicar --es tab publicar
 capturar_dev ajustes --es tab ajustes
-capturar_dev ficha --es tab productos --es sku BRV-003
+capturar_dev ficha --es tab productos --es sku BRV-2441
 capturar_dev candado --es tab productos --ez bloqueo true
 
 # Bien si salió al menos la de Inicio

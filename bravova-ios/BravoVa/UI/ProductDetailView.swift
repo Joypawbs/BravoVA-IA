@@ -5,24 +5,30 @@ struct ProductDetailView: View {
     let product: Product
     @Environment(AppState.self) private var app
     @Environment(\.dismiss) private var dismiss
+    @State private var current: Product
     @State private var zoom = false
     @State private var page = 0
-    private var photos: [URL] { Catalog.shared.photoURLs(for: product) }
 
-    private var info: ProductDescription? { Catalog.shared.description(for: product.sku) }
+    init(product: Product) {
+        self.product = product
+        _current = State(initialValue: product)
+    }
+
+    private var photos: [URL] { Catalog.shared.photoURLs(for: current) }
+    private var info: ProductDescription? { Catalog.shared.description(for: current.sku) }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     Group {
-                        PhotoCarousel(product: product, photos: photos, page: $page)
+                        PhotoCarousel(product: current, photos: photos, page: $page)
                             .frame(maxWidth: .infinity)
                             .frame(height: 240)
                             // Escenario suave con el color del producto detrás de la foto de estudio
                             // (se apaga antes del borde: sin rectángulo visible)
                             .background {
-                                RadialGradient(colors: [(Color(hexString: product.colorHex) ?? app.store.accent).opacity(0.16), .clear],
+                                RadialGradient(colors: [(Color(hexString: current.colorHex) ?? app.store.accent).opacity(0.16), .clear],
                                                center: .center, startRadius: 8, endRadius: 118)
                             }
                             .overlay(alignment: .bottomTrailing) {
@@ -40,33 +46,38 @@ struct ProductDetailView: View {
                     .accessibilityLabel("Ampliar foto")
 
                     VStack(alignment: .leading, spacing: 6) {
-                        if !product.badge.isBlank {
-                            Text(product.badge)
+                        if !current.badge.isBlank {
+                            Text(current.badge)
                                 .font(.caption.weight(.bold))
                                 .foregroundStyle(app.store.accent)
                         }
-                        Text(product.name)
+                        Text(current.name)
                             .font(.title2.bold())
-                        Text("\(product.unitText) · \(product.category)")
+                        Text("\(current.unitText) · \(current.category)")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
-                        Text(Money.rd(product.price))
+                        Text(Money.rd(current.price))
                             .font(.title.bold())
                             .monospacedDigit()
                             .padding(.top, 4)
-                        if product.saleUnit == .pound {
+                        if current.saleUnit == .pound {
                             Label("Lo pides de ½ en ½ lb. Se pesa al preparar tu pedido.", systemImage: "scalemass")
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
-                        } else if let per = product.unitPriceText {
+                        } else if let per = current.unitPriceText {
                             Text(per).font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
 
-                    CheaperOption(product: product)
+                    CheaperOption(product: current) { alt in
+                        Motion.run(Motion.smooth) {
+                            current = alt
+                            page = 0
+                        }
+                    }
 
-                    Toggle(isOn: Binding(get: { app.priceAlerts.isWatching(product.sku) },
-                                         set: { _ in app.priceAlerts.toggle(product) })) {
+                    Toggle(isOn: Binding(get: { app.priceAlerts.isWatching(current.sku) },
+                                         set: { _ in app.priceAlerts.toggle(current) })) {
                         Label("Avísame si baja de precio", systemImage: "bell.badge")
                     }
                     .tint(app.store.accent)
@@ -95,12 +106,13 @@ struct ProductDetailView: View {
                         }
                     }
 
-                    NutritionCard(product: product)
-
-                    SaveToListMenu(sku: product.sku)
+                    SaveToListMenu(sku: current.sku)
 
                     Button {
                         dismiss()
+                        app.showCart = false
+                        app.showScanner = false
+                        app.selectedProduct = nil
                         app.tab = .bravia
                     } label: {
                         Label("Preguntar a Bravo IA", systemImage: "sparkles")
@@ -118,34 +130,38 @@ struct ProductDetailView: View {
                     Button(role: .close) { dismiss() }
                 }
                 ToolbarItemGroup(placement: .primaryAction) {
-                    let fav = app.favorites.contains(product.sku)
-                    Button { app.favorites.toggle(product.sku) } label: {
+                    let fav = app.favorites.contains(current.sku)
+                    Button { app.favorites.toggle(current.sku) } label: {
                         Image(systemName: fav ? "heart.fill" : "heart")
                     }
                     .accessibilityLabel(fav ? "Quitar de favoritos" : "Agregar a favoritos")
-                    ShareLink(item: product.shareText) { Image(systemName: "square.and.arrow.up") }
+                    ShareLink(item: current.shareText) { Image(systemName: "square.and.arrow.up") }
                         .accessibilityLabel("Compartir")
                 }
             }
-            .fullScreenCover(isPresented: $zoom) { PhotoZoomView(product: product, url: photos.indices.contains(page) ? photos[page] : nil) }
+            .fullScreenCover(isPresented: $zoom) { PhotoZoomView(product: current, url: photos.indices.contains(page) ? photos[page] : nil) }
+            .onChange(of: product.sku) { _, _ in
+                current = product
+                page = 0
+            }
         }
         .presentationDragIndicator(.visible)
     }
 
     private var purchaseBar: some View {
-        let qty = app.cart.quantity(product.sku)
-        let weighed = product.saleUnit == .pound
+        let qty = app.cart.quantity(current.sku)
+        let weighed = current.saleUnit == .pound
         return HStack(spacing: 12) {
             if qty > 0 {
-                QuantityControl(sku: product.sku)
+                QuantityControl(sku: current.sku)
                 Spacer()
-                Text((weighed ? "≈ " : "") + Money.rd(SaleUnit.total(price: product.price, amount: qty)))
+                Text((weighed ? "≈ " : "") + Money.rd(SaleUnit.total(price: current.price, amount: qty)))
                     .font(.headline)
                     .monospacedDigit()
                     .contentTransition(.numericText())
             } else {
                 Button {
-                    app.cart.step(product.sku, by: 1)
+                    app.cart.step(current.sku, by: 1)
                     Haptics.shared.play(.addToCart)
                 } label: {
                     Label(weighed ? "Añadir ½ lb al carrito" : "Añadir al carrito", systemImage: "cart.badge.plus")

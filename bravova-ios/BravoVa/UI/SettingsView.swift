@@ -25,7 +25,7 @@ struct SettingsView: View {
             Section {
                 Toggle(isOn: $dataSaver) { Label("Ahorro de datos", systemImage: "antenna.radiowaves.left.and.right.slash") }
             } footer: {
-                Text("Las 750 fotos de estudio vienen dentro de la app y se ven sin conexión. Con el ahorro activo no se descarga ninguna otra imagen.")
+                Text("Las fotos ya vistas se guardan en el teléfono. Con el ahorro de datos activo no se descargan fotos nuevas.")
             }
             Section {
                 Toggle(isOn: $haptics) { Label("Vibraciones", systemImage: "iphone.radiowaves.left.and.right") }
@@ -99,7 +99,7 @@ struct HelpView: View {
                 Text("BravoVa guarda tu pedido en el teléfono con los precios del catálogo; se paga con Apple Pay o con tarjeta de crédito o débito, y el cobro lo hace Bravo al confirmar. Los precios pueden variar en tienda.")
             }
             Section("Fotos de productos") {
-                Text("Imágenes ilustrativas; el empaque puede variar. Todas se generaron con IA (Gemini) como producto genérico sin marca.")
+                Text("Imágenes ilustrativas del catálogo; el empaque y la presentación pueden variar respecto al producto en tienda.")
             }
             Section("Contacto") {
                 Link(destination: URL(string: "https://superbravo.com.do")!) {

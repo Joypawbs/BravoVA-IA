@@ -45,7 +45,8 @@ final class Haptics {
             patterns[event] = pattern
             try engine.makePlayer(with: pattern).start(atTime: CHHapticTimeImmediate)
         } catch {
-            // Un patrón que falla no debe interrumpir nada: se ignora en silencio
+            // Si el motor se detuvo, se reinicia en el próximo toque sin molestar al usuario
+            self.engine = nil
         }
     }
 
@@ -55,8 +56,14 @@ final class Haptics {
         made.playsHapticsOnly = true
         made.isAutoShutdownEnabled = true
         made.resetHandler = { [weak made] in try? made?.start() }
-        made.stoppedHandler = { _ in }
-        try? made.start()
+        made.stoppedHandler = { [weak self] _ in
+            Task { @MainActor in self?.engine = nil }
+        }
+        do {
+            try made.start()
+        } catch {
+            return nil
+        }
         engine = made
         return made
     }

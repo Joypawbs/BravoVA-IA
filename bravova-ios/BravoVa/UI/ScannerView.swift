@@ -76,7 +76,10 @@ struct ScannerView: View {
 
     /// Consulta pública de Open Food Facts: solo el número del código, sin datos del usuario.
     static func lookUp(_ code: String) async -> Lookup {
-        guard let url = URL(string: "https://world.openfoodfacts.org/api/v2/product/\(code).json?fields=product_name,product_name_es,brands") else { return .failed }
+        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-_"))
+        let safeCode = String(code.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars.filter { allowed.contains($0) })
+        guard !safeCode.isEmpty,
+              let url = URL(string: "https://world.openfoodfacts.org/api/v2/product/\(safeCode).json?fields=product_name,product_name_es,brands") else { return .failed }
         var request = URLRequest(url: url, timeoutInterval: 12)
         request.setValue("BravoVa-iOS/4.0", forHTTPHeaderField: "User-Agent")
         do {
@@ -161,11 +164,42 @@ private struct ScanResultView: View {
     }
 }
 
+private final class ScannerHostController: UIViewController {
+    let scanner: DataScannerViewController
+
+    init(scanner: DataScannerViewController) {
+        self.scanner = scanner
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        addChild(scanner)
+        scanner.view.frame = view.bounds
+        scanner.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(scanner.view)
+        scanner.didMove(toParent: self)
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if !scanner.isScanning { try? scanner.startScanning() }
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        scanner.stopScanning()
+    }
+}
+
 /// Cámara de VisionKit que reconoce códigos EAN/UPC y avisa con el primero que ve.
 private struct BarcodeScanner: UIViewControllerRepresentable {
     let onCode: (String) -> Void
 
-    func makeUIViewController(context: Context) -> DataScannerViewController {
+    func makeUIViewController(context: Context) -> ScannerHostController {
         let vc = DataScannerViewController(
             recognizedDataTypes: [.barcode(symbologies: [.ean13, .ean8, .upce, .code128])],
             qualityLevel: .balanced,
@@ -173,14 +207,13 @@ private struct BarcodeScanner: UIViewControllerRepresentable {
             isHighFrameRateTrackingEnabled: false,
             isHighlightingEnabled: true)
         vc.delegate = context.coordinator
-        try? vc.startScanning()
-        return vc
+        return ScannerHostController(scanner: vc)
     }
 
-    func updateUIViewController(_ vc: DataScannerViewController, context: Context) {}
+    func updateUIViewController(_ host: ScannerHostController, context: Context) {}
 
-    static func dismantleUIViewController(_ vc: DataScannerViewController, coordinator: Coordinator) {
-        vc.stopScanning()
+    static func dismantleUIViewController(_ host: ScannerHostController, coordinator: Coordinator) {
+        host.scanner.stopScanning()
     }
 
     func makeCoordinator() -> Coordinator { Coordinator(onCode: onCode) }
