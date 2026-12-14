@@ -383,10 +383,22 @@ enum BravIaEngine {
                 suggestion = SuggestionDraft(subject: subject.isBlank ? "Sugerencia de cliente" : subject, summary: summary)
             }
         }
-        return RawAiReply(answer: answer, products: products,
+        let question = str(obj["pregunta"]).flatMap { $0.isBlank || $0 == "null" ? nil : $0 }
+        return RawAiReply(answer: question == nil ? answer : stripTrailingQuestions(answer), products: products,
                           recipeId: str(obj["receta_id"]).flatMap { $0.isBlank || $0 == "null" ? nil : $0 },
-                          question: str(obj["pregunta"]).flatMap { $0.isBlank || $0 == "null" ? nil : $0 },
+                          question: question,
                           suggestion: suggestion)
+    }
+
+    /// Quita las preguntas (¿…?) del final de la respuesta: la pregunta de seguimiento va aparte, en "pregunta".
+    static func stripTrailingQuestions(_ answer: String) -> String {
+        var text = answer.trimmingCharacters(in: .whitespacesAndNewlines)
+        while text.hasSuffix("?"), let open = text.lastIndex(of: "¿") {
+            let rest = String(text[..<open]).trimmingCharacters(in: .whitespacesAndNewlines)
+            if rest.isEmpty { break }
+            text = rest
+        }
+        return text
     }
 
     private static func str(_ v: Any?) -> String? {

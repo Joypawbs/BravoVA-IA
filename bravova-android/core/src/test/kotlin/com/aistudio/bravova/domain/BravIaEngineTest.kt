@@ -58,6 +58,17 @@ class BravIaEngineTest {
         assertNull(r.question)
     }
 
+    @Test fun dropsFollowUpQuestionRepeatedInAnswer() {
+        val raw = "{\"respuesta\":\"Aquí tienes picaderas para el juego. ¿Te gustaría agregar algún refresco?\",\"productos\":[],\"receta_id\":\"\",\"pregunta\":\"¿Prefieres alguna bebida?\"}"
+        val r = BravIaEngine.parseReply(raw)!!
+        assertEquals("Aquí tienes picaderas para el juego.", r.answer)
+        assertEquals("¿Prefieres alguna bebida?", r.question)
+        // Sin "pregunta" aparte, la respuesta queda igual; y nunca se queda vacía
+        val noQ = BravIaEngine.parseReply("{\"respuesta\":\"Listo. ¿Algo más?\",\"pregunta\":\"\"}")!!
+        assertEquals("Listo. ¿Algo más?", noQ.answer)
+        assertEquals("¿Para cuántos?", BravIaEngine.stripTrailingQuestions("¿Para cuántos?"))
+    }
+
     @Test fun streamsAnswerWhileJsonIsIncomplete() {
         assertEquals("Hola\n\"amigo\"", BravIaEngine.streamingAnswer("{\"respuesta\":\"Hola\\n\\\"amigo\\\"\",\"productos\":["))
         assertEquals("Esto es pa", BravIaEngine.streamingAnswer("{\"respuesta\": \"Esto es pa"))

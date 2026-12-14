@@ -167,10 +167,14 @@ jobs:
           rm -f ../bloqueo.log
           xcrun simctl launch --console-pty "$UDID" com.aistudio.bravova.dev -tab productos -sku BRV-1853 -bloqueo > ../bloqueo.log 2>&1 &
           for i in $(seq 1 25); do grep -q "BRAVDEV_LOCK state=checking" ../bloqueo.log 2>/dev/null && break; sleep 0.5; done
-          sleep 1.5
+          # El HUD de Face ID tarda unos segundos en aparecer; un match antes de eso se pierde
+          sleep 3.5
           xcrun simctl io "$UDID" screenshot "../capturas/bravdev_bloqueo.png"
-          xcrun simctl spawn "$UDID" notifyutil -p com.apple.BiometricKit_Sim.pearl.match || true
-          for i in $(seq 1 20); do grep -q "BRAVDEV_LOCK state=unlocked" ../bloqueo.log 2>/dev/null && break; sleep 0.5; done
+          for intento in $(seq 1 8); do
+            xcrun simctl spawn "$UDID" notifyutil -p com.apple.BiometricKit_Sim.pearl.match || true
+            for i in $(seq 1 4); do grep -q "BRAVDEV_LOCK state=unlocked" ../bloqueo.log 2>/dev/null && break 2; sleep 0.5; done
+          done
+          echo "Face ID simulado: intentos=$intento"
           sleep 1.5
           xcrun simctl io "$UDID" screenshot "../capturas/bravdev_desbloqueo.png"
           grep -o "BRAVDEV_LOCK .*" ../bloqueo.log | head -10 || true

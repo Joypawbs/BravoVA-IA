@@ -272,12 +272,26 @@ class BravIaEngine(private val recipes: List<Recipe>) {
                 val summary = str(s["resumen"]).orEmpty()
                 if (subject.isBlank() && summary.isBlank()) null else SuggestionDraft(subject.ifBlank { "Sugerencia de cliente" }, summary)
             }
+            val question = str(obj["pregunta"])?.takeUnless { it.isBlank() || it == "null" }
             return RawAiReply(
-                answer, products,
+                if (question == null) answer else stripTrailingQuestions(answer), products,
                 recipeId = str(obj["receta_id"])?.takeUnless { it.isBlank() || it == "null" },
-                question = str(obj["pregunta"])?.takeUnless { it.isBlank() || it == "null" },
+                question = question,
                 suggestion = suggestion,
             )
+        }
+
+        /** Quita las preguntas (¿…?) del final de la respuesta: la pregunta de seguimiento va aparte, en "pregunta" */
+        fun stripTrailingQuestions(answer: String): String {
+            var text = answer.trim()
+            while (text.endsWith("?")) {
+                val open = text.lastIndexOf('¿')
+                if (open < 0) break
+                val rest = text.substring(0, open).trim()
+                if (rest.isEmpty()) break
+                text = rest
+            }
+            return text
         }
 
         private fun str(v: Any?): String? = (v as? JsonPrimitive)?.contentOrNull
