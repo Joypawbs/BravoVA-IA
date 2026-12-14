@@ -8,6 +8,7 @@ App nativa en Kotlin y Jetpack Compose (`bravova-android/`). Es el mismo diseño
 |---|---|---|
 | Domain/Models, Text, Weighing, Cart, Favorites, ShoppingLists, Addresses, Orders, RecipeScaling, SharedCart | domain/ | Hecho |
 | Domain/BravIaEngine | domain/BravIaEngine.kt (con pruebas) | Hecho |
+| Domain/ArmaMiCompra | domain/ArmaMiCompra.kt (con pruebas) | Hecho |
 | Nube/RemoteContent, ProductPatching | domain/RemoteContent.kt, app/RemoteUpdates.kt | Hecho |
 | Adapters/Catalog, UserDefaultsStore, RemoteContentReader, Connectivity | adapters/Catalog.kt, Storage.kt, Connectivity.kt | Hecho |
 | Adapters/GeminiClient | adapters/GeminiClient.kt | Hecho |

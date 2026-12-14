@@ -38,8 +38,8 @@ struct BravIaView: View {
             .toolbar {
                 StoreLogoToolbarItem()
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button { showBudget = true } label: { Image(systemName: "dollarsign.gauge.chart.lefthalf.righthalf") }
-                        .accessibilityLabel("Compra con presupuesto")
+                    Button { showBudget = true } label: { Image(systemName: "cart.badge.plus") }
+                        .accessibilityLabel("Arma mi compra")
                     Menu {
                         Button { model.newConversation() } label: { Label("Nueva conversación", systemImage: "square.and.pencil") }
                             .disabled(model.messages.isEmpty)
@@ -50,8 +50,8 @@ struct BravIaView: View {
             }
             .sheet(isPresented: $showHistory) { HistorySheet(model: model) }
             .sheet(isPresented: $showBudget) {
-                BudgetSheet { send($0) }
-                    .presentationDetents([.medium])
+                CartBuilderSheet { text, image in sendCart(text, image: image) }
+                    .presentationDetents([.medium, .large])
             }
             .onChange(of: photoItem) { _, item in
                 Task {
@@ -89,6 +89,7 @@ struct BravIaView: View {
     private static let starters: [StoreMode: [Starter]] = [
         .bravo: [Starter(icon: "fork.knife", text: "¿Cómo hago un sancocho?"),
                  Starter(icon: "cart", text: "Desayuno para 4 personas con 1,500 pesos"),
+                 Starter(icon: "cart.badge.plus", text: "Arma mi compra: arroz, aceite, 2 lb de pollo, café y papel de baño"),
                  Starter(icon: "leaf", text: "Algo para la gripe"),
                  Starter(icon: "popcorn", text: "Picaderas para ver el juego"),
                  Starter(icon: "clock", text: "¿Qué horario tienen?")],
@@ -104,7 +105,7 @@ struct BravIaView: View {
                 .font(.system(size: 34, weight: .semibold))
                 .foregroundStyle(app.store.accent.gradient)
                 .accessibilityHidden(true)
-            Text("Pregúntame por recetas, productos o tu presupuesto.")
+            Text("Pregúntame por recetas, productos o tu presupuesto, o dame tu lista y te armo la compra.")
                 .font(.title3.weight(.semibold))
             Text("Entiendo cómo hablas y sigo la conversación. Los precios y totales salen siempre del catálogo de \(app.store.title).")
                 .font(.subheadline)
@@ -189,54 +190,119 @@ struct BravIaView: View {
         photo = nil
         photoItem = nil
     }
+
+    /// Desde «Arma mi compra»: la foto es la del panel, no la que esté adjunta en el chat.
+    private func sendCart(_ text: String, image: Data?) {
+        guard !model.isBusy else { return }
+        if dictation.isRecording { dictation.stop() }
+        model.send(text, store: app.store, imageJpeg: image)
+    }
 }
 
-/// Panel de presupuesto de la 3.1: personas, monto y tipo de compra; arma la pregunta.
-private struct BudgetSheet: View {
-    let send: (String) -> Void
+/// «Arma mi compra»: una lista escrita, la foto de una lista o solo para qué es, con presupuesto opcional.
+/// Arma la frase y Bravo IA la resuelve en el chat (ver ArmaMiCompra.swift). Reemplaza el panel de presupuesto de la 3.1.
+private struct CartBuilderSheet: View {
+    let send: (String, Data?) -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(AppState.self) private var app
+    @State private var list = ""
+    @State private var photoItem: PhotosPickerItem?
+    @State private var photo: Data?
+    @State private var useBudget = true
     @State private var budget = 2000.0
     @State private var people = 4
     @State private var kind = ""
 
-    /// Tipos de compra por tienda: (texto del menú, cómo se dice en la pregunta)
+    /// Para qué es la compra cuando no hay lista: (texto del menú, cómo se dice en la frase)
     private static let kinds: [StoreMode: [(label: String, phrase: String)]] = [
-        .bravo: [("La compra de la semana", "la compra de la semana"), ("Un desayuno", "un desayuno"),
+        .bravo: [("La compra de la semana", "la semana"), ("Un desayuno", "un desayuno"),
                  ("Una comida", "una comida"), ("Una fiesta", "una fiesta")],
         .arca: [("El mes de mi perro", "el mes de mi perro"), ("El mes de mi gato", "el mes de mi gato")],
     ]
     private var options: [(label: String, phrase: String)] { Self.kinds[app.store] ?? [] }
     /// En El Arca la compra es por mascota, no por personas
     private var asksPeople: Bool { app.store == .bravo }
+    private var hasList: Bool { !list.isBlank || photo != nil }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    LabeledContent("Presupuesto", value: Money.rd(Int(budget)))
-                    Slider(value: $budget, in: 500...15000, step: 250)
-                    if asksPeople { Stepper("Personas: \(people)", value: $people, in: 1...12) }
-                    Picker("Para", selection: $kind) {
-                        ForEach(options, id: \.phrase) { Text($0.label).tag($0.phrase) }
+                    TextField("Arroz, aceite, 2 lb de pollo, café…", text: $list, axis: .vertical)
+                        .lineLimit(3...6)
+                        .accessibilityIdentifier("armar_lista")
+                    if let photo, let img = UIImage(data: photo) {
+                        HStack(spacing: 12) {
+                            Image(uiImage: img).resizable().scaledToFill()
+                                .frame(width: 56, height: 56).clipShape(.rect(cornerRadius: 10))
+                            Text("Foto de tu lista").font(.subheadline)
+                            Spacer()
+                            Button { self.photo = nil; photoItem = nil } label: { Image(systemName: "xmark.circle.fill") }
+                                .foregroundStyle(.secondary)
+                                .accessibilityLabel("Quitar foto")
+                        }
+                    } else {
+                        PhotosPicker(selection: $photoItem, matching: .images) {
+                            Label("Usar la foto de una lista", systemImage: "list.bullet.rectangle")
+                        }
+                    }
+                } header: {
+                    Text("Tu lista")
+                } footer: {
+                    Text("Escríbela, usa la foto de una lista a mano o déjala vacía y elige para qué es la compra.")
+                }
+                if !hasList {
+                    Section {
+                        Picker("Para", selection: $kind) {
+                            ForEach(options, id: \.phrase) { Text($0.label).tag($0.phrase) }
+                        }
                     }
                 }
+                Section {
+                    Toggle("Con presupuesto", isOn: $useBudget)
+                    if useBudget {
+                        LabeledContent("Presupuesto", value: Money.rd(Int(budget)))
+                        Slider(value: $budget, in: 500...15000, step: 250)
+                    }
+                    if asksPeople { Stepper("Personas: \(people)", value: $people, in: 1...12) }
+                } footer: {
+                    Text("Los precios y el total salen del catálogo de \(app.store.title). Si algo no cabe, Bravo IA te dice qué ajustó.")
+                }
             }
-            .navigationTitle("Compra con presupuesto")
+            .navigationTitle("Arma mi compra")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Armar") {
-                        let who = asksPeople ? " para \(people) personas" : ""
-                        send("Arma \(kind)\(who) con \(Int(budget)) pesos")
+                        send(query, photo)
                         dismiss()
                     }
-                    .disabled(kind.isEmpty)
+                    .disabled(!hasList && kind.isEmpty)
+                }
+            }
+            .onChange(of: photoItem) { _, item in
+                Task {
+                    guard let data = try? await item?.loadTransferable(type: Data.self),
+                          let img = UIImage(data: data) else { return }
+                    // Más grande que en el chat: la letra a mano necesita detalle
+                    photo = img.downscaledJpeg(maxSide: 1600)
                 }
             }
             .onAppear { if kind.isEmpty { kind = options.first?.phrase ?? "" } }
         }
+    }
+
+    /// "Arma mi compra para 4 personas con 2000 pesos: arroz, aceite". Personas y presupuesto van antes
+    /// de los dos puntos para que la lista quede sola y el motor la lea línea por línea.
+    private var query: String {
+        var s = "Arma mi compra"
+        if !hasList, !kind.isEmpty { s += " para \(kind)" }
+        if asksPeople { s += " para \(people) personas" }
+        if useBudget { s += " con \(Int(budget)) pesos" }
+        if photo != nil { return s + " con la lista de la foto" }
+        let typed = list.trimmingCharacters(in: .whitespacesAndNewlines)
+        return typed.isEmpty ? s : s + ": " + typed
     }
 }
 
