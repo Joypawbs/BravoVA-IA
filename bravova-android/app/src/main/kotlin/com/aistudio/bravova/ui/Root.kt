@@ -42,6 +42,7 @@ import com.aistudio.bravova.adapters.Notifier
 import com.aistudio.bravova.app.AppState
 import com.aistudio.bravova.app.AppTab
 import com.aistudio.bravova.app.Router
+import com.aistudio.bravova.domain.Restock
 import com.aistudio.bravova.ui.easter.EasterOverlay
 import com.aistudio.bravova.ui.kit.FullScreenCover
 import com.aistudio.bravova.ui.kit.LocalBottomChrome
@@ -54,6 +55,7 @@ import com.aistudio.bravova.ui.kit.Space
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.flow.filterNotNull
+import java.time.ZoneId
 
 /** El estado de la app, a mano en cualquier pantalla */
 val LocalApp = staticCompositionLocalOf<AppState> { error("Sin AppState") }
@@ -90,6 +92,16 @@ fun RootView(app: AppState) {
         snapshotFlow { Triple(app.auth.user?.uid, app.connectivity.isOnline, app.orders.revision) }
             .debounce(SYNC_PAUSE_MS)
             .collect { (uid, online, _) -> if (uid != null && online == true) app.orderSync.sync(uid) }
+    }
+    // "Se te está acabando": al abrir y con cada cambio de pedidos, de "Ahora no" o del ajuste, se
+    // deja programado el próximo aviso con el historial al día
+    LaunchedEffect(Unit) {
+        snapshotFlow { Triple(app.orders.orders.toList(), app.restockSnoozes.toMap(), app.restockNotices) }
+            .debounce(SYNC_PAUSE_MS)
+            .collect { (_, snoozed, on) ->
+                val reminder = Restock.nextReminder(app.restockForecasts, System.currentTimeMillis(), ZoneId.systemDefault(), snoozed)
+                Notifier.scheduleRestock(context, reminder, on)
+            }
     }
     // Enlaces, atajos y avisos que llegan con la app abierta o al abrirla
     LaunchedEffect(Unit) {

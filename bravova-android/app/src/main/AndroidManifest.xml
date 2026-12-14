@@ -65,6 +65,7 @@
         </activity>
 
         <receiver android:name=".adapters.NoticeReceiver" android:exported="false" />
+        <receiver android:name=".adapters.RestockReceiver" android:exported="false" />
 
         <!-- Widgets (los mismos de iOS): "Lo del día" y la tarjeta Bravísima -->
         <receiver android:name=".widgets.OffersWidgetReceiver" android:exported="false" android:label="Lo del día">

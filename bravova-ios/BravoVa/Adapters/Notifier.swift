@@ -13,6 +13,10 @@ struct AppNotice: Codable, Identifiable, Hashable {
 
 enum Notifier {
     static let enabledKey = "ajustes.avisosPedido"
+    static let restockKey = "ajustes.avisosReponer"
+    /// Un solo aviso de "se te está acabando" pendiente a la vez: cada vez se reemplaza
+    private static let restockID = "reponer"
+    private static let restockAction = "agregar"
     private static let feedKey = "avisos"
 
     static var isEnabled: Bool { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
@@ -57,6 +61,40 @@ enum Notifier {
         save(load().filter { $0.orderId != order.id })
     }
 
+    static var restockEnabled: Bool { UserDefaults.standard.object(forKey: restockKey) as? Bool ?? true }
+
+    /// El botón "Añadir al carrito" del aviso de "se te está acabando" (recompra en un toque)
+    static func registerCategories() {
+        let add = UNNotificationAction(identifier: restockAction, title: "Añadir al carrito", options: [.foreground])
+        UNUserNotificationCenter.current().setNotificationCategories([
+            UNNotificationCategory(identifier: restockID, actions: [add], intentIdentifiers: []),
+        ])
+    }
+
+    /// "Se te está acabando": deja programado solo el próximo aviso (reemplaza el anterior). Se
+    /// recalcula al abrir la app y con cada pedido, así que siempre va con el historial al día.
+    /// No pide permiso: si el cliente nunca aceptó avisos (se piden al hacer un pedido), no se programa.
+    static func scheduleRestock(_ reminder: Restock.Reminder?) async {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [restockID])
+        guard restockEnabled, let reminder,
+              await center.notificationSettings().authorizationStatus == .authorized else { return }
+        let names = reminder.skus.compactMap { Catalog.shared.product(sku: $0)?.name }
+        guard let first = names.first else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "Se te está acabando"
+        content.body = names.count == 1 ? "\(first). Tócalo para pedirlo de nuevo."
+            : "\(first) y \(names.count - 1) más. Tócalo para pedirlos de nuevo."
+        content.sound = .default
+        content.categoryIdentifier = restockID
+        content.userInfo = ["url": "bravova://reponer?tienda=\(reminder.store)",
+                            "addUrl": "bravova://reponer?tienda=\(reminder.store)&agregar=1"]
+        let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: reminder.at)
+        let request = UNNotificationRequest(identifier: restockID, content: content,
+                                            trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false))
+        try? await center.add(request)
+    }
+
     static func load() -> [AppNotice] { Ports.persistence.load([AppNotice].self, key: feedKey) ?? [] }
 
     static func save(_ feed: [AppNotice]) { Ports.persistence.save(feed, key: feedKey) }
@@ -70,7 +108,10 @@ final class NoticeDelegate: NSObject, UNUserNotificationCenterDelegate {
         -> UNNotificationPresentationOptions { [.banner, .sound] }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        if let s = response.notification.request.content.userInfo["url"] as? String,
+        let info = response.notification.request.content.userInfo
+        // "Añadir al carrito" del aviso de reponer lleva su propio enlace
+        let key = response.actionIdentifier == "agregar" ? "addUrl" : "url"
+        if let s = info[key] as? String,
            let url = URL(string: s), let action = RouteAction(url: url) {
             await MainActor.run { Router.shared.pending = action }
         }
@@ -80,6 +121,7 @@ final class NoticeDelegate: NSObject, UNUserNotificationCenterDelegate {
 struct NoticesView: View {
     @Environment(AppState.self) private var app
     @AppStorage(Notifier.enabledKey) private var enabled = true
+    @AppStorage(Notifier.restockKey) private var restock = true
     @State private var feed = Notifier.load()
 
     var body: some View {
@@ -89,6 +131,11 @@ struct NoticesView: View {
                 Toggle("Avisos del pedido", isOn: $enabled)
             } footer: {
                 Text("Te avisamos cuando tu pedido se prepara, sale y llega (según el tiempo estimado).")
+            }
+            Section {
+                Toggle("Se te está acabando", isOn: $restock)
+            } footer: {
+                Text("Te avisamos cuando algo que compras seguido está por acabarse, según cada cuánto lo pides.")
             }
             if arrived.isEmpty {
                 ContentUnavailableView("Sin avisos", systemImage: "bell",

@@ -40,6 +40,7 @@ struct BravoVaApp: App {
 struct RootView: View {
     @Environment(AppState.self) private var app
     @AppStorage("bienvenida.vista") private var welcomed = false
+    @AppStorage(Notifier.restockKey) private var restockNotices = true
     @Namespace private var zoom
 
     var body: some View {
@@ -86,6 +87,13 @@ struct RootView: View {
             try? await Task.sleep(for: .milliseconds(1500))
             guard !Task.isCancelled else { return }
             await app.orderSync.sync(uid: uid)
+        }
+        // "Se te está acabando": al abrir y con cada cambio de pedidos, de "Ahora no" o del ajuste,
+        // se deja programado el próximo aviso con el historial al día
+        .task(id: RestockTrigger(orders: app.visibleOrders, snoozes: app.restockSnoozes, enabled: restockNotices)) {
+            try? await Task.sleep(for: .milliseconds(1500))
+            guard !Task.isCancelled else { return }
+            await Notifier.scheduleRestock(Restock.nextReminder(app.restockForecasts, snoozed: app.restockSnoozes))
         }
         .sheet(isPresented: $app.showCart) { CartView() }
         .sheet(item: $app.incomingCart) { IncomingCartView(shared: $0) }
@@ -170,4 +178,11 @@ struct StartupSkeleton: View {
         .accessibilityElement()
         .accessibilityLabel("Cargando")
     }
+}
+
+/// Lo que obliga a reprogramar el aviso de "se te está acabando"
+private struct RestockTrigger: Equatable {
+    let orders: [Order]
+    let snoozes: [String: Date]
+    let enabled: Bool
 }
