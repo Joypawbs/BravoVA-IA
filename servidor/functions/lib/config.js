@@ -9,7 +9,7 @@ export const DEFAULTS = {
   bravia_reglas: "",
   // Texto que se añade al final de la instrucción (avisos, promociones del día...)
   bravia_extra: "",
-  bravia_max_tokens: 1024,
+  bravia_max_tokens: 2048,
   // Vacío = el valor del modelo (Gemini 3 recomienda no bajar de 1.0)
   bravia_temperatura: "",
   // "vigilar": se registra quién no trae App Check pero se atiende; "exigir": se rechaza

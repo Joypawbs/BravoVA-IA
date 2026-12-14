@@ -65,7 +65,7 @@ test("geminiBody arma roles, esquema y tope de tokens", () => {
   const b = geminiBody(parseRequest({ ...baseReq, image: "QUJD" }), cfg());
   assert.deepEqual(b.contents.map((c) => c.role), ["user", "user"]);
   assert.equal(b.contents[1].parts[0].inlineData.data, "QUJD");
-  assert.equal(b.generationConfig.maxOutputTokens, 1024);
+  assert.equal(b.generationConfig.maxOutputTokens, 2048);
   assert.ok(b.generationConfig.responseJsonSchema);
   assert.equal(b.generationConfig.temperature, undefined);
   assert.equal(geminiBody(parseRequest(baseReq), cfg(), { withSchema: false }).generationConfig.responseJsonSchema, undefined);

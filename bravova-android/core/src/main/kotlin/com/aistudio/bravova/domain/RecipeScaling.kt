@@ -26,8 +26,16 @@ object RecipeScaling {
 
     fun scale(amount: String, factor: Double): String {
         if (factor == 1.0) return amount
+        val parts = amount.split(" o ")
+        if (parts.size > 1 && parts.all { leadingNumber(it.trim()) != null }) {
+            return parts.joinToString(" o ") { scaleSingle(it.trim(), factor) }
+        }
+        return scaleSingle(amount, factor)
+    }
+
+    private fun scaleSingle(amount: String, factor: Double): String {
         val (value, rest) = leadingNumber(amount) ?: return amount
-        // "1 lb de pulpa o 5 chinolas": dos cantidades en una; mejor no tocarla que ajustar solo una
+        // Dos cantidades juntas no separadas por " o ": mejor no tocarlas que ajustar solo una
         if (parenthesis.replace(rest, "").any { it.isDigit() }) return amount
         val words = rest.split(' ', limit = 2).filter { it.isNotEmpty() }
         val unit = words.firstOrNull()?.let(::singular) ?: ""

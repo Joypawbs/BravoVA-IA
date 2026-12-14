@@ -49,11 +49,13 @@
   // Mismas reglas que la app: SKU de Bravo o El Arca y cantidad entre 0 y 99, hasta 80 productos
   (function () {
     var code = new URLSearchParams(location.search).get("c") || "";
-    var items = code.split(",").slice(0, 80).filter(function (part) {
+    var items = code.split(",").slice(0, 80).map(function (part) {
       var p = part.split("*");
-      var amount = Number(p[1]);
-      return p.length === 2 && /^(BRV|ARC)-\d{3,4}$/.test(p[0]) && amount > 0 && amount <= 99;
-    });
+      if (p.length !== 2) return null;
+      var sku = p[0].trim().toUpperCase();
+      var amount = Number(p[1].trim());
+      return /^(BRV|ARC)-\d{3,6}$/.test(sku) && amount > 0 && amount <= 99 ? sku + "*" + amount : null;
+    }).filter(Boolean);
     var detail = document.getElementById("detail");
     if (items.length === 0) {
       document.getElementById("title").textContent = "Enlace incompleto";

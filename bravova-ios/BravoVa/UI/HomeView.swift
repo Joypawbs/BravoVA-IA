@@ -39,33 +39,43 @@ struct HomeView: View {
     }
 
     private var content: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: Space.section) {
-                NoticeCard()
-                allCategories
-                ActiveOrderCard()
-                PriceDropCard()
-                RepeatOrderCard()
-                ProductRail(title: "Lo de siempre", subtitle: "Lo que más pides aquí", items: app.usuals())
-                ProductRail(title: "Vistos hace poco", subtitle: "Para retomar donde ibas",
-                            items: Array(app.recentProducts.prefix(10)))
-                DailyPicksSection()
-                if app.store == .bravo { SeasonalCombosSection() }
-                ForEach(homeSections) { section in
-                    let items = catalog.products(in: section.id, store: app.store)
-                    if !items.isEmpty { carousel(section, items) }
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: Space.section) {
+                    NoticeCard()
+                    allCategories
+                    ActiveOrderCard()
+                    PriceDropCard()
+                    RepeatOrderCard()
+                    ProductRail(title: "Lo de siempre", subtitle: "Lo que más pides aquí", items: app.usuals())
+                    ProductRail(title: "Vistos hace poco", subtitle: "Para retomar donde ibas",
+                                items: Array(app.recentProducts.prefix(10)))
+                    DailyPicksSection()
+                        .id("lo-del-dia")
+                    if app.store == .bravo { SeasonalCombosSection() }
+                    ForEach(homeSections) { section in
+                        let items = catalog.products(in: section.id, store: app.store)
+                        if !items.isEmpty { carousel(section, items) }
+                    }
+                    braviaBanner
                 }
-                braviaBanner
+                .padding(.vertical, 12)
+                .id(refreshID)
             }
-            .padding(.vertical, 12)
-            .id(refreshID)
-        }
-        .scrollIndicators(.hidden)
-        // Deslizar para actualizar: vuelve a descargar las fotos y recalcula avisos y pedidos
-        .refreshable {
-            URLCache.shared.removeAllCachedResponses()
-            ProductPhotos.shared.clear()
-            refreshID = UUID()
+            .scrollIndicators(.hidden)
+            // Deslizar para actualizar: vuelve a descargar las fotos y recalcula avisos y pedidos
+            .refreshable {
+                URLCache.shared.removeAllCachedResponses()
+                ProductPhotos.shared.clear()
+                refreshID = UUID()
+            }
+            .onChange(of: app.scrollToDailyPicks, initial: true) { _, go in
+                guard go else { return }
+                app.scrollToDailyPicks = false
+                DispatchQueue.main.async {
+                    Motion.run(Motion.smooth) { proxy.scrollTo("lo-del-dia", anchor: .top) }
+                }
+            }
         }
     }
 
@@ -84,7 +94,8 @@ struct HomeView: View {
             }
             .foregroundStyle(.white)
             .padding(.horizontal, Space.xl)
-            .frame(height: 64)
+            .padding(.vertical, 12)
+            .frame(minHeight: 64)
             .background {
                 // Degradado de la tienda con un brillo diagonal suave: la pieza de marca de Inicio
                 RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
@@ -192,7 +203,6 @@ struct ProductCard: View {
                     ProductThumb(product: product)
                         .frame(width: 170, height: 150)
                         .zoomSource(zoomID)
-                        .overlay(alignment: .topTrailing) { FavoriteButton(sku: product.sku).padding(6) }
                     Text(product.name)
                         .font(.body.weight(.semibold))
                         .lineLimit(2, reservesSpace: true)
@@ -205,6 +215,7 @@ struct ProductCard: View {
             }
             .pressable()
             .productActions(product)
+            .overlay(alignment: .topTrailing) { FavoriteButton(sku: product.sku).padding(6) }
             HStack {
                 Text(Money.rd(product.price))
                     .font(.headline)

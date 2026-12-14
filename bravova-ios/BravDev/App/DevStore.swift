@@ -47,7 +47,12 @@ final class DevStore {
     private(set) var published = RemoteContent.empty {
         didSet { Self.save(published, key: Self.baseKey) }
     }
-    private var publishedSha: String?
+    private var publishedSha: String? = UserDefaults.standard.string(forKey: "bravdev.publicado.sha") {
+        didSet {
+            if let publishedSha { UserDefaults.standard.set(publishedSha, forKey: "bravdev.publicado.sha") }
+            else { UserDefaults.standard.removeObject(forKey: "bravdev.publicado.sha") }
+        }
+    }
     private(set) var connection = Connection.loading
     private(set) var publishState = PublishState.idle
     private(set) var hasToken = TokenVault.token != nil
@@ -87,10 +92,12 @@ final class DevStore {
     /// La venta por libra se guarda solo si cambia lo que el pasillo ya decide.
     func update(_ sku: String, price: Int, name: String, badge: String, hidden: Bool, byWeight: Bool) {
         guard let base = bySku[sku] else { return }
+        let cleanName = String(name.trimmed.prefix(80))
+        let cleanBadge = String(badge.trimmed.prefix(24))
         let patch = RemoteContent.ProductPatch(
             price: price == base.price ? nil : price,
-            name: name.trimmed == base.name || name.isBlank ? nil : name.trimmed,
-            badge: badge.trimmed == base.badge ? nil : badge.trimmed,
+            name: cleanName == base.name || cleanName.isEmpty ? nil : cleanName,
+            badge: cleanBadge == base.badge ? nil : cleanBadge,
             hidden: hidden ? true : nil,
             byWeight: !base.isPricedPerPound || byWeight == base.weighedByDefault ? nil : byWeight)
         draft.products[sku] = patch.isEmpty ? nil : patch
@@ -178,12 +185,18 @@ final class DevStore {
     /// Toma lo publicado como base nueva y vuelve a poner encima lo que se editó en este iPhone
     private func adopt(_ content: RemoteContent, sha: String?) {
         let noticeEdited = draft.notice != published.notice
-        let feesEdited = draft.deliveryFees != published.deliveryFees
         let edited = draft.products.filter { published.products[$0.key] != $0.value }
         let removed = published.products.keys.filter { draft.products[$0] == nil }
         var next = content
         if noticeEdited { next.notice = draft.notice }
-        if feesEdited { next.deliveryFees = draft.deliveryFees }
+        var mergedFees = content.deliveryFees ?? [:]
+        for shop in Shop.allCases {
+            let key = shop.rawValue
+            if draft.deliveryFee(for: key) != published.deliveryFee(for: key) {
+                mergedFees[key] = draft.deliveryFee(for: key)
+            }
+        }
+        next.deliveryFees = mergedFees.isEmpty ? nil : mergedFees
         next.products.merge(edited) { _, mine in mine }
         removed.forEach { next.products[$0] = nil }
         published = content
@@ -214,11 +227,12 @@ final class DevStore {
     // MARK: Token
 
     func saveToken(_ token: String) async -> CloudError? {
-        TokenVault.save(token)
-        hasToken = TokenVault.token != nil
-        guard let saved = TokenVault.token else { return .noToken }
+        let trimmed = token.trimmed
+        guard !trimmed.isEmpty else { return .noToken }
         do {
-            try await client.checkAccess(token: saved)
+            try await client.checkAccess(token: trimmed)
+            TokenVault.save(trimmed)
+            hasToken = TokenVault.token != nil
             await reload()
             return nil
         } catch let error as CloudError {

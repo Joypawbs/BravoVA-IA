@@ -28,7 +28,7 @@ Si falla antes de responder, código HTTP + `{"error": {"code", "message"}}` con
 | `bravia_modelos` | `gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.5-flash-lite` | Orden de intentos |
 | `bravia_reglas` | vacío (las de la app) | Reemplaza las reglas de la asistente. El catálogo y el recetario los sigue poniendo la app |
 | `bravia_extra` | vacío | Se añade al final como «INDICACIONES ADICIONALES» (promociones, avisos del día) |
-| `bravia_max_tokens` | `1024` | Tope de respuesta (64 a 4096) |
+| `bravia_max_tokens` | `2048` | Tope de respuesta (64 a 4096) |
 | `bravia_temperatura` | vacío (la del modelo) | 0 a 2 |
 | `bravia_appcheck` | `vigilar` | `vigilar`: atiende y anota quién no trae App Check. `exigir`: rechaza sin App Check válido |
 | `bravia_activa` | `true` | `false` pone Bravo IA en pausa: la app responde con su motor local |

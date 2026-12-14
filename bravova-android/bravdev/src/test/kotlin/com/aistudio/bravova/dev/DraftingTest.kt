@@ -167,4 +167,13 @@ class DraftingTest {
         assertNotNull(store.draft.products[product.sku])
         assertEquals(0, cloud.writes)
     }
+
+    @Test fun `la etiqueta vacía borra la etiqueta del catálogo sin descartarse`() {
+        val content = RemoteContent(
+            revision = 1,
+            products = mapOf(product.sku to RemoteContent.ProductPatch(badge = "")),
+        )
+        val validated = content.validated(catalog.knownSkus)!!
+        assertEquals("", validated.products[product.sku]?.badge)
+    }
 }

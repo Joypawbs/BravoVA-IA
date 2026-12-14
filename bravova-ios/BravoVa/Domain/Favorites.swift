@@ -65,7 +65,7 @@ final class PriceAlerts {
     /// Productos cuyo precio actual es menor que el guardado (para avisar al abrir la app).
     func drops(in catalog: Catalog) -> [(Product, Int)] {
         watched.compactMap { sku, old in
-            guard let p = catalog.product(sku: sku), p.price < old else { return nil }
+            guard let p = catalog.availableProduct(sku: sku), p.price < old else { return nil }
             return (p, old)
         }
     }

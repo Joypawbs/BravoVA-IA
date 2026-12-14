@@ -54,7 +54,7 @@ struct NoticeScreen: View {
             set: { newValue in
                 var notice = store.draft.notice ?? RemoteContent.Notice(title: "", message: "", active: true)
                 notice[keyPath: field] = newValue
-                store.draft.notice = notice
+                store.draft.notice = (notice.title.isBlank && notice.message.isBlank && !notice.active) ? nil : notice
             })
     }
 }

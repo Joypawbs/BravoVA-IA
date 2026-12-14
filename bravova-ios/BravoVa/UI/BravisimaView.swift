@@ -220,6 +220,7 @@ private struct CardNumberSheet: View {
 private struct BigCodeView: View {
     let number: String
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @State private var previousBrightness: CGFloat = 0.5
 
     var body: some View {
@@ -233,6 +234,7 @@ private struct BigCodeView: View {
             }
             .padding(24)
         }
+        .preferredColorScheme(.light)
         .overlay(alignment: .topTrailing) {
             Button("Cerrar", systemImage: "xmark") { dismiss() }
                 .labelStyle(.iconOnly)
@@ -241,10 +243,22 @@ private struct BigCodeView: View {
                 .padding()
         }
         .onAppear {
-            previousBrightness = UIScreen.main.brightness
-            UIScreen.main.brightness = 1
+            if let screen = Self.activeScreen {
+                previousBrightness = screen.brightness
+                if scenePhase == .active { screen.brightness = 1 }
+            }
         }
-        .onDisappear { UIScreen.main.brightness = previousBrightness }
+        .onChange(of: scenePhase) { _, phase in
+            Self.activeScreen?.brightness = phase == .active ? 1 : previousBrightness
+        }
+        .onDisappear { Self.activeScreen?.brightness = previousBrightness }
+    }
+
+    private static var activeScreen: UIScreen? {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState == .foregroundActive }?.screen
+            ?? UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first?.screen
     }
 }
 
