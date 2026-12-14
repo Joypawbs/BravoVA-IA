@@ -115,13 +115,14 @@ struct Carousel<Item: Identifiable, Cell: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
+        let reduceMotion = reduce
         ScrollView(.horizontal) {
             LazyHStack(spacing: spacing) {
                 ForEach(items) { item in
                     cell(item)
                         .scrollTransition(.interactive, axis: .horizontal) { view, phase in
                             view
-                                .scaleEffect(phase.isIdentity || reduce ? 1 : 0.94)
+                                .scaleEffect(phase.isIdentity || reduceMotion ? 1 : 0.94)
                                 .opacity(phase.isIdentity ? 1 : 0.75)
                         }
                 }

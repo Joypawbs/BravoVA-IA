@@ -87,6 +87,7 @@ import com.aistudio.bravova.adapters.ProductPhotos
 import com.aistudio.bravova.domain.Product
 import com.aistudio.bravova.domain.SaleUnit
 import com.aistudio.bravova.domain.StoreMode
+import com.aistudio.bravova.domain.folded
 import com.aistudio.bravova.domain.saleUnit
 import com.aistudio.bravova.domain.unitText
 import com.aistudio.bravova.ui.kit.LocalPalette
@@ -478,18 +479,38 @@ fun StoreMenuButton() {
 val Product.shareText: String
     get() = "$name (${if (saleUnit == SaleUnit.POUND) "por libra" else unit}) – ${Money.rd(price)} en BravoVa"
 
-/** Cantidad comparable (en libras o litros) a partir de la unidad del catálogo ("2.2 Lb", "500 Ml") */
+private val unitPattern = Regex("""^(?:(\d+)\s*[x×]\s*)?(\d+(?:\.\d+)?)\s*([a-z][a-z\s.]*)$""")
+private val fluidOzCategories = setOf(
+    "Aceites y vinagres", "Agua y refrescos", "Bodega (Vinos 3X2)",
+    "Jugos", "Salsa y aderezos", "Higiene caninos", "Higiene felinos",
+)
+private val liquidHints = listOf(
+    "aceite", "agua", "jugo", "nectar", "refresco", "malt", "vino", "vinagre",
+    "shampoo", "champu", "acondicionador", "colonia", "locion", "salsa", "aderezo",
+    "ketchup", "sirop", "caldo", "leche", "bebida", "cerveza", "sidra", "miel",
+)
+
+/** Cantidad comparable (en libras o litros) a partir de la unidad del catálogo ("2.2 Lb", "2kg", "500 Ml") */
 val Product.comparable: Pair<Double, String>?
     get() {
-        val parts = unit.lowercase().replace(",", ".").split(" ").filter { it.isNotEmpty() }
-        val a = parts.getOrNull(0)?.toDoubleOrNull()?.takeIf { it > 0 } ?: return null
-        return when (parts.getOrNull(1)) {
+        val m = unitPattern.matchEntire(unit.lowercase().replace(",", ".").trim()) ?: return null
+        val count = m.groupValues[1].takeIf { it.isNotEmpty() }?.toDoubleOrNull() ?: 1.0
+        val qty = m.groupValues[2].toDoubleOrNull()?.takeIf { it > 0 } ?: return null
+        if (count <= 0) return null
+        val a = count * qty
+        val u = m.groupValues[3].replace(".", " ").trim().replace(Regex("\\s+"), " ")
+        return when (u) {
             "lb", "lbs", "libra", "libras" -> a to "lb"
-            "oz" -> a / 16 to "lb"
-            "kg" -> a * 2.2046 to "lb"
-            "gr", "g" -> a / 453.6 to "lb"
-            "l", "lt", "litro", "litros" -> a to "l"
-            "ml" -> a / 1000 to "l"
+            "kg", "kilo", "kilos" -> a * 2.2046 to "lb"
+            "gr", "g", "grs", "gramo", "gramos" -> a / 453.6 to "lb"
+            "l", "lt", "lts", "litro", "litros" -> a to "l"
+            "ml", "cc" -> a / 1000 to "l"
+            "fl oz", "oz fl", "floz" -> a / 33.814 to "l"
+            "oz", "onza", "onzas" -> {
+                val foldedName = name.folded
+                val isFluid = category in fluidOzCategories || liquidHints.any { it in foldedName }
+                if (isFluid) a / 33.814 to "l" else a / 16 to "lb"
+            }
             else -> null
         }
     }

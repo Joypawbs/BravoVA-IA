@@ -76,9 +76,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    // Un solo catálogo para las dos apps: los JSON salen de la carpeta de iOS. Las fotos de
-    // estudio (tools/preparar_fotos_android.sh) se copian a build/fotos antes de compilar.
-    sourceSets.getByName("main").assets.srcDirs("../../bravova-ios/BravoVa/Resources/Datos", "build/fotos")
+    // Un solo catálogo para las dos apps: los JSON salen de la carpeta de iOS. No se empaqueta
+    // ninguna foto: las apps las descargan (el recorte oficial o, si falta, el JPG).
+    sourceSets.getByName("main").assets.srcDirs("../../bravova-ios/BravoVa/Resources/Datos")
 
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"

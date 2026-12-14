@@ -102,9 +102,11 @@ private struct SearchResults: View {
                 .listStyle(.plain)
             }
         }
-        .onDisappear { app.searches.add(query) }
-        .onSubmit(of: .search) { app.searches.add(query) }
+        .onSubmit(of: .search) {
+            if !all.isEmpty { app.searches.add(query) }
+        }
         .onChange(of: query) { section = nil }
+        .onChange(of: app.store) { section = nil }
     }
 
     private func filters(_ sections: [String], brandFilter: Bool, count: Int) -> some View {

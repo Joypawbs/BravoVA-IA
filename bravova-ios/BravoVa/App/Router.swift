@@ -4,7 +4,7 @@ import UserNotifications
 
 /// Acciones que llegan de fuera de la app: enlaces bravova:// y atajos del ícono (3D Touch).
 enum RouteAction: Equatable {
-    case search, bravisima, reorder, cart, home
+    case search, bravisima, reorder, cart, home, offers
     case bravia(String?)
     case product(String)
     /// Un pedido concreto (desde su aviso) o, sin número, el que va en curso
@@ -35,7 +35,8 @@ enum RouteAction: Equatable {
         case "reponer":
             self = .restock(store: query.first { $0.name == "tienda" }?.value,
                             add: query.first { $0.name == "agregar" }?.value == "1")
-        case "ofertas", "inicio": self = .home
+        case "ofertas": self = .offers
+        case "inicio": self = .home
         case "producto":
             guard let sku = path else { return nil }
             self = .product(sku)
@@ -88,6 +89,10 @@ extension AppState {
     /// Ejecuta una acción del enrutador.
     func perform(_ action: RouteAction) {
         selectedProduct = nil
+        showCart = false
+        incomingCart = nil
+        trackingOrder = nil
+        showScanner = false
         switch action {
         case .search:
             tab = .home
@@ -97,15 +102,17 @@ extension AppState {
         case .cart:
             showCart = true
         case .sharedCart(let shared):
-            showCart = false
             incomingCart = shared
         case .home:
             tab = .home
+        case .offers:
+            tab = .home
+            scrollToDailyPicks = true
         case .order(let id):
-            let exact = id.flatMap { id in orders.orders.first { $0.id == id } }
-            if let o = exact ?? activeOrder ?? orders.orders.first { trackingOrder = o } else { tab = .account }
+            let exact = id.flatMap { id in visibleOrders.first { $0.id == id } }
+            if let o = exact ?? activeOrder ?? visibleOrders.first { trackingOrder = o } else { tab = .account }
         case .reorder:
-            if let order = lastOrder ?? orders.orders.first {
+            if let order = lastOrder ?? visibleOrders.first {
                 reorder(order)
                 showCart = true
             } else {
@@ -120,7 +127,7 @@ extension AppState {
             tab = .bravia
             if let q, !q.isBlank { braviaPrompt = q }
         case .product(let sku):
-            if let p = Catalog.shared.product(sku: sku) {
+            if let p = Catalog.shared.availableProduct(sku: sku) {
                 store = StoreMode.owning(sku: p.sku)
                 selectedProduct = p
             }

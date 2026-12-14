@@ -160,5 +160,8 @@ struct NoticesView: View {
             }
         }
         .navigationTitle("Avisos")
+        .onChange(of: enabled) { _, on in
+            if !on { UNUserNotificationCenter.current().removeAllPendingNotificationRequests() }
+        }
     }
 }

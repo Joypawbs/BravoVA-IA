@@ -134,7 +134,8 @@ struct TrackingView: View {
                     }
                 }
             }
-            .onChange(of: stage, initial: true) { _, s in LiveOrder.update(order: order, track: track, stage: s) }
+            .onChange(of: stage, initial: true) { _, s in LiveOrder.update(order: live, track: track, stage: s) }
+            .onChange(of: travel) { _, _ in LiveOrder.update(order: live, track: track, stage: track.stage()) }
         }
         .navigationTitle("Pedido \(order.id)")
         .navigationBarTitleDisplayMode(.inline)
@@ -147,7 +148,8 @@ struct TrackingView: View {
     /// Para quien recibe (por ejemplo, si pagas desde el exterior): estado, hora y código
     private func shareText(_ stage: String, _ arrival: Date, pin: String?) -> String {
         let code = pin.map { " Código de entrega: \($0)." } ?? ""
-        return "Mi pedido \(order.id) de \(StoreMode.named(order.store).profile.shortName): \(stage). Llega cerca de las \(arrival.formatted(date: .omitted, time: .shortened)).\(code)"
+        let etaLabel = order.mode == .pickup ? "Listo cerca de las" : "Llega cerca de las"
+        return "Mi pedido \(order.id) de \(StoreMode.named(order.store).profile.shortName): \(stage). \(etaLabel) \(arrival.formatted(date: .omitted, time: .shortened)).\(code)"
     }
 
     /// Busca la sucursal y la dirección en Apple Maps y calcula la ruta en carro.
@@ -160,7 +162,7 @@ struct TrackingView: View {
         origin = await search(branchQuery, region)
         // La puerta marcada en el mapa manda; si no se marcó, se busca lo escrito
         if order.mode == .delivery, let lat = order.latitude, let lon = order.longitude {
-            destination = MKMapItem(placemark: MKPlacemark(coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon)))
+            destination = MKMapItem(location: CLLocation(latitude: lat, longitude: lon), address: nil)
         } else if order.mode == .delivery, !order.address.isBlank {
             destination = await search(order.address + ", República Dominicana", region)
         }

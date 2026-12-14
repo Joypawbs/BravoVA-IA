@@ -48,7 +48,6 @@ jobs:
       - name: Compilar IPA sin firmar
         run: |
           set -o pipefail
-          bash ../tools/preparar_fotos.sh
           brew install xcodegen >/dev/null
           xcodegen generate
           # XcodeGen aún no marca el ícono por capas (Icon Composer) con su tipo de archivo
@@ -116,7 +115,6 @@ jobs:
           echo "BRAVOVA_KEYSTORE_FILE=$RUNNER_TEMP/bravova-release.jks" >> "$GITHUB_ENV"
       - name: Compilar los APK firmados (BravoVa, BravDev y BravoVa Expressive, la escondida)
         run: |
-          bash tools/preparar_fotos_android.sh
           cd bravova-android
           ./gradlew :core:testDebugUnitTest :app:testDebugUnitTest :bravdev:testDebugUnitTest :app:assembleRelease :bravdev:assembleRelease :expressive:assembleRelease --console=plain -PappVersion="${TAG#v}"
           SIGNER=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)/apksigner

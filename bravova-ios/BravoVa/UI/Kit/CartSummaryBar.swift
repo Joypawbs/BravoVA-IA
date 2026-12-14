@@ -30,7 +30,8 @@ struct CartSummaryBar: View {
                     .font(.headline)
                     .foregroundStyle(.white)
                     .padding(.horizontal, Space.xl)
-                    .frame(height: 52)
+                    .padding(.vertical, 8)
+                    .frame(minHeight: 52)
                     .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.glassProminent)

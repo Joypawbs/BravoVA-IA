@@ -185,7 +185,7 @@ private struct EffectCanvas: View {
     }
 
     private func tvStatic(_ g: GraphicsContext, _ size: CGSize, _ e: Double) {
-        var rng = SeededRandom(seed: UInt64(e * 25))
+        var rng = SeededRandom(seed: UInt64(max(0, e) * 25))
         g.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black.opacity(0.18)))
         for _ in 0..<700 {
             let v = rng.nextDouble()

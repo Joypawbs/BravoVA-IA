@@ -186,24 +186,29 @@ private fun AssistantReply(message: ChatMessage, model: BravIaModel) {
 @Composable
 private fun ItemsCard(message: ChatMessage) {
     val app = LocalApp.current
-    val rows = message.items.mapNotNull { item -> Catalog.shared.product(item.sku)?.let { it to item } }
+    val rows = message.items.mapNotNull { item ->
+        Catalog.shared.product(item.sku)?.let { product ->
+            Triple(product, item, product.saleUnit.normalized(item.qty))
+        }
+    }
+    val liveTotal = if (rows.isEmpty()) message.total else rows.sumOf { (p, _, amount) -> com.aistudio.bravova.domain.SaleUnit.total(p.price, amount) }
     Card(shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-        rows.forEach { (product, item) ->
+        rows.forEach { (product, item, amount) ->
             ListItem(
                 headlineContent = { Text(product.name, maxLines = 2) },
-                supportingContent = { Text("${product.saleUnit.format(item.qty.toDouble())} × ${Money.rd(product.price)}" + item.reason.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(), maxLines = 2) },
+                supportingContent = { Text("${product.saleUnit.format(amount)} × ${Money.rd(product.price)}" + item.reason.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(), maxLines = 2) },
                 leadingContent = { ProductImage(product, Modifier.size(52.dp).clickable { app.open(product) }) },
-                trailingContent = { Text(Money.rd(product.price * item.qty), fontWeight = FontWeight.SemiBold) },
+                trailingContent = { Text(Money.rd(com.aistudio.bravova.domain.SaleUnit.total(product.price, amount)), fontWeight = FontWeight.SemiBold) },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             )
         }
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ValueRow("Total", Money.rd(message.total), bold = true)
+            ValueRow("Total", Money.rd(liveTotal), bold = true)
             message.budgetExceededBy?.let { Text("Pasa tu presupuesto por ${Money.rd(it)}.", color = MaterialTheme.colorScheme.error) }
             KeyActionButton(
                 "Agregar todo",
                 {
-                    rows.forEach { (product, item) -> app.cart.add(product.sku, item.qty.toDouble()) }
+                    rows.forEach { (product, _, amount) -> app.cart.add(product.sku, amount) }
                     app.haptics.play(HapticEvent.BULK_ADD)
                 },
                 icon = Icons.Rounded.AddShoppingCart,
@@ -222,7 +227,20 @@ private fun RecipeCard(recipe: Recipe) {
                 Text(recipe.name, style = MaterialTheme.typography.titleLarge)
             }
             Text("${recipe.servings} porciones · ${recipe.totalMinutes} min", style = MaterialTheme.typography.bodyMedium)
-            recipe.ingredients.forEach { Text("•  ${it.amount} ${it.name}", style = MaterialTheme.typography.bodyMedium) }
+            recipe.originalServings?.let {
+                Text("Ajustada de $it a ${recipe.servings} porciones.", style = MaterialTheme.typography.bodySmall)
+            }
+            recipe.ingredients.forEach { ing ->
+                val tag = when {
+                    ing.pantry -> " (despensa)"
+                    ing.optional -> " (opcional)"
+                    else -> ""
+                }
+                Text("•  ${ing.amount} ${ing.name}$tag", style = MaterialTheme.typography.bodyMedium)
+            }
+            recipe.serveWith?.takeIf { it.isNotBlank() }?.let { side ->
+                Text("Acompaña con: $side", style = MaterialTheme.typography.bodySmall)
+            }
             recipe.steps.forEachIndexed { i, step -> Text("${i + 1}. $step", style = MaterialTheme.typography.bodyMedium) }
         }
     }
@@ -259,6 +277,7 @@ private fun Composer(text: String, onText: (String) -> Unit, busy: Boolean, onSe
 
 @Composable
 private fun HistoryDialog(model: BravIaModel, onDismiss: () -> Unit) {
+    val app = LocalApp.current
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Conversaciones") },
@@ -271,7 +290,12 @@ private fun HistoryDialog(model: BravIaModel, onDismiss: () -> Unit) {
                         ListItem(
                             headlineContent = { Text(c.title, maxLines = 2) },
                             trailingContent = { IconButton(onClick = { model.deleteConversation(c.id) }) { Icon(Icons.Rounded.Delete, "Borrar") } },
-                            modifier = Modifier.clickable { model.open(c); onDismiss() },
+                            modifier = Modifier.clickable {
+                                val target = com.aistudio.bravova.domain.StoreMode.named(c.store)
+                                model.open(c)
+                                app.switchStore(target)
+                                onDismiss()
+                            },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         )
                     }

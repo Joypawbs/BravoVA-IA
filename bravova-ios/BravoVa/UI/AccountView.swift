@@ -17,7 +17,7 @@ struct AccountView: View {
                         OrdersView()
                     } label: {
                         LabeledContent {
-                            Text("\(app.orders.orders.count)")
+                            Text("\(app.visibleOrders.count)")
                         } label: {
                             Label("Mis pedidos", systemImage: "bag")
                         }
@@ -89,7 +89,7 @@ struct AccountView: View {
 
                 Section {
                     LabeledContent("Versión", value: Self.version)
-                    LabeledContent("Bravo IA", value: GeminiClient.isAvailable ? "Conectada" : "Sin conexión")
+                    LabeledContent("Bravo IA", value: GeminiClient.isAvailable && !Connectivity.shared.isOffline ? "Conectada" : "Sin conexión")
                 }
             }
             .navigationTitle("Cuenta")
@@ -172,12 +172,12 @@ struct OrdersView: View {
 
     var body: some View {
         Group {
-            if app.orders.orders.isEmpty {
+            if app.visibleOrders.isEmpty {
                 ContentUnavailableView("Sin pedidos todavía", systemImage: "bag",
                                        description: Text("Cuando confirmes un carrito, tu pedido aparece aquí."))
             } else {
                 List {
-                    ForEach(app.orders.orders) { order in
+                    ForEach(app.visibleOrders) { order in
                         NavigationLink { OrderDetailView(order: order) } label: {
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack {
@@ -197,7 +197,7 @@ struct OrdersView: View {
                         }
                     }
                     .onDelete { idx in
-                        let removed = idx.map { app.orders.orders[$0] }
+                        let removed = idx.map { app.visibleOrders[$0] }
                         removed.forEach(app.orders.remove)
                         // Sin avisos huérfanos de un pedido que ya no existe
                         Task { for o in removed { await Notifier.cancel(for: o) } }
@@ -296,7 +296,7 @@ struct OrderDetailView: View {
             }
             Section {
                 Button {
-                    app.reorder(order)
+                    app.reorder(live)
                     app.showCart = true
                 } label: {
                     Label("Volver a pedir", systemImage: "arrow.clockwise")

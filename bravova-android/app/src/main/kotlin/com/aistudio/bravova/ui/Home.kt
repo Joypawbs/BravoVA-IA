@@ -461,22 +461,22 @@ object DailyPicks {
 
     private val week = mapOf(
         StoreMode.BRAVO to listOf(
-            Day("Domingo familiar y de embutidos", setOf("Embutidos", "Panes y galletas", "Snacks y dulces")),
-            Day("Lunes de frutas y vegetales", setOf("Frutas y vegetales")),
-            Day("Martes de carnes y mariscos", setOf("Carne res y cerdo", "Pescadería y mariscos")),
-            Day("Miércoles de despensa y bebidas", setOf("Alimentación general", "Aceite y vinagres", "Agua y refrescos")),
-            Day("Jueves de lácteos y panadería", setOf("Lácteos y huevos", "Panes y galletas")),
-            Day("Viernes de limpieza y hogar", setOf("Hogar y limpieza")),
-            Day("Sábado de hogar y cuidado personal", setOf("Hogar y limpieza", "Cuidado personal", "Bebés")),
+            Day("Domingo familiar y de embutidos", setOf("Embutidos", "Panes y galletas", "Picaderas, Snacks, Chips")),
+            Day("Lunes de frutas y vegetales", setOf("Frutas y vegetales", "Víveres")),
+            Day("Martes de pollo y mariscos", setOf("Pollo y aves", "Pescados y mariscos")),
+            Day("Miércoles de despensa y bebidas", setOf("Alimentación general", "Aceites y vinagres", "Agua y refrescos")),
+            Day("Jueves de lácteos y panadería", setOf("Lácteos", "Panes y galletas")),
+            Day("Viernes de bodega y picaderas", setOf("Bodega (Vinos 3X2)", "Picaderas, Snacks, Chips", "Aceitunas y encurtidos")),
+            Day("Sábado de cocina, bebés y vida sana", setOf("Desechables", "Bebés", "Vida sana", "Comida mascotas")),
         ),
         StoreMode.ARCA to listOf(
-            Day("Domingo de snacks y premios", setOf("Alimentos Húmedos y Snacks", "Juguetes y Confort")),
-            Day("Lunes de aves y exóticos", setOf("Aves, Peces y Exóticos")),
-            Day("Martes de alimentos secos", setOf("Alimentos Secos")),
-            Day("Miércoles de húmedos y snacks", setOf("Alimentos Húmedos y Snacks")),
-            Day("Jueves de salud veterinaria", setOf("Salud y Cuidado Veterinario", "Farmacia y Suplementos")),
-            Day("Viernes de arena e higiene", setOf("Hogar y Arena Sanitaria")),
-            Day("Sábado de mascotas y hogar", setOf("Hogar y Arena Sanitaria", "Accesorios y Paseo", "Juguetes y Confort")),
+            Day("Domingo de treats y accesorios", setOf("Treats caninos", "Accesorios caninos", "Accesorios felinos y otros")),
+            Day("Lunes de acuario y otras mascotas", setOf("Acuario", "Alimentos otras mascotas")),
+            Day("Martes de nutrición canina", setOf("Pro Plan caninos", "Royal Canin caninos", "Taste of the Wild caninos")),
+            Day("Miércoles de gatos felices", setOf("Alimentos felinos", "Accesorios felinos y otros")),
+            Day("Jueves de salud y bienestar", setOf("Salud y bienestar")),
+            Day("Viernes de higiene y cuidado", setOf("Higiene caninos", "Higiene felinos")),
+            Day("Sábado de ofertas y paseos", setOf("OFERTAS", "Accesorios caninos", "Treats caninos")),
         ),
     )
     val dayNames = listOf("Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado")

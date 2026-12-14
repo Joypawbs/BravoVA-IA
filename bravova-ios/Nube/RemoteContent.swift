@@ -54,12 +54,12 @@ struct RemoteContent: Codable, Equatable {
             var patch = entry.value
             if let p = patch.price, !(1...1_000_000).contains(p) { patch.price = nil }
             patch.name = patch.name?.cleaned(max: 80)
-            patch.badge = patch.badge?.cleaned(max: 24)
+            patch.badge = patch.badge.map { $0.cleaned(max: 24) ?? "" }
             if patch.hidden == false { patch.hidden = nil }
             if !patch.isEmpty { result[entry.key] = patch }
         }
         if let n = notice {
-            let title = n.title.cleaned(max: 60), message = n.message.cleaned(max: 240)
+            let title = n.title.cleaned(max: 60), message = n.message.cleaned(max: 240, multiline: true)
             clean.notice = (title ?? message) == nil ? nil : Notice(title: title ?? "", message: message ?? "", active: n.active)
         }
         let fees = (deliveryFees ?? [:]).filter { Self.shops.contains($0.key) && (0...Self.maxDeliveryFee).contains($0.value) }
@@ -77,7 +77,17 @@ struct RemoteContent: Codable, Equatable {
 
     static let decoder: JSONDecoder = {
         let d = JSONDecoder()
-        d.dateDecodingStrategy = .iso8601
+        d.dateDecodingStrategy = .custom { decoder in
+            let container = try decoder.singleValueContainer()
+            let text = try container.decode(String.self)
+            let fractional = ISO8601DateFormatter()
+            fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            if let date = fractional.date(from: text) { return date }
+            let basic = ISO8601DateFormatter()
+            basic.formatOptions = [.withInternetDateTime]
+            if let date = basic.date(from: text) { return date }
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Fecha ISO 8601 inválida: \(text)")
+        }
         return d
     }()
 
@@ -105,9 +115,10 @@ enum CloudData {
 }
 
 private extension String {
-    /// Sin espacios sobrantes y con tope de largo; vacío → nil
-    func cleaned(max: Int) -> String? {
-        let t = trimmingCharacters(in: .whitespacesAndNewlines)
+    /// Sin espacios sobrantes ni caracteres de control y con tope de largo; vacío → nil
+    func cleaned(max: Int, multiline: Bool = false) -> String? {
+        let filtered = unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) || (multiline && $0 == "\n") }
+        let t = String(String.UnicodeScalarView(filtered)).trimmingCharacters(in: .whitespacesAndNewlines)
         return t.isEmpty ? nil : String(t.prefix(max))
     }
 }

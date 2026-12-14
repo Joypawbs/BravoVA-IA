@@ -60,9 +60,9 @@ struct BravIaView: View {
                     photo = img.downscaledJpeg(maxSide: 1280)
                 }
             }
-            .onChange(of: dictation.text) { _, t in if dictation.isRecording { draft = t } }
+            .onChange(of: dictation.text) { _, t in if dictation.isRecording || !t.isEmpty { draft = t } }
             // Otra tienda, otro catálogo: la conversación anterior queda en el historial
-            .onChange(of: app.store) { if !model.messages.isEmpty { model.newConversation() } }
+            .onChange(of: app.store) { if app.store != model.store && !model.messages.isEmpty { model.newConversation() } }
             .onChange(of: app.braviaPrompt, initial: true) { _, q in
                 // Enlace bravova://bravia?q=…
                 guard let q else { return }
@@ -243,6 +243,7 @@ private struct BudgetSheet: View {
 /// Historial de conversaciones guardadas en el teléfono.
 private struct HistorySheet: View {
     let model: BravIaModel
+    @Environment(AppState.self) private var app
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -255,7 +256,9 @@ private struct HistorySheet: View {
                     List {
                         ForEach(model.history) { c in
                             Button {
+                                let target = StoreMode.named(c.store)
                                 model.open(c)
+                                if app.store != target { app.store = target }
                                 dismiss()
                             } label: {
                                 VStack(alignment: .leading, spacing: 2) {
@@ -400,7 +403,19 @@ private struct RecipeCard: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
             ForEach(Array(recipe.ingredients.enumerated()), id: \.offset) { _, ing in
-                Text("• \(ing.amount) \(ing.name)").font(.subheadline)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("• \(ing.amount) \(ing.name)").font(.subheadline)
+                    if ing.pantry || ing.optional {
+                        Text(ing.pantry ? "(despensa)" : "(opcional)")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+            if let side = recipe.serveWith, !side.isBlank {
+                Text("Acompaña con: \(side)")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
             Divider()
             ForEach(Array(recipe.steps.enumerated()), id: \.offset) { i, step in
@@ -415,34 +430,51 @@ private struct RecipeCard: View {
 private struct ItemsCard: View {
     let message: ChatMessage
 
+    private struct ResolvedRow: Identifiable {
+        let item: GroundedItem
+        let line: CartLine
+        var id: String { line.product.sku }
+    }
+
+    private var resolved: [ResolvedRow] {
+        message.items.compactMap { item in
+            Catalog.shared.product(sku: item.sku).map { p in
+                ResolvedRow(item: item, line: CartLine(product: p, amount: p.saleUnit.normalized(item.qty), note: ""))
+            }
+        }
+    }
+
     var body: some View {
+        let rows = resolved
+        let liveTotal = rows.isEmpty ? message.total : rows.reduce(0) { $0 + $1.line.total }
         VStack(alignment: .leading, spacing: 10) {
             // Cada producto con su foto, el nombre en negrita y la cantidad debajo; tocarlo abre su ficha
-            ForEach(message.items, id: \.sku) { item in
-                if let p = Catalog.shared.product(sku: item.sku) {
-                    let line = CartLine(product: p, amount: p.saleUnit.normalized(Double(item.qty)), note: "")
-                    Button { app.open(p, from: "bravoia-\(p.sku)") } label: {
-                        HStack(spacing: 12) {
-                            ProductThumb(product: p).frame(width: 52, height: 52)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(p.name).font(.subheadline.weight(.bold)).lineLimit(2)
-                                Text("\(line.amountText) × \(Money.rd(p.price))")
-                                    .font(.footnote).foregroundStyle(.secondary).monospacedDigit()
-                            }
-                            Spacer(minLength: 8)
-                            Text(Money.rd(line.total)).font(.subheadline.weight(.bold)).monospacedDigit()
+            ForEach(rows) { row in
+                let p = row.line.product
+                Button { app.open(p, from: "bravoia-\(p.sku)") } label: {
+                    HStack(spacing: 12) {
+                        ProductThumb(product: p).frame(width: 52, height: 52)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(p.name).font(.subheadline.weight(.bold)).lineLimit(2)
+                            let detail = "\(row.line.amountText) × \(Money.rd(p.price))"
+                                + (row.item.reason.isBlank ? "" : " · \(row.item.reason)")
+                            Text(detail)
+                                .font(.footnote).foregroundStyle(.secondary).monospacedDigit().lineLimit(2)
                         }
-                        .contentShape(.rect)
+                        Spacer(minLength: 8)
+                        Text(Money.rd(row.line.total)).font(.subheadline.weight(.bold)).monospacedDigit()
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Ver \(p.name)")
+                    .contentShape(.rect)
                 }
+                .zoomSource("bravoia-\(p.sku)")
+                .buttonStyle(.plain)
+                .accessibilityLabel("Ver \(p.name)")
             }
             Divider()
             HStack {
                 Text("Total").font(.headline)
                 Spacer()
-                Text(Money.rd(message.total)).font(.headline).monospacedDigit()
+                Text(Money.rd(liveTotal)).font(.headline).monospacedDigit()
             }
             if let over = message.budgetExceededBy {
                 Text("Pasa tu presupuesto por \(Money.rd(over)).")
@@ -450,15 +482,15 @@ private struct ItemsCard: View {
             }
             // "Agregar todo", "Guardar como lista" y "Pedir por mí" (3.1)
             HStack(spacing: 8) {
-                Button(added ? "Agregado" : "Agregar todo") { addAll() }
+                Button(added ? "Agregado" : "Agregar todo") { addAll(rows.map(\.line)) }
                     .buttonStyle(.borderedProminent)
                     .disabled(added)
-                Button("Pedir por mí") { addAll(); app.showCart = true }
+                Button("Pedir por mí") { addAll(rows.map(\.line)); app.showCart = true }
                     .buttonStyle(.bordered)
                 Menu {
                     Button("Guardar como lista") {
                         let l = app.lists.create(listName)
-                        for item in message.items { app.lists.add(item.sku, qty: Double(item.qty), to: l.id) }
+                        for row in rows { app.lists.add(row.line.product.sku, qty: row.line.amount, to: l.id) }
                         saved = true
                     }
                     .disabled(saved)
@@ -482,10 +514,10 @@ private struct ItemsCard: View {
     }
 
     /// Una sola vez por respuesta: "Agregar todo" y luego "Pedir por mí" no duplican el carrito
-    private func addAll() {
+    private func addAll(_ lines: [CartLine]) {
         guard !added else { return }
-        for item in message.items where Catalog.shared.product(sku: item.sku) != nil {
-            app.cart.add(item.sku, amount: Double(item.qty))
+        for line in lines {
+            app.cart.add(line.product.sku, amount: line.amount)
         }
         added = true
     }

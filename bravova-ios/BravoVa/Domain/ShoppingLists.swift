@@ -10,7 +10,7 @@ struct ShoppingList: Codable, Identifiable, Hashable {
 
     var products: [CartLine] {
         items.compactMap { sku, qty in
-            Catalog.shared.product(sku: sku).map { CartLine(product: $0, amount: $0.saleUnit.normalized(qty), note: "") }
+            Catalog.shared.availableProduct(sku: sku).map { CartLine(product: $0, amount: $0.saleUnit.normalized(qty), note: "") }
         }
         .sorted { $0.product.name < $1.product.name }
     }
@@ -31,15 +31,24 @@ final class ShoppingLists {
 
     @discardableResult
     func create(_ name: String, items: [String: Double] = [:]) -> ShoppingList {
-        var list = ShoppingList(name: name.trimmingCharacters(in: .whitespaces))
-        list.items = items.filter { $0.value > 0 }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        var list = ShoppingList(name: trimmed.isEmpty ? "Mi lista" : trimmed)
+        list.items = items.reduce(into: [:]) { acc, entry in
+            guard entry.value > 0 else { return }
+            let sale = Catalog.shared.product(sku: entry.key)?.saleUnit ?? .piece
+            let normalized = sale.normalized(entry.value)
+            if normalized > 0 { acc[entry.key] = normalized }
+        }
         lists.insert(list, at: 0)
         return list
     }
 
     func add(_ sku: String, qty: Double = 1, to listID: UUID) {
         guard qty > 0, let i = lists.firstIndex(where: { $0.id == listID }) else { return }
-        lists[i].items[sku, default: 0] += qty
+        let sale = Catalog.shared.product(sku: sku)?.saleUnit ?? .piece
+        let next = sale.normalized(lists[i].items[sku, default: 0] + qty)
+        guard next > 0 else { return }
+        lists[i].items[sku] = next
         lists[i].updated = .now
     }
 

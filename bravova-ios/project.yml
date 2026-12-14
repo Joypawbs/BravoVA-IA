@@ -51,9 +51,6 @@ targets:
         CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false
         NSCameraUsageDescription: "BravoVa usa la cámara para escanear códigos de barras de productos."
-        NSMicrophoneUsageDescription: "Bravo IA usa el micrófono para que puedas dictar tus consultas por voz."
-        NSSpeechRecognitionUsageDescription: "Bravo IA convierte tu voz en texto para responder tus consultas."
-        NSPhotoLibraryUsageDescription: "Adjunta fotos de productos o facturas para que Bravo IA las analice."
         NSLocationWhenInUseUsageDescription: "BravoVa usa tu ubicación para calcular la distancia y el tiempo de entrega desde la sucursal más cercana."
         NSMicrophoneUsageDescription: "BravoVa usa el micrófono solo mientras dictas una pregunta a Bravo IA."
         NSSpeechRecognitionUsageDescription: "BravoVa convierte tu voz en texto para preguntarle a Bravo IA."
