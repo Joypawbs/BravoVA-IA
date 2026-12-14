@@ -1,5 +1,5 @@
 // Núcleo compartido por BravoVa y BravoVa Expressive: dominio (reglas del negocio),
-// adaptadores (catálogo, nube, Gemini, sesión) y el estado de la app. Sin pantallas: cada app
+// adaptadores (catálogo, nube, servidor de Bravo IA, sesión) y el estado de la app. Sin pantallas: cada app
 // dibuja su propia interfaz encima de esto.
 plugins {
     alias(libs.plugins.android.library)
@@ -39,6 +39,8 @@ dependencies {
     // api: la versión de firebase-auth (que va en api) la fija este BOM también para las apps
     api(platform(libs.firebase.bom))
     api(libs.firebase.auth)
+    // App Check: el token que el servidor de Bravo IA pide (cada app elige su proveedor)
+    api(libs.firebase.appcheck)
     implementation(libs.credentials)
     implementation(libs.credentials.play.services)
     implementation(libs.googleid)

@@ -1,0 +1,9 @@
+{
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "bravia",
+      "ignore": ["node_modules", ".git", "test", "*.log"]
+    }
+  ]
+}

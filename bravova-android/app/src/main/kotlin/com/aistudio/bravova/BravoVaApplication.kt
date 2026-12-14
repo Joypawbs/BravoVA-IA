@@ -2,6 +2,7 @@ package com.aistudio.bravova
 
 import android.app.Application
 import android.provider.Settings
+import com.aistudio.bravova.adapters.AppCheckProviders
 import com.aistudio.bravova.adapters.RemoteContentCache
 import com.aistudio.bravova.app.AppState
 import com.aistudio.bravova.app.Bootstrap
@@ -18,7 +19,11 @@ class BravoVaApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
-        val started = Bootstrap.start(this, BuildConfig.GEMINI_API_KEY, getString(R.string.default_web_client_id))
+        val started = Bootstrap.start(
+            this, BuildConfig.BRAVIA_SERVER, getString(R.string.default_web_client_id),
+            // App Check: Play Integrity (publicada) o depuración (pruebas)
+            appCheck = AppCheckProviders.factory(),
+        )
         app = started.app
         contentCache = started.contentCache
         Easter.celebrate = started.haptics::play

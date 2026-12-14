@@ -28,12 +28,8 @@ final class AuthService {
     private var googleProvider: OAuthProvider?
     private var appleNonce: String?
 
-    /// Firebase solo se configura si el plist viene en la app.
-    static let isConfigured: Bool = {
-        guard Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil else { return false }
-        if FirebaseApp.app() == nil { FirebaseApp.configure() }
-        return true
-    }()
+    /// Firebase solo se configura si el plist viene en la app (junto con App Check, ver BraviaServer.swift).
+    static var isConfigured: Bool { FirebaseSetup.configured }
 
     init() {
         guard Self.isConfigured else { return }

@@ -174,11 +174,11 @@ final class BravIaModel {
                     return apply(r.ground(partial), at: index, source: .partial,
                                  notice: "La respuesta quedó incompleta. Toca Reintentar si falta algo.")
                 }
-                return applyLocal(r, at: index, reason: GeminiClient.Failure.empty.localizedDescription)
+                return applyLocal(r, at: index, reason: BraviaServer.Failure.empty.localizedDescription)
             }
             let parsed = BravIaEngine.fromPlainText(raw)
             guard !parsed.answer.isBlank || !parsed.products.isEmpty else {
-                return applyLocal(r, at: index, reason: GeminiClient.Failure.empty.localizedDescription)
+                return applyLocal(r, at: index, reason: BraviaServer.Failure.empty.localizedDescription)
             }
             apply(r.ground(parsed), at: index, source: .gemini, notice: nil)
         } catch is CancellationError {

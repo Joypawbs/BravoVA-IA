@@ -1,0 +1,18 @@
+{
+  "name": "bravia-servidor",
+  "description": "Servidor de Bravo IA: guarda la clave de Gemini y elige modelo y reglas (Remote Config)",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "deploy": "firebase deploy --only functions:bravia"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.5.1",
+    "firebase-functions": "^7.4.0"
+  }
+}
